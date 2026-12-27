@@ -2628,7 +2628,7 @@ return {
         mend.buffs["파력무참"], mend.ready["파력무참"] = nil, nil
         bench.mob(crew, 3, 11, 10, { damage = 100 })
         bench.ready(crew)
-        bench.equal(hands.act(crew, mend, crew.orders.mend).spell ~= "파력무참", true, "the only swell ready is kept for the blast too")
+        bench.equal((hands.act(crew, mend, crew.orders.mend) or {}).spell ~= "파력무참", true, "the only swell ready is kept for the blast too")
         more.spells["파력무참"] = true
         crew.assigned = nil
         bench.ready(crew)
@@ -3229,6 +3229,38 @@ return {
         bench.equal(ends({ [147] = { at = crew.now - 500 } }), true, "it shot a moment ago")
         bench.equal(ends({ [147] = { at = crew.now - 3990 } }), false, "it can shoot again before the heal")
         bench.equal(ends({ [147] = { at = crew.now - 500, before = crew.now - 2000 } }), false, "two shots too close, one of them another mob's")
+    end },
+    { "the all-in strike is weighed by the mob's defence, its curse and the aura on the striker", function()
+        local crew, lead = trio()
+        local prey = bench.mob(crew, 1, 11, 10, { damage = 1000, defense = -70 })
+        lead.spells["동귀어진"] = true
+        crew.curse = 50
+        bench.ready(crew)
+        crew.curse = 50
+        prey.hp = math.floor(lead.hp * 1.5)
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell ~= "동귀어진", true, "an uncursed mob would live through it")
+        prey.cursed = true
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "동귀어진", "a cursed one falls")
+        prey.cursed = false
+        lead.buffs["파력무참진"] = crew.now + 10000
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "동귀어진", "an uncursed one falls under the aura")
+        prey.hp = math.floor(lead.hp * 2.05)
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell ~= "동귀어진", true, "a tougher one lives through the aura alone")
+        lead.buffs["진백호령"] = crew.now + 10000
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "동귀어진", "it falls with the surge on top")
+    end },
+    { "a strike is weighed with every skill buff on the striker, and without those that ran out", function()
+        local crew, lead = trio()
+        local prey = bench.mob(crew, 1, 11, 10, { damage = 1000, hp = 100000000, max_hp = 100000000 })
+        bench.ready(crew)
+        local strike = crew.orders.lead.strike
+        local bare = tactics.struck(crew, lead, strike, prey)
+        lead.buffs["파력무참진"] = crew.now + 10000
+        bench.equal(tactics.struck(crew, lead, strike, prey), bare * 2, "under the aura")
+        lead.buffs["진백호령"] = crew.now + 10000
+        bench.equal(tactics.struck(crew, lead, strike, prey), bare * 5 / 2, "with the surge on top")
+        lead.buffs["파력무참진"] = crew.now
+        bench.equal(tactics.struck(crew, lead, strike, prey), bare * 3 / 2, "the aura gone")
     end },
     { "a healer under its invincible guard heals the hurt striker, not itself", function()
         local crew, lead, mend = trio()

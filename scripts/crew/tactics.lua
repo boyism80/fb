@@ -97,7 +97,7 @@ local function kit(member)
                             spell.physical
                     })
             elseif spell.role == "STRIKE" and spell.cone == nil and spell.delay == nil and spell.hp_cost == 1 then
-                found.doom = { spell = name, mp = number(spell.mp), rate = spell.damage_hp, spend = spell.hp }
+                found.doom = { spell = name, mp = number(spell.mp), spend = spell.hp, damage = spell.damage }
             elseif spell.role == "STRIKE" and spell.front == true and spell.delay == nil then
                 if found.strike == nil or spell.hp_cost < found.strike.cost then
                     local least  = type(spell.mp) == "function" and spell.mp({ hp = 0, mp = 0 }) or number(spell.mp)
@@ -511,6 +511,26 @@ end
 
 function M.amount(value, body, mob)
     return type(value) == "function" and value(body, mob) or value or 0
+end
+
+local skilled = {}
+for name, spell in pairs(magic.spells) do
+    local rate = (spell.boost or {}).skill_damage_rate or 0
+    if rate > 0 then
+        skilled[name] = rate
+    end
+end
+
+function M.empowered(member, at)
+    local rate = 1000
+    for name, gain in pairs(skilled) do
+        rate = rate + ((member.buffs[name] or 0) > at and gain or 0)
+    end
+    return rate / 1000
+end
+
+function M.power(crew, body, damage, mob)
+    return M.amount(damage, body, mob) * M.empowered(body, crew.now)
 end
 
 function M.backed(crew, name)
@@ -972,7 +992,7 @@ function M.volley(crew, member, order)
     local fells = {}
     for _, mob in pairs(crew.mobs) do
         if abs(mob.x - member.x) <= blast.reach.x and abs(mob.y - member.y) <= blast.reach.y then
-            fells[mob.oid] = M.harm(crew, mob, M.amount(spell.damage, body, mob), blast.spell) >= mob.hp
+            fells[mob.oid] = M.harm(crew, mob, M.power(crew, body, spell.damage, mob), blast.spell) >= mob.hp
         end
     end
     return { spell = blast.spell, wait = wait, fells = fells, drain = blast.drain == true, mp = blast.mp }
@@ -1091,7 +1111,7 @@ function M.fend(crew, member, order)
                 for _, bolt in ipairs(bolts) do
                     local nuke   = bolt.nuke
                     local cost   = M.amount(nuke.mp, body)
-                    local damage = M.harm(crew, mob, M.amount(nuke.damage, body), nuke.spell)
+                    local damage = M.harm(crew, mob, M.power(crew, member, M.amount(nuke.damage, body)), nuke.spell)
                     local casts  = damage > 0 and math.ceil(mob.hp / damage) or math.huge
                     if cost > 0 and mp >= cost * casts and (casts == 1 or bolt.once == false) then
                         local land       = free(nuke.spell) + casts * beat
@@ -2101,7 +2121,7 @@ function M.harm(crew, mob, damage, spell, mark)
 end
 
 function M.struck(crew, me, strike, mob)
-    return math.min(M.harm(crew, mob, M.amount(strike.damage, me), strike.spell, strike.mark), mob.hp)
+    return math.min(M.harm(crew, mob, M.power(crew, me, strike.damage), strike.spell, strike.mark), mob.hp)
 end
 
 function M.sought(crew, oid)
@@ -2658,7 +2678,7 @@ function M.loaded(crew, member, order)
     local plan = crew.blaster == member.name and crew.blast or nil
     for _, blast in ipairs(plan ~= nil and order.blasts or {}) do
         if blast.spell == plan.spell then
-            return { spell = blast.spell, damage = M.amount(blast.damage, setmetatable({ mp = plan.mana }, { __index = member })) }
+            return { spell = blast.spell, damage = M.power(crew, setmetatable({ mp = plan.mana }, { __index = member }), blast.damage) }
         end
     end
     return nil
@@ -3050,7 +3070,7 @@ function M.lured(crew, mob, me, damage)
     if mob.aims == me.name or M.aggro(crew, mob.oid) == me.name or (M.follows(crew, mob, me) and M.rivaled(crew, me) == false) then
         return false
     end
-    local mine = ((mob.dealt or {})[me.name] or 0) + M.amount(damage, me, mob)
+    local mine = ((mob.dealt or {})[me.name] or 0) + M.power(crew, me, damage, mob)
     for name, amount in pairs(mob.dealt or {}) do
         if name ~= me.name and amount >= mine then
             return false
@@ -3659,16 +3679,11 @@ function M.aide(crew, body)
 end
 
 function M.boost(crew, order, blast, lead, aide, after)
-    local swell = 0
-    for _, name in ipairs(blast.physical == true and crew.roster or {}) do
-        local aura = crew.orders[name].aura
-        if aura ~= nil and ((lead.buffs[aura.worn] or 0) > crew.now + after or (name == aide.name and aide.after <= after)) then
-            swell = math.max(swell, aura.skill)
-        end
-    end
+    local aura  = blast.physical == true and aide.name ~= nil and aide.after <= after and crew.orders[aide.name].aura or nil
+    local swell = aura ~= nil and (lead.buffs[aura.worn] or 0) <= crew.now + after and aura.skill or 0
     local surge = order.surge
-    local lit   = surge ~= nil and lead.buffs[surge.spell] or 0
-    return (1000 + swell + (surge ~= nil and (lit <= crew.now or lit > crew.now + after) and surge.rate or 0)) / 1000
+    local rises = surge ~= nil and (lead.buffs[surge.spell] or 0) <= crew.now and surge.rate or 0
+    return M.empowered(lead, crew.now + after) + (swell + rises) / 1000
 end
 
 function M.dented(crew, plan, lead, order, harm, packed, kept)

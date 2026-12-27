@@ -147,7 +147,7 @@ local function opening(crew, me, order)
     end
     local every = heal > 0 and math.min(window, math.max(crew.beat, hp * strike.cost / heal)) or window
     local spare = strike.cost <= 0 and 0 or heal > 0 and math.min(window, (me.max_hp - hp) / heal) or window
-    return at, every, tactics.amount(strike.damage, setmetatable({ hp = hp }, { __index = me })), spare
+    return at, every, tactics.power(crew, setmetatable({ hp = hp }, { __index = me }), strike.damage), spare
 end
 
 function M.sustain(crew, me, order)
@@ -187,10 +187,14 @@ function M.strokes(crew, me, order, power, near, apart)
     return found
 end
 
+function M.fatal(crew, me, order, prey)
+    return tactics.harm(crew, prey, tactics.power(crew, me, order.doom.damage, prey), order.doom.spell)
+end
+
 function M.doom(crew, me, order, prey)
     local doom = order.doom
     if doom == nil or order.bereft == true or order.cure <= 0 or (me.ready[doom.spell] or 0) > crew.now or me.mp < doom.mp or
-        prey.hp <= me.hp or prey.hp > me.hp * doom.rate then
+        prey.hp <= me.hp or prey.hp > M.fatal(crew, me, order, prey) then
         return false
     end
     local go = M.affords(crew, me, order, doom.spend(me))
@@ -312,7 +316,7 @@ function M.dive(crew, me, order)
     if pick == nil then
         return nil
     end
-    tactics.deal(crew, pick.mob.oid, me, leap.damage)
+    tactics.deal(crew, pick.mob.oid, me, tactics.power(crew, me, leap.damage, pick.mob))
     return { kind = "cast", spell = leap.spell, face = pick.face, oid = pick.mob.oid, lane = { spell = leap.spell, x = me.x, y = me.y, oid = pick.mob.oid, mx = pick.mob.x, my = pick.mob.y } }
 end
 
@@ -445,13 +449,13 @@ local function felling(crew, owner, worn, left)
             local full = order.charge ~= nil and setmetatable({ mp = member.max_mp }, { __index = body }) or body
             local hits = { { damage = member.swing or 0, period = crew.swing, every = crew.swing } }
             if order.strike ~= nil then
-                hits[#hits + 1] = { damage = tactics.amount(order.strike.damage, body), spell = order.strike.spell, mark = order.strike.mark, period = crew.beat, every = crew.beat }
+                hits[#hits + 1] = { damage = tactics.power(crew, body, order.strike.damage), spell = order.strike.spell, mark = order.strike.mark, period = crew.beat, every = crew.beat }
             end
             for _, nuke in ipairs(order.casts or {}) do
                 local cost   = tactics.amount(nuke.mp, full)
                 local refill = order.charge ~= nil and cost / math.max(1, member.max_mp) / order.charge.chance or 0
                 if full.mp >= cost then
-                    hits[#hits + 1] = { damage = tactics.amount(nuke.damage, full), spell = nuke.spell, limit = nuke.limit, period = crew.beat * (1 + refill), every = tactics
+                    hits[#hits + 1] = { damage = tactics.power(crew, full, nuke.damage), spell = nuke.spell, limit = nuke.limit, period = crew.beat * (1 + refill), every = tactics
                     .amount(nuke.delay, full) * 1000 }
                 end
             end
@@ -607,7 +611,7 @@ function M.burst(crew, me, order, hasty)
         elseif blast.held > 0 then
             for _, mob in pairs(crew.mobs) do
                 if abs(mob.x - me.x) <= blast.reach.x and abs(mob.y - me.y) <= blast.reach.y then
-                    tactics.deal(crew, mob.oid, me, magic.spells[blast.spell].damage)
+                    tactics.deal(crew, mob.oid, me, tactics.power(crew, me, magic.spells[blast.spell].damage, mob))
                 end
             end
             return { kind = "cast", spell = blast.spell, count = blast.held }
@@ -621,7 +625,7 @@ function M.burst(crew, me, order, hasty)
             end
         end
         if pick ~= nil then
-            tactics.deal(crew, pick.oid, me, draw.damage)
+            tactics.deal(crew, pick.oid, me, tactics.power(crew, me, draw.damage, pick))
             return { kind = "cast", spell = draw.spell, prey = pick.oid }
         end
     end
@@ -630,7 +634,7 @@ end
 
 function M.foe(crew, me, order)
     local draw                      = order.draw
-    local hit                       = math.max(me.swing or 0, draw ~= nil and type(draw.damage) == "number" and draw.damage or 0)
+    local hit                       = math.max(me.swing or 0, draw ~= nil and type(draw.damage) == "number" and tactics.power(crew, me, draw.damage) or 0)
     local best, facing, open, least = nil, nil, nil, nil
     local fetching                  = tactics.retrieving(crew)
     local beside, front             = 0, false
@@ -791,7 +795,7 @@ function M.poised(crew, me, order)
             local length = span(sweep)
             local need   = #sweep.cone * (combat.sweep.start - (combat.sweep.start - combat.sweep.floor) * since)
             local count  = math.ceil(need)
-            local hit    = tactics.amount(sweep.damage, me)
+            local hit    = tactics.power(crew, me, sweep.damage)
             local enough = full or #around > 0
             if full == false and rate > 0 and me.mp >= sweep.mp then
                 local crowd = {}
@@ -839,7 +843,7 @@ function M.wasted(crew, me, order, poise)
     if strike == nil then
         return 0, 0
     end
-    local spent = math.min(poise.fed, me.max_hp * strike.cost / crew.beat) * strike.rate
+    local spent = math.min(poise.fed, me.max_hp * strike.cost / crew.beat) * strike.rate * tactics.empowered(me, crew.now)
     for _, mob in ipairs(poise.mobs) do
         gain = gain + math.min(tactics.harm(crew, mob, poise.hit, poise.sweep.spell), mob.hp)
         loss = loss + tactics.harm(crew, mob, spent, strike.spell)
@@ -918,7 +922,7 @@ function M.sweep(crew, me, order, sweep, angle)
     for _, mob in pairs(crew.mobs) do
         for _, tile in ipairs(sweep.cone) do
             if mob.x == me.x + dx * tile[1] - dy * tile[2] and mob.y == me.y + dy * tile[1] + dx * tile[2] then
-                tactics.deal(crew, mob.oid, me, magic.spells[sweep.spell].damage)
+                tactics.deal(crew, mob.oid, me, tactics.power(crew, me, magic.spells[sweep.spell].damage, mob))
             end
         end
     end
@@ -965,7 +969,7 @@ function M.lure(crew, me, order)
     if pick == nil then
         return nil
     end
-    tactics.deal(crew, pick.oid, me, draw.damage)
+    tactics.deal(crew, pick.oid, me, tactics.power(crew, me, draw.damage, pick))
     return { kind = "cast", spell = draw.spell, prey = pick.oid }
 end
 
@@ -986,16 +990,17 @@ function M.options(crew, me, order, mark, salve, worth, held)
         end)
     end
     if order.leaps ~= nil and next(crew.mobs) ~= nil and ((order.leaps[1].cost or 0) <= 0 or vowed == false) then
-        offer(tactics.amount(order.leaps[1].damage, me), order.leaps[1].mp, function()
+        offer(tactics.power(crew, me, order.leaps[1].damage), order.leaps[1].mp, function()
             return M.dive(crew, me, order)
         end)
     end
     if best ~= nil and order.doom ~= nil and vowed == false then
-        offer(math.min(me.hp * order.doom.rate, best.hp), order.doom.mp, function()
+        local fatal = M.fatal(crew, me, order, best)
+        offer(math.min(fatal, best.hp), order.doom.mp, function()
             if M.doom(crew, me, order, best) == false then
                 return nil
             end
-            tactics.deal(crew, best.oid, me, me.hp * order.doom.rate)
+            tactics.deal(crew, best.oid, me, fatal)
             return { kind = "cast", spell = order.doom.spell, face = mark.facing, oid = best.oid }
         end)
     end
@@ -1533,13 +1538,13 @@ local function blow(crew, mob, mark)
         if state.present(member) and plan ~= nil then
             local hits = { member.swing or 0 }
             if plan.strike ~= nil then
-                hits[#hits + 1] = tactics.amount(plan.strike.damage, member)
+                hits[#hits + 1] = tactics.power(crew, member, plan.strike.damage)
             end
             if plan.draw ~= nil and type(plan.draw.damage) == "number" then
-                hits[#hits + 1] = plan.draw.damage
+                hits[#hits + 1] = tactics.power(crew, member, plan.draw.damage)
             end
             for _, nuke in ipairs(plan.nukes or {}) do
-                hits[#hits + 1] = tactics.amount(nuke.damage, member)
+                hits[#hits + 1] = tactics.power(crew, member, nuke.damage)
             end
             for _, hit in ipairs(hits) do
                 best = math.max(best, tactics.harm(crew, mob, hit, nil, mark))
@@ -1646,7 +1651,7 @@ function M.finish(crew, me, mob, holder, stake)
         for _, nuke in ipairs(order.casts) do
             stake.mains[#stake.mains + 1] = {
                 nuke = nuke,
-                damage = tactics.amount(nuke.damage, full),
+                damage = tactics.power(crew, full, nuke.damage),
                 every = math.max(crew.beat, tactics.amount(nuke.delay, me) * 1000)
             }
         end
@@ -1683,7 +1688,7 @@ function M.fills(crew, me, order)
     local idle = false
     for mob, last in pairs(ends) do
         if last.act ~= nil then
-            local blow = tactics.harm(crew, mob, tactics.amount(last.nuke.damage, me), last.nuke.spell)
+            local blow = tactics.harm(crew, mob, tactics.power(crew, me, last.nuke.damage), last.nuke.spell)
             if blow <= 0 or math.ceil(mob.hp / blow) > math.ceil(mob.hp / last.act) then
                 return true
             end
@@ -1703,7 +1708,7 @@ function M.gain(crew, me, nuke, mob, stake)
     local gain, loss = 0, 0
     for _, other in pairs(nuke.shape == "one" and { mob } or crew.mobs) do
         if covers(me, nuke, mob, other) and tactics.hunted(crew, other) and (nuke.limit == nil or (other.max_hp or other.hp) <= nuke.limit) then
-            local damage    = tactics.amount(nuke.damage, me, other)
+            local damage    = tactics.power(crew, me, nuke.damage, other)
             local hit       = math.min(tactics.harm(crew, other, damage, nuke.spell), other.hp)
             local holder    = M.holder(crew, me, other, stake)
             local act, time = M.finish(crew, me, other, holder, stake)
@@ -1725,7 +1730,7 @@ local function bolts(crew, me, order)
     end
     for _, nuke in ipairs(order.casts) do
         local cost   = tactics.amount(nuke.mp, me)
-        local damage = tactics.amount(nuke.damage, me)
+        local damage = tactics.power(crew, me, nuke.damage)
         if (nuke.shape == "one" or nuke.shape == "spot") and damage > stake.delay and (me.ready[nuke.spell] or 0) <= crew.now and cost > 0 and me.mp >= cost then
             local gain = 0
             for _, mob in pairs(crew.mobs) do
@@ -1815,7 +1820,7 @@ function M.hits(crew, me, nuke, mob)
     local total = 0
     for _, other in pairs(nuke.shape == "one" and { mob } or crew.mobs) do
         if covers(me, nuke, mob, other) and tactics.hunted(crew, other) and (nuke.limit == nil or (other.max_hp or other.hp) <= nuke.limit) then
-            total = total + math.min(tactics.harm(crew, other, tactics.amount(nuke.damage, me, other), nuke.spell), other.hp)
+            total = total + math.min(tactics.harm(crew, other, tactics.power(crew, me, nuke.damage, other), nuke.spell), other.hp)
         end
     end
     return total
@@ -2068,10 +2073,10 @@ function M.thrift(crew, me, order)
     end
     for _, mob in pairs(crew.mobs) do
         if tactics.hunted(crew, mob) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
-            best = math.max(best or 0, math.min(tactics.harm(crew, mob, rated.damage, rated.spell), mob.hp))
+            best = math.max(best or 0, math.min(tactics.harm(crew, mob, tactics.power(crew, me, rated.damage), rated.spell), mob.hp))
         end
     end
-    return (best or rated.damage) / rated.mp
+    return (best or tactics.power(crew, me, rated.damage)) / rated.mp
 end
 
 function M.subdue(crew, me, order, shots, rest, least)
@@ -2138,7 +2143,7 @@ function M.conjure(crew, me, order, spare, floor)
     for _, nuke in ipairs(order.casts) do
         local cost = tactics.amount(nuke.mp, me)
         if (me.ready[nuke.spell] or 0) <= now and cost > 0 and me.mp >= cost and me.mp - cost >= spare then
-            local damage = tactics.amount(nuke.damage, me)
+            local damage = tactics.power(crew, me, nuke.damage)
             local most   = damage * (nuke.shape == "one" and 1 or total) - stake.delay
             if (cast and most or most / cost) > floor then
                 usable[#usable + 1] = { nuke = nuke, cost = cost, damage = damage }
@@ -2188,7 +2193,7 @@ function M.conjure(crew, me, order, spare, floor)
         local function falls(target)
             local felled = {}
             for _, other in pairs(whole > 0 and crew.mobs or {}) do
-                if covers(me, nuke, target, other) and tactics.harm(crew, other, tactics.amount(nuke.damage, me, other), nuke.spell) >= other.hp then
+                if covers(me, nuke, target, other) and tactics.harm(crew, other, tactics.power(crew, me, nuke.damage, other), nuke.spell) >= other.hp then
                     felled[other] = true
                 end
             end
@@ -2241,7 +2246,7 @@ function M.conjure(crew, me, order, spare, floor)
         return nil, 0, 0
     end
     if best.shape == "one" then
-        local shot                = { damage = tactics.amount(best.damage, me), spell = best.spell }
+        local shot                = { damage = tactics.power(crew, me, best.damage), spell = best.spell }
         local eased, least, dealt = nil, nil, nil
         local scout               = {}
         for _, mob in pairs(crew.mobs) do
@@ -2453,7 +2458,7 @@ function M.footing(crew, me, order)
     for _, nuke in ipairs(order.casts) do
         local most = 0
         for _, mob in pairs(magic.spells[nuke.spell].drain == true and crew.mobs or {}) do
-            most = tactics.hunted(crew, mob) and math.max(most, math.min(mob.hp, tactics.harm(crew, mob, tactics.amount(nuke.damage, full), nuke.spell))) or most
+            most = tactics.hunted(crew, mob) and math.max(most, math.min(mob.hp, tactics.harm(crew, mob, tactics.power(crew, full, nuke.damage), nuke.spell))) or most
         end
         if most > 0 then
             yields[#yields + 1] = { gain = most, share = most / math.max(crew.beat, tactics.amount(nuke.delay, me) * 1000) / power }
@@ -2530,8 +2535,8 @@ function M.tops(crew, me, order)
     local gain = 0
     for _, mob in pairs(crew.mobs) do
         if abs(mob.x - me.x) <= blast.reach.x and abs(mob.y - me.y) <= blast.reach.y then
-            gain = gain + math.min(mob.hp, tactics.harm(crew, mob, tactics.amount(out, full), blast.spell)) -
-                math.min(mob.hp, tactics.harm(crew, mob, tactics.amount(out, me), blast.spell))
+            gain = gain + math.min(mob.hp, tactics.harm(crew, mob, tactics.power(crew, full, out), blast.spell)) -
+                math.min(mob.hp, tactics.harm(crew, mob, tactics.power(crew, me, out), blast.spell))
         end
     end
     local left  = math.max(math.min(charge.floor, me.hp), me.hp - charge.cost)
@@ -2575,7 +2580,7 @@ function M.volley(crew, me, order)
         local cost = tactics.amount(nuke.mp, me)
         if cost > 0 and me.mp >= cost and (me.ready[nuke.spell] or 0) <= crew.now and (nuke.every or tactics.amount(nuke.delay, me) * 1000) <= crew.beat then
             local gain   = 0
-            local damage = nuke.shape == "one" and tactics.amount(nuke.damage, me) or nil
+            local damage = nuke.shape == "one" and tactics.power(crew, me, nuke.damage) or nil
             for _, mob in pairs(crew.mobs) do
                 if damage == nil or math.min(tactics.harm(crew, mob, damage, nuke.spell), mob.hp) > math.max(gain, worth) then
                     gain = math.max(gain, M.gain(crew, me, nuke, mob, stake))
@@ -2591,7 +2596,7 @@ function M.volley(crew, me, order)
     end
     local fells, queue = {}, {}
     for _, mob in pairs(pick ~= nil and crew.mobs or {}) do
-        local harm = tactics.harm(crew, mob, tactics.amount(pick.damage, me, mob), pick.spell)
+        local harm = tactics.harm(crew, mob, tactics.power(crew, me, pick.damage, mob), pick.spell)
         if harm > 0 and tactics.hunted(crew, mob) and field.sees(crew.field, me.x, me.y, mob.x, mob.y) then
             if pick.shape == "one" or pick.shape == "spot" then
                 queue[#queue + 1] = { mob = mob, casts = math.ceil(mob.hp / harm) }
