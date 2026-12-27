@@ -31,7 +31,7 @@ async::task<bool> move<V>::handle(fb::socket<character>& session, DIRECTION dire
         co_return true;
     }
 
-    if (ch->paralysis() || ch->cover())
+    if (ch->paralysis() || ch->cover() || ch->position() != position)
     {
         ch->update_position();
         co_return true;
