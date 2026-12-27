@@ -419,6 +419,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
                 replan = true;
                 break;
             }
+            if (walked == 0 && hop == false && detour.fatal.contains(atlas::gate(map, next)))
+                co_return event{"DOOMED", map, next};
+
             auto step          = std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>{};
             auto failure       = std::string{};
             auto started       = clock::now();

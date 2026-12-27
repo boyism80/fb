@@ -64,6 +64,7 @@ function M.detour(danger)
         waited = {},
         spent = {},
         idle = {},
+        fatal = {},
         jumps = {},
         sight = combat.sight
     }
@@ -484,9 +485,9 @@ local function ahead(brain, bot, seen, destination, detour, unit)
     return detour.road
 end
 
-local function doomed(brain, bot, destination, detour, seen, mobs, wait)
+local function doomed(brain, bot, destination, detour, seen, mobs, at, face, wait)
     local span = M.pace + ((seen.pace or {}).step or combat.walk) + (wait or 0)
-    local risk = road.fall(seen, mobs, bot:position(), seen.facing ~= nil and seen.facing + 1 or nil, span)
+    local risk = road.fall(seen, mobs, at, face, span)
     return risk > 0 and risk * ahead(brain, bot, seen, destination, detour, M.unit(seen, nil)).time / span >= 1
 end
 
@@ -507,7 +508,7 @@ local function tend(brain, bot, destination, detour, cure, hurt)
             return
         end
         local mobs = brain:mobs(bot)
-        if doomed(brain, bot, destination, detour, seen, mobs) then
+        if doomed(brain, bot, destination, detour, seen, mobs, bot:position(), seen.facing ~= nil and seen.facing + 1 or nil) then
             return
         end
         local rest = M.unit(seen, nil)
@@ -537,11 +538,7 @@ local function tend(brain, bot, destination, detour, cure, hurt)
     end
 end
 
-function M.refuge(brain, bot, destination, detour, wait)
-    local seen = brain:observe(bot)
-    if doomed(brain, bot, destination, detour, seen, brain:mobs(bot), wait) == false then
-        return false
-    end
+local function exits(bot, detour, seen)
     local known, held = {}, carried(bot)
     for _, spell in ipairs(teleport.spells) do
         for _, learned in ipairs(spell.returns == true and detour.spent[spell.name] == nil and seen.spells or {}) do
@@ -553,7 +550,11 @@ function M.refuge(brain, bot, destination, detour, wait)
             held[item.name] = nil
         end
     end
-    local jumps = M.jumps(known, seen.mp or 0, (seen.max_mp or 0) - (seen.mp or 0), held, seen.nation, combat.walk, false, true)
+    return M.jumps(known, seen.mp or 0, (seen.max_mp or 0) - (seen.mp or 0), held, seen.nation, combat.walk, false, true)
+end
+
+local function depart(brain, bot, detour)
+    local jumps = exits(bot, detour, brain:observe(bot))
     if #jumps == 0 then
         return false
     end
@@ -562,6 +563,24 @@ function M.refuge(brain, bot, destination, detour, wait)
         brain:use(bot, jumps[1].fuel)
     end
     return true
+end
+
+function M.refuge(brain, bot, destination, detour, wait)
+    local seen = brain:observe(bot)
+    return doomed(brain, bot, destination, detour, seen, brain:mobs(bot), bot:position(), seen.facing ~= nil and seen.facing + 1 or nil, wait) and
+        depart(brain, bot, detour)
+end
+
+function M.fatal(brain, bot, destination, detour)
+    local seen, mobs, here = brain:observe(bot), brain:mobs(bot), bot:position()
+    local found            = {}
+    for face = 1, #field.DX do
+        local at = { here[1] + field.DX[face], here[2] + field.DY[face] }
+        if at[1] >= 0 and at[2] >= 0 and doomed(brain, bot, destination, detour, seen, mobs, at, face) then
+            found[#found + 1] = { map = bot:map(), x = at[1], y = at[2] }
+        end
+    end
+    return #found > 0 and #exits(bot, detour, seen) > 0 and found or {}
 end
 
 local function serviced(brain, bot)
@@ -610,6 +629,14 @@ local function fled(brain, bot, event)
     return { type = "FLED", map = event.map, x = event.x, y = event.y }
 end
 
+local function flee(brain, bot, destination, detour)
+    local event = brain:walk(bot, destination, detour)
+    if event.type == "JUMPED" then
+        return fled(brain, bot, event), nil
+    end
+    return nil, M.react(detour, event, destination.x == event.x and destination.y == event.y)
+end
+
 function M.go(brain, bot, destination, danger, short, fleeing)
     local detour     = M.detour(danger)
     local since      = brain:observe(bot).now
@@ -632,15 +659,12 @@ function M.go(brain, bot, destination, danger, short, fleeing)
         local seen     = brain:observe(bot)
         detour.wound   = math.max(detour.wound, seen.ghost ~= true and road.brink(seen, bot:map()) or 0)
         detour.menaces = M.menaces(detour.threatens, seen, cure)
-        local flees    = M.refuge(brain, bot, destination, detour)
+        detour.fatal   = M.fatal(brain, bot, destination, detour)
         local event    = brain:walk(bot, destination, detour)
         local hp       = brain:observe(bot).hp or 0
         local struck   = hp < peak
         peak           = math.max(peak, hp)
         hurt           = event.type == "HURT"
-        if flees and event.type == "JUMPED" then
-            return false, fled(brain, bot, event)
-        end
         if cure == nil and struck then
             local seen  = brain:observe(bot)
             local heals = {}
@@ -664,13 +688,13 @@ function M.go(brain, bot, destination, danger, short, fleeing)
         local met     = event.type == "OCCUPIED" and M.blocked(brain, bot, destination, detour, event, since)
         if met == "planned" then
             return false, { type = "UNTANGLED", map = event.map, x = event.x, y = event.y }
-        elseif met == "flees" then
-            event = brain:walk(bot, destination, detour)
-            if event.type == "JUMPED" then
-                return false, fled(brain, bot, event)
+        elseif met == "flees" or (event.type == "DOOMED" and depart(brain, bot, detour)) then
+            local gone
+            gone, verdict = flee(brain, bot, destination, detour)
+            if gone ~= nil then
+                return false, gone
             end
-            verdict = M.react(detour, event, destination.x == event.x and destination.y == event.y)
-        elseif met == true then
+        elseif met == true or event.type == "DOOMED" then
             verdict = "on"
         elseif event.type == "PASSAGE" then
             verdict, event = M.passage(brain, bot, detour, event)
@@ -688,6 +712,11 @@ function M.go(brain, bot, destination, danger, short, fleeing)
             return true, event
         elseif verdict == "stop" then
             return false, event
+        elseif verdict == "wait" and M.refuge(brain, bot, destination, detour, M.pace) then
+            local gone = flee(brain, bot, destination, detour)
+            if gone ~= nil then
+                return false, gone
+            end
         elseif verdict == "wait" then
             bot:sleep(M.pace)
         end

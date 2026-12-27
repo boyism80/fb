@@ -119,7 +119,7 @@ local function town(walks)
     function brain:walk(_, destination, detour)
         sent.walked[#sent.walked + 1]   = destination
         sent.detours                    = sent.detours or {}
-        sent.detours[#sent.detours + 1] = { leap = detour.leap, side = detour.side }
+        sent.detours[#sent.detours + 1] = { leap = detour.leap, side = detour.side, fatal = detour.fatal }
         local event                     = table.remove(walks, 1)
         if event.to ~= nil then
             at.map = event.to
@@ -973,13 +973,29 @@ return {
         bench.equal(sent.casts[6], "현자의기원@0", "all before the first step")
     end },
     { "a walker that the mobs around it can fell before its next look leaves by its recall, a hale one walks on", function()
-        local walks                = { { type = "JUMPED", map = 9, to = 9, x = 5, y = 5, detail = "귀환" }, { type = "ARRIVED", map = 2, x = 5, y = 5 } }
+        local doomed               = { type = "DOOMED", map = 1, x = 6, y = 5 }
+        local walks                = { doomed, { type = "JUMPED", map = 9, to = 9, x = 5, y = 5, detail = "귀환" }, { type = "ARRIVED", map = 2, x = 5, y = 5 } }
         local sent, arrived, event = stroll(walks, { hp = 60000 }, weasels(4, 1), 1000)
-        bench.equal(sent.detours[1].leap, 1, "takes the recall")
+        bench.equal(sent.detours[2].leap, 1, "takes the recall")
         bench.equal(arrived, false, "the trip ends there")
         bench.equal(event.type, "FLED", "told as a flight")
         local hale, reached = stroll({ { type = "ARRIVED", map = 2, x = 5, y = 5 } }, { hp = 812500 }, weasels(4, 1), 1000)
-        bench.equal(hale.detours[1].leap, nil, "no recall at full health")
+        bench.equal(#hale.detours[1].fatal, 0, "no tile is its end at full health")
+        bench.equal(reached, true, "arrives")
+    end },
+    { "a tile beside a chaser that is due to strike is fatal to a weak walker, a tile away from it is not", function()
+        local arrive = { type = "ARRIVED", map = 2, x = 5, y = 5 }
+        local ermine = { { oid = 1, id = 1502, x = 7, y = 5, ratio = 1, speed = 750, acted = -700 } }
+        local fatal  = stroll({ arrive }, { hp = 60000 }, ermine, 1000).detours[1].fatal
+        bench.equal(#fatal, 1, "one tile")
+        bench.equal(fatal[1].x .. "," .. fatal[1].y, "6,5", "the one beside it")
+        ermine[1].acted = -100
+        bench.equal(#stroll({ arrive }, { hp = 60000 }, ermine, 1000).detours[1].fatal, 0, "it just acted")
+    end },
+    { "a walker with no way out walks on whatever the next tile costs", function()
+        local ermine        = { { oid = 1, id = 1502, x = 7, y = 5, ratio = 1, speed = 750, acted = -700 } }
+        local sent, reached = stroll({ { type = "ARRIVED", map = 2, x = 5, y = 5 } }, { hp = 60000, mp = 0, max_mp = 0 }, ermine, 1000)
+        bench.equal(#sent.detours[1].fatal, 0, "nothing to stop for")
         bench.equal(reached, true, "arrives")
     end },
     { "a chaser is timed against a walked tile, not against how fast the server answers", function()

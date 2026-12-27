@@ -138,6 +138,7 @@ public:
     {
         std::unordered_set<uint64_t>         closed;
         std::unordered_set<uint64_t>         avoid;
+        std::unordered_set<uint64_t>         fatal;
         std::unordered_set<uint32_t>         perilous;
         std::unordered_set<uint32_t>         threats;
         std::unordered_set<uint32_t>         braved;

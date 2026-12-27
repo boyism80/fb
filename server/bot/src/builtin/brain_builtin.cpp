@@ -642,7 +642,8 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
 
     for (auto [field, keys] : {
              std::pair{"closed", &result.closed},
-             std::pair{"avoid",  &result.avoid }
+             std::pair{"avoid",  &result.avoid },
+             std::pair{"fatal",  &result.fatal }
     })
     {
         lua_getfield(L, index, field);
