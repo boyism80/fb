@@ -1663,6 +1663,10 @@ return {
         tactics.par   = function(crew)
             return crew.onward.target ~= nil and 5 or 0
         end
+        local saves   = tactics.saves
+        tactics.saves = function()
+            return false
+        end
         local function check()
             local function scene(target)
                 local crew = bench.crew(40, 40, nil, { { 0, 20, false, 7 } })
@@ -1705,7 +1709,7 @@ return {
             bench.equal(crew.blast ~= nil, true, "five in reach: planned again")
             crew = scene(1579)
             bench.equal(crew.blast, nil, "boxed on arrival: given up")
-            bench.mob(crew, 9, 26, 24, { damage = 100 })
+            bench.mob(crew, 9, 31, 24, { damage = 100 })
             for id = 1, 4 do
                 crew.mobs[id].id = crew.mobs[id].id or 1
                 tactics.raze(crew, { oid = id, id = crew.mobs[id].id, at = crew.now })
@@ -1719,6 +1723,7 @@ return {
             bench.equal(crew.blast ~= nil and crew.blast.fire, true, "no next floor: fired")
         end
         local ok, fault = pcall(check)
+        tactics.saves   = saves
         tactics.par     = par
         assert(ok, fault)
     end },
@@ -1921,7 +1926,7 @@ return {
         yield.grounds[map] = { { map = map, mobs = mobs }, { map = 7, mobs = mobs } }
         bench.equal(tactics.par(crew, { delay = 1000 }, 0), 10 * combat.landed, "nothing met yet: the whole ground")
         crew.ratios = { [map] = 0.5 }
-        bench.equal(tactics.par(crew, { delay = 1000 }, 0), 5 * combat.landed, "half of the mobs met here: half are expected ahead")
+        bench.equal(tactics.par(crew, { delay = 1000 }, 0), 6.25 * combat.landed, "half of the mobs met here: the floors ahead lie between that and full")
         crew.ratios = { [map] = 0.5, [7] = 1 }
         bench.equal(tactics.par(crew, { delay = 1000 }, 0), 7.5 * combat.landed, "a floor already seen counts with its own share")
     end },
@@ -4269,6 +4274,27 @@ return {
         mate.dead = true
         bench.equal(tactics.freed(crew, lead, steps), true, "which counts only while the mate stands")
     end },
+    { "a blast is saved on a thin floor for fuller ones ahead, not on a full floor nor with no floor ahead", function()
+        local tactics    = require("crew.tactics")
+        local crew, lead = trio()
+        roaring(crew, lead)
+        crew.map    = 1576
+        crew.onward = { map = 1577 }
+        crew.ratios = {}
+        for _, floor in ipairs(require("crew.yield").ground(crew.map)) do
+            crew.ratios[floor.map] = 1
+        end
+        bench.ready(crew)
+        local order = crew.orders[lead.name]
+        local site  = tactics.standing(crew, crew.map)
+        local function saves(present)
+            return tactics.saves(crew, order.blasts[1], site, present, lead, order, 0)
+        end
+        bench.equal(saves(0.3), true, "a third of the mobs here, the floors ahead full: saved")
+        bench.equal(saves(1), false, "as full as the floors ahead: used")
+        crew.onward = nil
+        bench.equal(saves(0.3), false, "no floor ahead: used")
+    end },
     { "a plan given up is gathered for again only once one of its crowd is felled, its way is free and this floor still holds enough mobs", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage4", 10, 10)
@@ -4292,12 +4318,12 @@ return {
         bench.mob(crew, 4, 9, 10)
         bench.equal(tactics.resumes(crew, spare, lead), false, "a mob awake beside the owner")
         crew.mobs[4] = nil
-        local par    = tactics.par
-        tactics.par  = function()
-            return math.huge
+        local saves   = tactics.saves
+        tactics.saves = function()
+            return true
         end
-        local few    = tactics.resumes(crew, spare, lead)
-        tactics.par  = par
+        local few     = tactics.resumes(crew, spare, lead)
+        tactics.saves = saves
         bench.equal(few, false, "too few mobs are left on this floor")
     end },
     { "a mate follows the blast plan its owner posts and never begins, fires or gives up one by itself", function()

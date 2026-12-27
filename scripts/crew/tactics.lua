@@ -3356,7 +3356,7 @@ local function density(crew, ground)
         local ratio = ratios[floor.map]
         total, seen = total + (ratio or 0), ratio ~= nil and seen + 1 or seen
     end
-    return seen > 0 and total / seen or 1
+    return (total + 1) / (seen + 1)
 end
 
 function M.par(crew, plan, age)
@@ -3372,13 +3372,29 @@ function M.par(crew, plan, age)
     return combat.landed * share * plan.delay / (plan.delay + age)
 end
 
-function M.saves(crew, plan, here, present)
-    return here ~= nil and here.count * present < M.par(crew, plan, M.clearing(here, M.plain(crew)) * present)
+function M.margin(crew, plan, lead, order, ratio, site, spent)
+    local found = M.prospect(crew, plan, lead, order, ratio, M.forgone(crew, lead, order, site), site)
+    return found ~= nil and found.total - M.plain(crew) * math.max(0, found.time - (spent or 0)) or 0
+end
+
+function M.saves(crew, plan, here, present, lead, order, spent)
+    if here == nil or crew.onward == nil then
+        return false
+    end
+    local ground, ratios     = require("crew.yield").ground(crew.map) or {}, crew.ratios or {}
+    local usual, total, seen = density(crew, ground), 0, 0
+    for _, floor in ipairs(ground) do
+        if floor.map ~= crew.map then
+            total, seen = total + M.margin(crew, plan, lead, order, ratios[floor.map] or usual, floor), seen + 1
+        end
+    end
+    local wait = M.clearing(here, M.plain(crew)) * present
+    return seen > 0 and M.margin(crew, plan, lead, order, present, here, spent) < total / seen * plan.delay / (plan.delay + wait)
 end
 
 function M.resumes(crew, spare, owner)
     local site = M.standing(crew, crew.map)
-    return crew.orders[spare.by] ~= nil and site ~= nil and losses(crew, spare.crowd) > 0 and M.freed(crew, owner, spare.way) ~= false and M.saves(crew, spare.plan, site, M.present(crew.known, site)) == false
+    return crew.orders[spare.by] ~= nil and site ~= nil and losses(crew, spare.crowd) > 0 and M.freed(crew, owner, spare.way) ~= false and M.saves(crew, spare.plan, site, M.present(crew.known, site), owner, crew.orders[spare.by]) == false
 end
 
 function M.prospect(crew, plan, lead, order, ratio, harm, site)
@@ -3759,12 +3775,14 @@ function M.survey(crew)
         local key = member.y * map.width + member.x
         if state.present(member) and known.stands[name] ~= key then
             known.stands[name] = key
-            known.count        = known.count + M.reveal(map, known.shown, known.shown, member.x, member.y)
+            known.count        = known.count + M.reveal(map, known.shown, known.shown, member.x, member.y, crew.now)
         end
     end
-    for oid in pairs(crew.mobs) do
+    for oid, mob in pairs(crew.mobs) do
         if known.met[oid] == nil then
-            known.met[oid], known.total = true, known.total + 1
+            local shown     = known.shown[mob.y * map.width + mob.x]
+            known.met[oid]  = true
+            known.total     = (shown == nil or crew.now - shown <= crew.beat) and known.total + 1 or known.total
         end
     end
     local fallen, alive = (crew.razed or {})[crew.map] or {}, 0
@@ -3780,13 +3798,13 @@ function M.survey(crew)
     return known
 end
 
-function M.reveal(map, shown, noted, x, y)
+function M.reveal(map, shown, noted, x, y, at)
     local x0, x1, y0, y1 = field.screen(map, x, y)
     local count          = 0
     for ty = y0, y1 do
         for key = ty * map.width + x0, ty * map.width + x1 do
             if shown[key] == nil and noted[key] == nil then
-                noted[key], count = true, count + 1
+                noted[key], count = at or true, count + 1
             end
         end
     end
@@ -4028,7 +4046,10 @@ function M.blast(crew)
     if kept.floor == nil then
         local forgone = M.forgone(crew, lead, order, site)
         kept.floor    = M.prospect(crew, plan, lead, order, present, forgone, site) or { goal = 0, unknown = true }
-        if pledge == nil and kept.fire ~= true and M.saves(crew, plan, site, present) then
+    end
+    if kept.share ~= known.share and pledge == nil and kept.fire ~= true then
+        kept.share = known.share
+        if M.saves(crew, plan, site, present, lead, order, now - kept.since) then
             pcall(function()
                 log("debug", string.format("[crew:blast] self=%s bot=%s spell=%s end=saved left=%d", tostring(crew.self), owner, plan.spell, site.count))
             end)
