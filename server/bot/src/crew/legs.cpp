@@ -108,7 +108,9 @@ std::vector<stroke> legs::strokes(lua_State* L, int index)
         one.every = lua_tonumber(L, -1);
         lua_getfield(L, -4, "worth");
         one.worth = lua_tonumber(L, -1);
-        lua_pop(L, 5);
+        lua_getfield(L, -5, "spare");
+        one.spare = lua_tonumber(L, -1);
+        lua_pop(L, 6);
         if (one.kind >= 0 && one.kind < legs::KINDS && one.every > 0)
             found.push_back(one);
     }
@@ -345,6 +347,7 @@ int legs::builtin_plan(lua_State* L)
                         {
                             auto gain = one.worth * gains[one.kind];
                             auto at   = std::max(start, now + one.at);
+                            auto due  = at;
                             while (gain > 0 && at < close)
                             {
                                 auto slot = static_cast<int>((at - start) / pace);
@@ -357,10 +360,14 @@ int legs::builtin_plan(lua_State* L)
                                 }
                                 else
                                 {
-                                    sum += gain * std::min(1.0, (close - at) / one.every);
+                                    sum += gain * (std::min(one.every, close - at) + std::min(one.spare, at - due)) / one.every;
                                     at  += one.every;
+                                    due  = at;
                                 }
                             }
+
+                            if (due < close)
+                                sum += gain * std::min(one.spare, close - due) / one.every;
                         }
 
                         return sum;
@@ -538,7 +545,7 @@ int legs::builtin_plan(lua_State* L)
             {
                 auto at = std::max(reach, now + one.at);
                 if (at < close)
-                    after -= std::max(0.0, reach + late * pace - at) / one.every * one.worth * yields[one.kind];
+                    after -= std::max(0.0, reach + late * pace - at - one.spare) / one.every * one.worth * yields[one.kind];
             }
 
             auto score = scores[cell] + (after > 0 ? after : 0);

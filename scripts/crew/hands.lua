@@ -95,7 +95,9 @@ local function opening(crew, me, order)
         end
         at, hp = math.max(at, now + high * crew.beat), body(high)
     end
-    return at, heal > 0 and math.min(window, math.max(crew.beat, hp * strike.cost / heal)) or window, tactics.amount(strike.damage, setmetatable({ hp = hp }, { __index = me }))
+    local every = heal > 0 and math.min(window, math.max(crew.beat, hp * strike.cost / heal)) or window
+    local spare = strike.cost <= 0 and 0 or heal > 0 and math.min(window, (me.max_hp - hp) / heal) or window
+    return at, every, tactics.amount(strike.damage, setmetatable({ hp = hp }, { __index = me })), spare
 end
 
 function M.sustain(crew, me, order)
@@ -117,16 +119,16 @@ end
 
 function M.strokes(crew, me, order, power, near, apart)
     local now, found = crew.now, {}
-    local function add(kind, at, every, worth)
-        found[#found + 1] = worth > 0 and { kind = kind, at = math.max(0, at - now), every = every, worth = worth } or nil
+    local function add(kind, at, every, worth, spare)
+        found[#found + 1] = worth > 0 and { kind = kind, at = math.max(0, at - now), every = every, worth = worth, spare = spare or 0 } or nil
     end
     if near then
         local cloak = order.cloak
         add(1, me.swung or 0, crew.swing, power > 0 and (me.swing or 0) * (cloak ~= nil and cloak.rate or 1) / power or crew.swing)
         if power > 0 then
-            local at, every, damage = opening(crew, me, order)
+            local at, every, damage, spare = opening(crew, me, order)
             if at ~= nil then
-                add(2, at, every, damage / power)
+                add(2, at, every, damage / power, spare)
             end
             add(2, me.casting or 0, crew.beat, crew.bents[me.name].touch * crew.beat / power)
         end

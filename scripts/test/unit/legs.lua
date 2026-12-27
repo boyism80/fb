@@ -2103,6 +2103,31 @@ return {
         local x, y = after(lead, direction)
         bench.equal(math.abs(x - 10) + math.abs(y - 11) > 1 and math.abs(x - 12) + math.abs(y - 11) > 1, true, "beside no mob")
     end },
+    { "a striker steps off a blow while the health a late strike keeps still fits its body, and stands once that health would spill", function()
+        local function plan(hurt)
+            local crew = bench.crew(30, 30)
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+            bench.join(crew, "mend", "poet4", 10, 5)
+            bench.mob(crew, 1, 11, 10, { damage = 1000, period = 750, acted = crew.now - 400, hp = 3000000, max_hp = 3000000 })
+            lead.hp = math.floor(lead.max_hp * hurt)
+            bench.ready(crew)
+            local order   = crew.orders.lead
+            local strokes = {}
+            for _, stroke in ipairs(require("crew.hands").strokes(crew, lead, order, 1, true, 0)) do
+                if stroke.spare > 0 or hurt == 1 and stroke.kind == 2 then
+                    strokes[#strokes + 1] = { kind = 2, at = 0, every = crew.pace, worth = crew.pace, spare = stroke.spare }
+                    break
+                end
+            end
+            bench.equal(#strokes, 1, "one strike")
+            local view = danger.view(crew, lead.name)
+            return (select(7, legs.plan(crew, view, lead, function(x, y, fine)
+                return 0, 0, math.abs(x - 11) + math.abs(y - 10) == 1 and fine / (crew.horizon * crew.pace) or 0, 0
+            end, 1 / crew.horizon, order, nil, { strokes = strokes, toll = 0.025, leave = false, shut = false })))
+        end
+        bench.equal(plan(0.2), 2, "far from full: steps away and back")
+        bench.equal(plan(1), 1, "full: stands")
+    end },
     { "the escape plan takes no blow the hp cannot stand, however much the tile is worth", function()
         local function plan(hp)
             local crew = bench.crew(30, 30)

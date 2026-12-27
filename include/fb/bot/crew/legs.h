@@ -11,6 +11,7 @@ struct stroke
     double at    = 0.0;
     double every = 0.0;
     double worth = 0.0;
+    double spare = 0.0;
 };
 
 class legs
