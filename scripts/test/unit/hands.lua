@@ -1583,6 +1583,29 @@ return {
         bench.equal(scene({ { 30, 21 } }).blast.nigh, 1, "one that sees only the healer beside the striker comes as well")
         bench.equal(crew.blast.fire, true, "fires at once")
     end },
+    { "a blast owner walled in by mobs and a mate knows it cannot walk on", function()
+        local function closed(side, others)
+            local crew = bench.crew(40, 40, nil, { { 0, 20, false, 7 } })
+            local lead = bench.join(crew, "lead", "warrior4", 20, 20)
+            bench.join(crew, "mend", "poet4", side[1], side[2])
+            roaring(crew, lead)
+            lean(1578)
+            crew.map, crew.onward = 1578, { map = 7 }
+            crew.route            = function(map)
+                return map
+            end
+            warded(crew, lead)
+            crew.harm, crew.fought = 1000000000, 100000
+            for id, tile in ipairs({ { 19, 20 }, { 21, 20 }, { 20, 19 }, { 30, 21 }, table.unpack(others or {}) }) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            return crew.blast.closed ~= nil
+        end
+        bench.equal(closed({ 20, 21 }, { { 19, 21 }, { 21, 21 }, { 20, 22 } }), true, "the mate on the last tile is walled in as well")
+        bench.equal(closed({ 20, 21 }), false, "the mate on the last tile can step aside")
+        bench.equal(closed({ 21, 21 }), false, "the last tile is free")
+    end },
     { "a mob awaited for a blast is worth the wait only while it adds more than the blast loses held back that long", function()
         local crew = bench.crew(40, 40)
         local lead = bench.join(crew, "lead", "warrior4", 20, 20)
@@ -2265,6 +2288,97 @@ return {
         bench.equal(#tactics.trails(crew, kept, lead, reach), 1, "out of sight and following: still on its way")
         crew.lost[1] = nil
         bench.equal(#tactics.trails(crew, kept, lead, reach), 0, "dead")
+    end },
+    { "a mob that chases a mate comes with that mate, and not while the mate is boxed in", function()
+        local tactics          = require("crew.tactics")
+        local crew, lead, mend = trio()
+        lead.x, mend.x, mend.y = 5, 20, 10
+        local kept             = { first = { [1] = true }, bound = {} }
+        bench.mob(crew, 1, 22, 10, { period = 1000 })
+        bench.ready(crew)
+        local times, _, tows = tactics.trails(crew, kept, lead, { x = 8, y = 7 })
+        bench.equal(#times, 0, "not the caster's own")
+        bench.equal(#(tows.mend or {}), 1, "brought by the mate")
+        for id, at in ipairs({ { 21, 10 }, { 19, 10 }, { 20, 9 }, { 20, 11 } }) do
+            bench.mob(crew, 1 + id, at[1], at[2], { period = 1000 })
+        end
+        bench.ready(crew)
+        times, _, tows = tactics.trails(crew, kept, lead, { x = 8, y = 7 })
+        bench.equal(#times + #(tows.mend or {}), 0, "a boxed mate brings none")
+    end },
+    { "a mate on an errand keeps it past the mobs that chase others, not past those that would close in on it", function()
+        local tactics          = require("crew.tactics")
+        local crew, lead, mend, more = trio()
+        bench.ready(crew)
+        local map              = crew.field
+        local known            = { shown = {}, density = 1, share = 1 }
+        crew.known             = known
+        crew.scouted           = crew.scouted or {}
+        lead.x, lead.y         = 3, 3
+        mend.x, mend.y         = 6, 3
+        local kept             = { reach = { x = 8, y = 7 }, floor = { slow = 1000 } }
+        local route            = { lead.y * map.width + lead.x }
+        local function trips(tows)
+            local found = {}
+            for _, trip in ipairs(tactics.trips(crew, kept, lead, tows or {}, { route = route, noted = {}, bared = {}, paces = {} })) do
+                if trip.name == mend.name then
+                    found[trip.post] = trip
+                end
+            end
+            return found
+        end
+        local far, post = nil, nil
+        for index, trip in pairs(trips()) do
+            if far == nil or trip.gap > far.gap then
+                far, post = trip, index
+            end
+        end
+        kept.errands = { [mend.name] = { post = post, at = crew.now, gap = far.gap } }
+        bench.equal(trips()[post].bound, true, "already on its way")
+        local place = field.posts(map)[post]
+        bench.mob(crew, 1, place.x, place.y - 1, { period = 100 })
+        bench.ready(crew)
+        crew.known           = known
+        local follows, owner = tactics.follows, more
+        tactics.follows      = function(_, _, member) return member == owner end
+        local other          = trips()[post]
+        owner                = mend
+        local own            = trips({ [mend.name] = { 1000 } })[post]
+        tactics.follows      = follows
+        bench.equal(other ~= nil, true, "a mob that chases another mate does not close the way")
+        bench.equal(own, nil, "a mob that chases the mate gets to the way first")
+    end },
+    { "a mate that gets to the mobs on the way of the caster sooner than it does saves the wait for them", function()
+        local tactics = require("crew.tactics")
+        local crew    = trio()
+        bench.ready(crew)
+        local map     = crew.field
+        local noted   = {}
+        local shown   = tactics.reveal(map, {}, noted, 17, 10, 40)
+        local walk    = { route = {}, noted = noted, bared = { [40] = shown }, paces = { 40, 40 } }
+        local spared  = tactics.spares(walk, map, 17, 10)
+        bench.equal(spared[1] ~= nil and spared[2] ~= nil, true, "both are at the place the mate goes to")
+        local dues    = { 20000, 20000 }
+        local task    = { mend = { after = 8000, count = 2, spared = spared } }
+        local all     = tactics.joined({}, {}, task, dues)
+        bench.equal(#all, 2, "no mob is counted twice")
+        bench.equal(math.max(table.unpack(all)), 8000, "they come with the mate")
+        bench.equal(#tactics.joined({}, {}, {}, dues), 2, "the caster meets them when nobody is sent")
+        task.mend.after = 30000
+        bench.equal(math.max(table.unpack(tactics.joined({}, {}, task, dues))), 20000, "a mate that got late does not hold back what the caster meets first")
+    end },
+    { "a mate that drags mobs is not sent on when its herd would come later for it than the errand adds", function()
+        local tactics = require("crew.tactics")
+        local tasks   = { mend = { after = 9000, count = 1 } }
+        local own     = { mend = { 2000, 2000, 3000 } }
+        bench.equal(#tactics.joined({ 1000 }, own, {}, {}), 4, "its herd counts without an errand")
+        local sent = tactics.joined({ 1000 }, own, tasks, {})
+        table.sort(sent)
+        bench.equal(sent[2], 9000, "the herd comes home with the errand")
+        bench.equal(#sent, 5, "and brings one more")
+        bench.equal(tactics.surplus(tactics.joined({ 1000 }, own, {}, {}), 0, 100, 0.05) > tactics.surplus(sent, 0, 100, 0.05), true, "home now is worth more")
+        bench.equal(tactics.surplus(tactics.joined({ 1000 }, {}, {}, {}), 0, 100, 0.005) < tactics.surplus(tactics.joined({ 1000 }, {}, tasks, {}), 0, 100, 0.005), true,
+            "an empty-handed mate goes")
     end },
     { "a paralysed follower is due once it wakes", function()
         local tactics    = require("crew.tactics")

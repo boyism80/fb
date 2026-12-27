@@ -1636,7 +1636,7 @@ function M.follow(crew, me, order)
     end
     local now   = crew.now
     local body  = crew.members[(crew.raises or {})[me.name]]
-    local head  = body or crew.members[crew.blast ~= nil and crew.blaster or order.lead]
+    local head  = body or (crew.tasks or {})[me.name] or crew.members[crew.blast ~= nil and crew.blaster or order.lead]
     local reach = order.reach
     if order.aura ~= nil and ((me.buffs[order.aura.spell] or 0) > now or (crew.firing == true and crew.firer == me.name)) then
         reach = order.aura.reach

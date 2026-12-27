@@ -3506,7 +3506,7 @@ function M.towed(crew, mob, lead)
     end
     local x0, x1, y0, y1 = field.screen(crew.field, mob.x, mob.y)
     for _, member in pairs(crew.members) do
-        if member.name ~= lead.name and state.present(member) and member.x >= x0 and member.x <= x1 and member.y >= y0 and member.y <= y1 then
+        if member.name ~= lead.name and state.present(member) and member.x >= x0 and member.x <= x1 and member.y >= y0 and member.y <= y1 and M.boxed(crew, member) == false then
             return true
         end
     end
@@ -3543,6 +3543,7 @@ end
 
 function M.trails(crew, kept, lead, reach)
     local now, times, late = crew.now, {}, 0
+    local tows             = {}
     kept.seen              = kept.seen or {}
     for oid in pairs(kept.first) do
         local mob, seen = crew.mobs[oid], kept.seen[oid]
@@ -3560,13 +3561,20 @@ function M.trails(crew, kept, lead, reach)
             seen.x, seen.y, seen.period = mob.x, mob.y, mob.period
             seen.last, seen.still       = now, mob.still or 0
             seen.from                   = { x = lead.x, y = lead.y }
+            seen.tow                    = M.tow(crew, mob, lead)
+            seen.at                     = (kept.tasks or {})[seen.tow] ~= nil and now or seen.at
         end
         local follows = kept.bound[oid] == true or (mob ~= nil and danger.comes(mob))
-        if seen ~= nil and follows and (mob ~= nil or (crew.lost or {})[oid] ~= nil) then
+        local mate    = seen ~= nil and crew.members[seen.tow] or nil
+        local stuck   = mate ~= nil and M.boxed(crew, mate)
+        if seen ~= nil and follows and stuck == false and (mob ~= nil or (crew.lost or {})[oid] ~= nil) then
             local steps = math.max(0, abs(seen.x - lead.x) - reach.x) + math.max(0, abs(seen.y - lead.y) - reach.y)
             if steps > 0 then
                 local due = math.max(seen.at, seen.still) + (steps + 1) * seen.period
-                if due > now then
+                if due > now and seen.tow ~= nil then
+                    tows[seen.tow] = tows[seen.tow] or {}
+                    table.insert(tows[seen.tow], due - now)
+                elseif due > now then
                     times[#times + 1] = due - now
                 else
                     late = late + 1
@@ -3574,7 +3582,16 @@ function M.trails(crew, kept, lead, reach)
             end
         end
     end
-    return times, late
+    return times, late, tows
+end
+
+function M.tow(crew, mob, lead)
+    for name, member in pairs(crew.members) do
+        if name ~= lead.name and state.present(member) and M.follows(crew, mob, member) then
+            return name
+        end
+    end
+    return nil
 end
 
 function M.surplus(times, short, each, cost)
@@ -3835,8 +3852,10 @@ end
 function M.reveals(crew, known, lead, steps)
     local map, x, y  = crew.field, lead.x, lead.y
     local noted, sum = {}, 0
+    local bared      = {}
     local paces      = {}
     local walked     = 0
+    local route      = { y * map.width + x }
     local gap        = steps[y * map.width + x]
     while gap ~= nil and gap > 0 do
         local nx, ny, least = nil, nil, gap
@@ -3849,14 +3868,16 @@ function M.reveals(crew, known, lead, steps)
         if nx == nil then
             break
         end
-        x, y, gap = nx, ny, least
-        walked    = walked + 1
-        sum       = sum + M.reveal(map, known.shown, noted, x, y)
+        x, y, gap         = nx, ny, least
+        walked            = walked + 1
+        route[walked + 1] = y * map.width + x
+        bared[walked]     = M.reveal(map, known.shown, noted, x, y, walked)
+        sum               = sum + bared[walked]
         while #paces + 1 <= known.share * known.density * sum do
             paces[#paces + 1] = walked
         end
     end
-    return known.share * known.density * sum, paces
+    return known.share * known.density * sum, paces, { route = route, noted = noted, bared = bared }
 end
 
 function M.present(known, site)
@@ -3872,6 +3893,7 @@ function M.blast(crew)
     local pledge, told             = M.pledged(crew)
     local plan, owner, lead, order = nil, nil, nil, nil
     crew.saving                    = nil
+    crew.tasks                     = nil
     local swell                    = false
     crew.aural                     = false
     for _, name in ipairs(crew.roster) do
@@ -4088,11 +4110,11 @@ function M.blast(crew)
         crew.blast, crew.blaster, crew.firing = nil, nil, false
         return
     end
-    kept.goal   = floor.goal
-    local far   = (stray ~= nil or way ~= nil or goal ~= nil) and kept.trail.steps[lead.y * width + lead.x] or 0
-    local found, paces = 0, {}
+    kept.goal                = floor.goal
+    local far                = (stray ~= nil or way ~= nil or goal ~= nil) and kept.trail.steps[lead.y * width + lead.x] or 0
+    local found, paces, walk = 0, {}, { route = { lead.y * width + lead.x }, noted = {}, bared = {} }
     if far > 0 then
-        found, paces = M.reveals(crew, known, lead, kept.trail.steps)
+        found, paces, walk = M.reveals(crew, known, lead, kept.trail.steps)
     end
     local gain   = far > 0 and ((stray ~= nil and 1 or 0) + found) / math.max(1, far) or 0
     local ahead  = strays + known.unseen
@@ -4101,6 +4123,11 @@ function M.blast(crew)
     local penned = {}
     for _, mob in pairs(crew.mobs) do
         penned[mob.y * width + mob.x] = true
+    end
+    for _, member in pairs(crew.members) do
+        if member ~= lead and state.present(member) and M.boxed(crew, member) then
+            penned[member.y * width + member.x] = true
+        end
     end
     for direction = 1, far > 0 and 4 or 0 do
         local tx, ty, key = field.walk(crew.field, lead.x, lead.y, direction)
@@ -4129,7 +4156,7 @@ function M.blast(crew)
     local each        = held > 0 and value / held or (floor.total or 0) / math.max(1, floor.aim or 0)
     local cost        = loss + value / plan.delay
     kept.cost         = cost
-    local times, late = M.trails(crew, kept, lead, plan.reach)
+    local times, late, tows = M.trails(crew, kept, lead, plan.reach)
     local paid        = M.amount(plan.cost, lead)
     local lasts       = M.bides(crew, plan, lead, harm)
     kept.due          = { sure = #times, late = late }
@@ -4141,15 +4168,29 @@ function M.blast(crew)
         lived[#lived + 1] = after <= lasts and after or nil
     end
     times         = lived
+    for name, towed in pairs(tows) do
+        local alive = {}
+        for _, after in ipairs(towed) do
+            alive[#alive + 1] = after <= lasts and after or nil
+        end
+        tows[name] = alive
+    end
     local floored = M.par(crew, plan, spell + M.clearing(site, M.plain(crew)) * present)
     local need    = math.min(M.par(crew, plan, spell), value > 0 and floored * (value + lost) / value or floored)
-    local comes   = held > 0 and M.pays(times, held, kept.peak, need, each, cost)
-    local unmet = gain <= 0 and 0 or math.floor(math.min(kept.goal - held, ahead))
-    local fresh = {}
+    local brought = { table.unpack(times) }
+    local unmet   = gain <= 0 and 0 or math.floor(math.min(kept.goal - held, ahead))
+    local fresh   = {}
+    local dues    = {}
     for index = 1, unmet do
-        fresh[index]      = (paces[index] or index / gain) * crew.pace + now - kept.led
-        times[#times + 1] = fresh[index] <= lasts and fresh[index] or nil
+        fresh[index] = (paces[index] or index / gain) * crew.pace + now - kept.led
+        dues[index]  = fresh[index] <= lasts and fresh[index] or nil
     end
+    kept.held    = held
+    walk.paces   = paces
+    local tasks  = pledge ~= nil and M.told(crew, told, lead) or M.shares(crew, kept, plan, lead, harm, each, times, tows, dues, walk)
+    times        = M.joined(times, tows, tasks, dues)
+    brought      = M.joined(brought, tows, tasks, {})
+    local comes  = held > 0 and M.pays(brought, held, kept.peak, need, each, cost)
     local gains  = each <= 0 or M.pays(times, held, kept.peak, need, each, cost)
     local seek   = ground and pays and gains and (kept.boxed == nil or now - kept.boxed < stride)
     kept.more    = ground and (held == 0 and math.max(0, math.min(kept.goal, ahead)) or M.surplus(fresh, 0, 1, cost / each)) or 0
@@ -4224,6 +4265,12 @@ function M.blast(crew)
             kept.fresh, tostring(kept.fire), tostring(kept.hold), tostring(onward), tostring(kept.boxed ~= nil), far, kept.pace, lost, kept.more, kept.nigh,
             better and later.after / 1000 or 0)
         said = string.format("%s due=%d/%d quiet=%.0f", said, kept.due.sure, kept.due.late, (now - kept.rose) // 1000)
+        local sent = {}
+        for name, task in pairs(tasks) do
+            sent[#sent + 1] = string.format("%s>%d", name, task.post)
+        end
+        table.sort(sent)
+        said = string.format("%s sent=%s", said, table.concat(sent, ","))
         if kept.tug ~= nil then
             said = string.format("%s tug=%.1f/%.1f/%.1f why=%.1f/%.1f/%.0f/%.0f", said, kept.tug.mobs, kept.tug.walk, kept.tug.mates, kept.tug.seal, kept.tug.blow, kept.tug.due,
                 kept.tug.next)
@@ -4235,11 +4282,188 @@ function M.blast(crew)
                     lead.hp, lead.mp, now - kept.since, said, tostring(crew.map)))
         end
     end)
+    kept.tasks  = kept.fire ~= true and tasks or nil
+    crew.tasks  = kept.tasks
     crew.blast  = kept
     crew.firing = kept.fire
     if kept.fire ~= true then
         crew.goal = goal
     end
+end
+
+function M.told(crew, told, lead)
+    local tasks, posts = {}, field.posts(crew.field)
+    for name, index in pairs(told.errands or {}) do
+        local post  = posts[index]
+        tasks[name] = post ~= nil and setmetatable({ name = name, post = index, x = post.x, y = post.y }, { __index = lead }) or nil
+    end
+    return tasks
+end
+
+function M.spares(walk, map, x, y)
+    local x0, x1, y0, y1 = field.screen(map, x, y)
+    local over, sum      = {}, 0
+    for ty = y0, y1 do
+        for key = ty * map.width + x0, ty * map.width + x1 do
+            local at = walk.noted[key]
+            if at ~= nil then
+                over[at] = (over[at] or 0) + 1
+            end
+        end
+    end
+    local spared = {}
+    for index, at in ipairs(walk.paces) do
+        sum = sum + (over[at] or 0) / walk.bared[at]
+        if sum >= 1 then
+            spared[index], sum = true, sum - 1
+        end
+    end
+    return spared
+end
+
+function M.trips(crew, kept, lead, tows, walk)
+    local map, known, trips = crew.field, crew.known, {}
+    crew.leads              = crew.leads ~= nil and crew.leads.map == map and crew.leads or { map = map }
+    kept.errands            = kept.errands or {}
+    local walks, shut       = {}, {}
+    local herds             = {}
+    for _, mob in pairs(crew.mobs) do
+        shut[mob.y * map.width + mob.x] = true
+        local name                      = M.tow(crew, mob, lead)
+        if name ~= nil then
+            herds[name] = herds[name] or {}
+            table.insert(herds[name], mob)
+        end
+    end
+    for name, member in pairs(crew.members) do
+        if name ~= lead.name and state.present(member) and (kept.errands[name] ~= nil or #(tows[name] or {}) == 0) then
+            walks[name] = field.flow(map, member.x, member.y, nil, nil, shut)
+        end
+    end
+    for index, post in ipairs(field.posts(map)) do
+        local key   = post.y * map.width + post.x
+        local fresh = (crew.scouted[index] or -1) < (crew.entered or 0)
+        local whole = fresh and known.share * known.density * M.reveal(map, known.shown, {}, post.x, post.y) or 0
+        if whole >= 1 then
+            local spared      = M.spares(walk, map, post.x, post.y)
+            crew.leads[index] = crew.leads[index] or field.flow(map, post.x, post.y)
+            local back        = crew.leads[index]
+            for name, steps in pairs(walks) do
+                local errand = kept.errands[name]
+                local member = crew.members[name]
+                local after  = math.huge
+                local clear  = (errand == nil or errand.post == index) and steps[key] ~= nil and
+                    (herds[name] == nil or field.sealing(map, { key }, herds[name], crew.now, crew.pace, math.huge)[member.y * map.width + member.x] ~= 0)
+                for walked, spot in ipairs(clear and walk.route or {}) do
+                    local dx, dy = abs(post.x - spot % map.width), abs(post.y - spot // map.width)
+                    local drag   = back[spot] ~= nil and back[spot] - math.min(dx, kept.reach.x) - math.min(dy, kept.reach.y) or math.huge
+                    after        = math.min(after, math.max(steps[key] * crew.pace + drag * kept.floor.slow, (walked - 1) * crew.pace))
+                end
+                if after < math.huge then
+                    local late        = errand ~= nil and math.max(0, crew.now - errand.at - (errand.gap - steps[key]) * crew.pace) or 0
+                    trips[#trips + 1] = { name = name, post = index, x = post.x, y = post.y, count = whole, spared = spared, after = after + late, gap = steps[key], bound = errand ~= nil }
+                end
+            end
+        end
+    end
+    table.sort(trips, function(a, b)
+        if a.after ~= b.after then
+            return a.after < b.after
+        elseif a.name ~= b.name then
+            return a.name < b.name
+        end
+        return a.post < b.post
+    end)
+    return trips
+end
+
+function M.joined(times, tows, tasks, dues)
+    local all, sooner = { table.unpack(times) }, {}
+    for name, towed in pairs(tows) do
+        for _, after in ipairs(towed) do
+            all[#all + 1] = tasks[name] ~= nil and math.max(after, tasks[name].after or 0) or after
+        end
+    end
+    for _, task in pairs(tasks) do
+        local met = 0
+        for index in pairs(task.spared or {}) do
+            sooner[index] = math.min(sooner[index] or math.huge, task.after)
+            met           = met + 1
+        end
+        for _ = met + 1, (task.count or 0) // 1 do
+            all[#all + 1] = task.after
+        end
+    end
+    for index, after in pairs(dues) do
+        all[#all + 1] = math.min(after, sooner[index] or math.huge)
+    end
+    return all
+end
+
+function M.shares(crew, kept, plan, lead, harm, each, times, tows, dues, walk)
+    local floor = kept.floor
+    if kept.fire == true or (floor.goal or 0) <= kept.held then
+        return {}
+    end
+    local rise, flows = M.rise(crew, lead, harm), {}
+    for _, flow in ipairs(M.relief(crew, lead)) do
+        flows[flow.by] = (flows[flow.by] or 0) + flow.hp / flow.every
+    end
+    local trips      = M.trips(crew, kept, lead, tows, walk)
+    local best, sent = {}, {}
+    local want, left = floor.goal - kept.held, rise
+    local function stands(trip, after)
+        return lead.hp + (left - (flows[trip.name] or 0)) * after > M.amount(plan.cost, lead)
+    end
+    local most = M.surplus(M.joined(times, tows, best, dues), 0, each, kept.cost)
+    for _, trip in ipairs(trips) do
+        if trip.bound and stands(trip, trip.after) then
+            best[trip.name] = trip
+            local worth     = M.surplus(M.joined(times, tows, best, dues), 0, each, kept.cost)
+            if worth < most then
+                best[trip.name] = nil
+            else
+                sent[trip.post], most = true, worth
+                left, want            = left - (flows[trip.name] or 0), want - trip.count
+            end
+        end
+    end
+    local bound, base, room, spare = best, sent, want, left
+    for last, trip in ipairs(trips) do
+        if trips[last + 1] == nil or trips[last + 1].after > trip.after then
+            local tasks, taken = {}, {}
+            want, left         = room, spare
+            for name, task in pairs(bound) do
+                tasks[name] = task
+            end
+            while want >= 1 do
+                local pick = nil
+                for index = 1, last do
+                    local other = trips[index]
+                    if other.bound == false and tasks[other.name] == nil and base[other.post] == nil and taken[other.post] == nil and
+                        (pick == nil or other.count > pick.count) and stands(other, trip.after) then
+                        pick = other
+                    end
+                end
+                if pick == nil then
+                    break
+                end
+                tasks[pick.name], taken[pick.post] = pick, true
+                left, want                         = left - (flows[pick.name] or 0), want - pick.count
+            end
+            local worth = M.surplus(M.joined(times, tows, tasks, dues), 0, each, kept.cost)
+            if worth > most then
+                best, most = tasks, worth
+            end
+        end
+    end
+    local errands = {}
+    for name, task in pairs(best) do
+        errands[name] = kept.errands[name] or { post = task.post, at = crew.now, gap = task.gap }
+        setmetatable(task, { __index = lead })
+    end
+    kept.errands = errands
+    return best
 end
 
 function M.swept(crew)

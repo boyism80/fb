@@ -1257,7 +1257,14 @@ end
 
 local function pledge(crew, me)
     local blast = crew.blaster == me.name and crew.blast or nil
-    return blast ~= nil and { spell = blast.spell, since = blast.since, fire = blast.fire == true } or nil
+    if blast == nil then
+        return nil
+    end
+    local errands = {}
+    for name, task in pairs(blast.tasks or {}) do
+        errands[name] = task.post
+    end
+    return { spell = blast.spell, since = blast.since, fire = blast.fire == true, errands = errands }
 end
 
 local function withheld(crew, me)
