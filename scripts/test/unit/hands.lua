@@ -1605,6 +1605,23 @@ return {
         bench.equal(worth(1000) > value, true, "a second away: waited for")
         bench.equal(worth(150000) > value, false, "150 s away: not waited for, though the crew hunts on meanwhile")
     end },
+    { "a mob that comes after its caster would have fallen is not waited for, even by a blast that health does not weaken", function()
+        local crew = bench.crew(40, 40)
+        local lead = bench.join(crew, "lead", "mage4", 20, 20)
+        bench.ready(crew)
+        local plan = nil
+        for _, blast in ipairs(crew.orders.lead.blasts) do
+            plan = blast.spell == "폭류유성" and blast or plan
+        end
+        local held = { bench.mob(crew, 1, 21, 20) }
+        local late = { mob = bench.mob(crew, 2, 26, 20), steps = 6, after = 5000, since = crew.now, pace = 800 }
+        local function counted(harm)
+            local best = tactics.waiting(crew, plan, lead, crew.orders.lead, harm, held, { late }, 0, lead.mp)
+            return best ~= nil and best.count or 0
+        end
+        bench.equal(counted(lead.max_hp / 20000), 1, "the caster outlasts the wait: the mob is counted")
+        bench.equal(counted(lead.max_hp / 2500), 0, "the caster falls first: the mob is not counted")
+    end },
     { "a blast owner that has been to the door gathers at the places it has not seen, and does not turn back to the door", function()
         local crew = bench.crew(40, 40, nil, { { 0, 20, false, 7 } })
         local lead = bench.join(crew, "lead", "warrior4", 1, 20)

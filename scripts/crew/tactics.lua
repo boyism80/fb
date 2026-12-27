@@ -3484,9 +3484,15 @@ function M.rise(crew, member, harm)
     return rise
 end
 
+function M.bides(crew, plan, member, harm)
+    local rise = M.rise(crew, member, harm)
+    return rise < 0 and math.max(0, member.hp - M.amount(plan.cost, member)) / -rise or math.huge
+end
+
 function M.waiting(crew, plan, lead, order, harm, held, awaited, loss, mana)
     local now   = crew.now
     local rise  = M.rise(crew, lead, harm)
+    local lasts = M.bides(crew, plan, lead, harm)
     local rings = M.rings(plan.reach)
     local body  = setmetatable({ x = 0, y = 0, hp = lead.hp, mp = mana }, { __index = lead })
     local spot  = { x = 0, y = 0 }
@@ -3499,6 +3505,9 @@ function M.waiting(crew, plan, lead, order, harm, held, awaited, loss, mana)
     end)
     for last, entry in ipairs(awaited) do
         local after = entry.after
+        if after > lasts then
+            break
+        end
         if awaited[last + 1] == nil or awaited[last + 1].after > after then
             body.hp     = math.max(1, math.min(lead.max_hp, lead.hp + rise * after))
             local total = 0
@@ -3990,10 +3999,17 @@ function M.blast(crew)
     local cost        = loss + value / plan.delay
     kept.cost         = cost
     local times, late = M.trails(crew, kept, lead, plan.reach)
+    local paid        = M.amount(plan.cost, lead)
+    local lasts       = M.bides(crew, plan, lead, harm)
     kept.due          = { sure = #times, late = late }
     for index = 1, late do
         times[#times + 1] = (now - kept.rose) * index
     end
+    local lived = {}
+    for _, after in ipairs(times) do
+        lived[#lived + 1] = after <= lasts and after or nil
+    end
+    times         = lived
     local floored = M.par(crew, plan, spell + M.clearing(site, M.plain(crew)) * present)
     local need    = math.min(M.par(crew, plan, spell), value > 0 and floored * (value + lost) / value or floored)
     local comes   = held > 0 and M.pays(times, held, kept.peak, need, each, cost)
@@ -4001,7 +4017,7 @@ function M.blast(crew)
     local fresh = {}
     for index = 1, unmet do
         fresh[index]      = (paces[index] or index / gain) * crew.pace + now - kept.led
-        times[#times + 1] = fresh[index]
+        times[#times + 1] = fresh[index] <= lasts and fresh[index] or nil
     end
     local gains  = each <= 0 or M.pays(times, held, kept.peak, need, each, cost)
     local seek   = ground and pays and gains and (kept.boxed == nil or now - kept.boxed < stride)
@@ -4010,7 +4026,6 @@ function M.blast(crew)
     kept.fresh   = seek and math.min(gain, kept.goal - held) or 0
     kept.seek    = seek
     kept.ahead   = seek and (times[math.max(1, math.ceil(need - held))] or times[#times]) or 0
-    local paid   = M.amount(plan.cost, lead)
     local spent  = lead.hp - paid <= harm * crew.beat
     local begins = kept.grew == nil and held > 0 and shut == false and seek == false and comes == false and
         M.pays(times, held, kept.peak, need * M.halted(crew), math.max(each, (floor.total or 0) / math.max(1, floor.aim or 0)), M.plain(crew) * M.halted(crew) + value / plan.delay) == false
@@ -4020,7 +4035,7 @@ function M.blast(crew)
     local better = later ~= nil and later.worth > value
     local dues   = {}
     for index, entry in ipairs(shut and held > 0 and awaited or {}) do
-        dues[index] = entry.after
+        dues[#dues + 1] = entry.after <= lasts and entry.after or nil
     end
     local nears  = M.pays(dues, held, kept.peak, need, each, cost)
     local wait   = shut and (better or nears)
