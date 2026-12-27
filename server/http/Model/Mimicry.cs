@@ -29,7 +29,7 @@ namespace Http.Model
         public byte? ArmorColor { get; set; }
 
         [JsonProperty("shield")]
-        public byte? Shield { get; set; }
+        public ushort? Shield { get; set; }
 
         [JsonProperty("shield_color")]
         public byte? ShieldColor { get; set; }

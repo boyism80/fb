@@ -1026,6 +1026,22 @@ return {
         report(me, true, step)
     end,
 
+    set_mimic_shield = function(me, step, look)
+        me:mimic({ hair = me:hair(), shield = tonumber(look) })
+        report(me, true, step)
+    end,
+
+    verify_mimic_shield = function(me, step, look)
+        local copied = me:mimic()
+        local shield = copied and copied.shield
+        report(me, shield == tonumber(look), step, 'shield=' .. tostring(shield))
+    end,
+
+    clear_mimic = function(me, step)
+        me:mimic(nil)
+        report(me, true, step)
+    end,
+
     -- mode 'warp': the caller stands on 오작교, so the blessing ends with the look change and the warp.
     -- mode 'off_bridge': the caller is elsewhere, so the blessing ends without the reward.
     verify_reunion = function(me, step, mode)

@@ -1932,7 +1932,7 @@ public struct Mimicry : IFlatbufferObject
   public nullable.nullable_ubyte? WeaponColor { get { int o = __p.__offset(14); return o != 0 ? (nullable.nullable_ubyte?)(new nullable.nullable_ubyte()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
   public nullable.nullable_ubyte? Armor { get { int o = __p.__offset(16); return o != 0 ? (nullable.nullable_ubyte?)(new nullable.nullable_ubyte()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
   public nullable.nullable_ubyte? ArmorColor { get { int o = __p.__offset(18); return o != 0 ? (nullable.nullable_ubyte?)(new nullable.nullable_ubyte()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
-  public nullable.nullable_ubyte? Shield { get { int o = __p.__offset(20); return o != 0 ? (nullable.nullable_ubyte?)(new nullable.nullable_ubyte()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
+  public nullable.nullable_ushort? Shield { get { int o = __p.__offset(20); return o != 0 ? (nullable.nullable_ushort?)(new nullable.nullable_ushort()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
   public nullable.nullable_ubyte? ShieldColor { get { int o = __p.__offset(22); return o != 0 ? (nullable.nullable_ubyte?)(new nullable.nullable_ubyte()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
   public nullable.nullable_ushort? Disguise { get { int o = __p.__offset(24); return o != 0 ? (nullable.nullable_ushort?)(new nullable.nullable_ushort()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
 
@@ -1945,7 +1945,7 @@ public struct Mimicry : IFlatbufferObject
       Offset<nullable.nullable_ubyte> weapon_colorOffset = default(Offset<nullable.nullable_ubyte>),
       Offset<nullable.nullable_ubyte> armorOffset = default(Offset<nullable.nullable_ubyte>),
       Offset<nullable.nullable_ubyte> armor_colorOffset = default(Offset<nullable.nullable_ubyte>),
-      Offset<nullable.nullable_ubyte> shieldOffset = default(Offset<nullable.nullable_ubyte>),
+      Offset<nullable.nullable_ushort> shieldOffset = default(Offset<nullable.nullable_ushort>),
       Offset<nullable.nullable_ubyte> shield_colorOffset = default(Offset<nullable.nullable_ubyte>),
       Offset<nullable.nullable_ushort> disguiseOffset = default(Offset<nullable.nullable_ushort>)) {
     builder.StartTable(11);
@@ -1972,7 +1972,7 @@ public struct Mimicry : IFlatbufferObject
   public static void AddWeaponColor(FlatBufferBuilder builder, Offset<nullable.nullable_ubyte> weaponColorOffset) { builder.AddOffset(5, weaponColorOffset.Value, 0); }
   public static void AddArmor(FlatBufferBuilder builder, Offset<nullable.nullable_ubyte> armorOffset) { builder.AddOffset(6, armorOffset.Value, 0); }
   public static void AddArmorColor(FlatBufferBuilder builder, Offset<nullable.nullable_ubyte> armorColorOffset) { builder.AddOffset(7, armorColorOffset.Value, 0); }
-  public static void AddShield(FlatBufferBuilder builder, Offset<nullable.nullable_ubyte> shieldOffset) { builder.AddOffset(8, shieldOffset.Value, 0); }
+  public static void AddShield(FlatBufferBuilder builder, Offset<nullable.nullable_ushort> shieldOffset) { builder.AddOffset(8, shieldOffset.Value, 0); }
   public static void AddShieldColor(FlatBufferBuilder builder, Offset<nullable.nullable_ubyte> shieldColorOffset) { builder.AddOffset(9, shieldColorOffset.Value, 0); }
   public static void AddDisguise(FlatBufferBuilder builder, Offset<nullable.nullable_ushort> disguiseOffset) { builder.AddOffset(10, disguiseOffset.Value, 0); }
   public static Offset<fb.protocol.@internal.raw.Mimicry> EndMimicry(FlatBufferBuilder builder) {
@@ -1995,7 +1995,7 @@ static public class MimicryVerify
       && verifier.VerifyTable(tablePos, 14 /*WeaponColor*/, nullable.nullable_ubyteVerify.Verify, false)
       && verifier.VerifyTable(tablePos, 16 /*Armor*/, nullable.nullable_ubyteVerify.Verify, false)
       && verifier.VerifyTable(tablePos, 18 /*ArmorColor*/, nullable.nullable_ubyteVerify.Verify, false)
-      && verifier.VerifyTable(tablePos, 20 /*Shield*/, nullable.nullable_ubyteVerify.Verify, false)
+      && verifier.VerifyTable(tablePos, 20 /*Shield*/, nullable.nullable_ushortVerify.Verify, false)
       && verifier.VerifyTable(tablePos, 22 /*ShieldColor*/, nullable.nullable_ubyteVerify.Verify, false)
       && verifier.VerifyTable(tablePos, 24 /*Disguise*/, nullable.nullable_ushortVerify.Verify, false)
       && verifier.VerifyTableEnd(tablePos);

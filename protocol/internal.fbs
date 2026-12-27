@@ -31,7 +31,7 @@ table Mimicry {
     weapon_color: ubyte?;
     armor: ubyte?;
     armor_color: ubyte?;
-    shield: ubyte?;
+    shield: ushort?;
     shield_color: ubyte?;
     disguise: ushort?;
 }

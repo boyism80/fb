@@ -1214,8 +1214,8 @@ struct Mimicry FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   const nullable::nullable_ubyte *armor_color() const {
     return GetPointer<const nullable::nullable_ubyte *>(VT_ARMOR_COLOR);
   }
-  const nullable::nullable_ubyte *shield() const {
-    return GetPointer<const nullable::nullable_ubyte *>(VT_SHIELD);
+  const nullable::nullable_ushort *shield() const {
+    return GetPointer<const nullable::nullable_ushort *>(VT_SHIELD);
   }
   const nullable::nullable_ubyte *shield_color() const {
     return GetPointer<const nullable::nullable_ubyte *>(VT_SHIELD_COLOR);
@@ -1277,7 +1277,7 @@ struct MimicryBuilder {
   void add_armor_color(::flatbuffers::Offset<nullable::nullable_ubyte> armor_color) {
     fbb_.AddOffset(Mimicry::VT_ARMOR_COLOR, armor_color);
   }
-  void add_shield(::flatbuffers::Offset<nullable::nullable_ubyte> shield) {
+  void add_shield(::flatbuffers::Offset<nullable::nullable_ushort> shield) {
     fbb_.AddOffset(Mimicry::VT_SHIELD, shield);
   }
   void add_shield_color(::flatbuffers::Offset<nullable::nullable_ubyte> shield_color) {
@@ -1307,7 +1307,7 @@ inline ::flatbuffers::Offset<Mimicry> CreateMimicry(
     ::flatbuffers::Offset<nullable::nullable_ubyte> weapon_color = 0,
     ::flatbuffers::Offset<nullable::nullable_ubyte> armor = 0,
     ::flatbuffers::Offset<nullable::nullable_ubyte> armor_color = 0,
-    ::flatbuffers::Offset<nullable::nullable_ubyte> shield = 0,
+    ::flatbuffers::Offset<nullable::nullable_ushort> shield = 0,
     ::flatbuffers::Offset<nullable::nullable_ubyte> shield_color = 0,
     ::flatbuffers::Offset<nullable::nullable_ushort> disguise = 0) {
   MimicryBuilder builder_(_fbb);

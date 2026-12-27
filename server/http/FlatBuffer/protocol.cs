@@ -2763,7 +2763,7 @@ namespace fb.protocol.@internal
         public byte? WeaponColor { get; set; } = null;
         public byte? Armor { get; set; } = null;
         public byte? ArmorColor { get; set; } = null;
-        public byte? Shield { get; set; } = null;
+        public ushort? Shield { get; set; } = null;
         public byte? ShieldColor { get; set; } = null;
         public ushort? Disguise { get; set; } = null;
 
@@ -2780,7 +2780,7 @@ namespace fb.protocol.@internal
             WeaponColor = raw.WeaponColor != null ? (byte?)raw.WeaponColor.Value.Value : null;
             Armor = raw.Armor != null ? (byte?)raw.Armor.Value.Value : null;
             ArmorColor = raw.ArmorColor != null ? (byte?)raw.ArmorColor.Value.Value : null;
-            Shield = raw.Shield != null ? (byte?)raw.Shield.Value.Value : null;
+            Shield = raw.Shield != null ? (ushort?)raw.Shield.Value.Value : null;
             ShieldColor = raw.ShieldColor != null ? (byte?)raw.ShieldColor.Value.Value : null;
             Disguise = raw.Disguise != null ? (ushort?)raw.Disguise.Value.Value : null;
         }
