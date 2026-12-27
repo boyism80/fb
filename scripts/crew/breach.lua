@@ -288,7 +288,7 @@ function M.worth(scene, trial, view)
     if trial.dead then
         return -view.cost * trial.after
     end
-    local best  = view.held * view.each * trial.hp / view.hp - view.cost * trial.after
+    local best  = view.held * view.each * view.scale(trial.hp) - view.cost * trial.after
     local delay = math.max(0, trial.after - view.far)
     local flow  = scene.heal - press(scene, trial.at)
     local moves = trial.stays ~= true and trial.lost ~= true
@@ -309,7 +309,7 @@ function M.worth(scene, trial, view)
         if hp <= 0 then
             break
         end
-        best = math.max(best, (view.held + count) * view.each * hp / view.hp - view.cost * after)
+        best = math.max(best, (view.held + count) * view.each * view.scale(hp) - view.cost * after)
     end
     return best
 end
@@ -333,7 +333,7 @@ end
 function M.weigh(crew, lead, order, trail, view)
     local scene = M.scene(crew, lead, order, trail)
     local stay  = M.stay(scene, scene.hp, view)
-    local reach = (view.held + view.room) * view.each * scene.most / view.hp
+    local reach = (view.held + view.room) * view.each * view.scale(scene.most)
     local limit = view.cost > 0 and (reach - stay) / view.cost or 0
     local seed  = crew.now // 1 + scene.start
     local sum, square, count, spent = 0, 0, 0, 0

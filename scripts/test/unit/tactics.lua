@@ -25,6 +25,18 @@ local function warded(crew)
 end
 
 return {
+    { "an area skill paid with mana is worth no more to a caster that heals up, and one paid with health is", function()
+        local tactics = require("crew.tactics")
+        local spells  = require("crew.data.spells").spells
+        local crew    = bench.crew(21, 21)
+        local me      = bench.join(crew, "self", "mage4", 10, 10, { hp = 100 })
+        bench.mob(crew, 1, 10, 8)
+        bench.ready(crew)
+        bench.equal(tactics.scaled(crew, spells["지폭지술"].damage, me)(me.max_hp), 1, "paid with mana")
+        bench.equal(tactics.scaled(crew, function(body) return body.hp end, me)(200), 2, "paid with health")
+        crew.mobs[1].hp = 100
+        bench.equal(tactics.scaled(crew, function(body) return body.hp end, me)(me.max_hp), 1, "no more than the mob has")
+    end },
     { "a warrior that swings and knows only a small heal fights beside the lead instead of following it", function()
         local crew = bench.crew()
         bench.join(crew, "big", "warrior4", 10, 10, { max_hp = 900, hp = 900, swing = 342, spells = { ["대지의기원"] = true } })

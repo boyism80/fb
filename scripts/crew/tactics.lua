@@ -3419,6 +3419,20 @@ function M.besieged(crew, lead)
     return string.format("%d ", crew.field.width * lead.y + lead.x) .. table.concat(ring, " ")
 end
 
+function M.scaled(crew, damage, body)
+    local function whole(hp)
+        local sum, one = 0, setmetatable({ hp = hp }, { __index = body })
+        for _, mob in pairs(crew.mobs) do
+            sum = sum + math.min(M.amount(damage, one, mob), mob.hp)
+        end
+        return sum
+    end
+    local base = whole(body.hp)
+    return function(hp)
+        return base > 0 and whole(hp) / base or 1
+    end
+end
+
 function M.regains(crew, spare, owner, order)
     local plan, reach              = spare.plan, spare.plan.reach
     local held, value, outside     = 0, 0, 0
@@ -3449,7 +3463,7 @@ function M.regains(crew, spare, owner, order)
         held = held,
         each = each,
         cost = M.plain(crew) + value / plan.delay,
-        hp = owner.hp,
+        scale = M.scaled(crew, plan.damage, owner),
         far = far * crew.pace,
         room = outside + crew.known.unseen,
         sure = sure,
@@ -4329,7 +4343,7 @@ function M.blast(crew)
         held = held,
         each = each,
         cost = cost,
-        hp = lead.hp,
+        scale = M.scaled(crew, plan.damage, lead),
         far = far * crew.pace,
         room = outside + known.unseen,
         sure = sure,
