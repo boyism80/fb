@@ -4043,7 +4043,7 @@ function M.blast(crew)
             awaited[#awaited + 1] = M.awaited(crew, kept, mob, lead, plan.reach)
         end
         stride = (kept.bound[oid] == true or comes or holds) and math.max(stride, mob.period) or stride
-        harm   = abs(dx) + abs(dy) == 1 and harm + order.blow / mob.period or harm
+        harm   = abs(dx) + abs(dy) == 1 and harm + M.bear(crew, lead, (mob.damage or 0) * (1000 + crew.swell) // 1000) / mob.period or harm
         if abs(dx) <= plan.reach.x and abs(dy) <= plan.reach.y then
             held  = held + 1
             value = value + math.min(M.amount(plan.damage, body, mob), mob.hp)
@@ -4102,9 +4102,10 @@ function M.blast(crew)
         kept.post, kept.trail = goal, { goals = spot, steps = field.airy(crew.field, spot) }
     end
     kept.pace = M.pace(crew)
-    if kept.floor == nil then
+    if kept.floor == nil or (kept.share ~= known.share and pledge == nil and kept.fire ~= true) then
         local forgone = M.forgone(crew, lead, order, site)
-        kept.floor    = M.prospect(crew, plan, lead, order, present, forgone, site) or { goal = 0, unknown = true }
+        local found   = M.prospect(crew, plan, lead, order, present, forgone, site) or { goal = 0, unknown = true }
+        kept.floor    = (kept.floor == nil or found.goal > kept.floor.goal) and found or kept.floor
     end
     if kept.share ~= known.share and pledge == nil and kept.fire ~= true then
         kept.share = known.share

@@ -2108,7 +2108,7 @@ return {
             end
             lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
             for id, tile in ipairs({ { 11, 10 }, { 10, 9 }, { 9, 10 } }) do
-                bench.mob(crew, id, tile[1], tile[2], { damage = damage })
+                bench.mob(crew, id, tile[1], tile[2], { damage = type(damage) == "table" and damage[id] or damage })
             end
             mend.buffs["파력무참"], mend.ready["파력무참"] = crew.now + 45000, crew.now + 120000
             bench.ready(crew)
@@ -2161,6 +2161,10 @@ return {
         end
         crew = scene(function(lead) return lead.max_hp // 5 end, 100000000)
         bench.equal(crew.blast.fire, true, "blows that outrun the healing leave nothing to wait for")
+        for _, case in ipairs({ { { 600000, 100, 100 }, false }, { { 600000, 600000, 600000 }, true } }) do
+            crew = scene(function(lead) return lead.max_hp // 5 end, case[1])
+            bench.equal(crew.blast.fire, case[2], "each mob beside it is counted by its own blow")
+        end
     end },
     { "a plan keeps its goal while ground is left to scout, is dropped once every post is scouted with no mob met, and the map keeps that share for the next plan", function()
         local crew = bench.crew(40, 40)
@@ -2190,6 +2194,30 @@ return {
         bench.equal(crew.ratios[crew.map] < 0.1, true, "the share met is kept for the map")
         bench.ready(crew)
         bench.equal(crew.blast, nil, "and no plan stands on it again")
+    end },
+    { "a plan made on a floor taken for thin raises its goal once more mobs turn up, and never lowers it", function()
+        local crew             = bench.crew(40, 40)
+        local lead             = bench.join(crew, "lead", "warrior4", 13, 13)
+        bench.join(crew, "mend", "poet4", 14, 14)
+        roaring(crew, lead)
+        crew.map, crew.entered = 1576, 0
+        crew.ratios            = { [crew.map] = 0.3 }
+        for id = 1, 3 do
+            bench.mob(crew, id, 8 + id, 9, { damage = 100, dealt = { lead = 1 } })
+        end
+        bench.ready(crew)
+        local thin = crew.blast.goal
+        for id = 4, 24 do
+            bench.mob(crew, id, 3 + id % 8, 14 + id // 4, { damage = 100, dealt = { lead = 1 } })
+        end
+        crew.now = crew.now + crew.pace
+        bench.ready(crew)
+        local full = crew.blast.goal
+        bench.equal(full > thin, true, "raised: " .. thin .. " to " .. full)
+        crew.known.total = 0
+        crew.now         = crew.now + crew.pace
+        bench.ready(crew)
+        bench.equal(crew.blast.goal >= full, true, "never lowered")
     end },
     { "a gathering striker looks for more mobs only on ground nobody has seen, and a floor found thin stays thin for the next plan", function()
         local tactics    = require("crew.tactics")
