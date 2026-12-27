@@ -296,9 +296,6 @@ bool mob::ready(const fb::model::datetime& now) const
     if (this->_action_busy)
         return false;
 
-    if (ENUM_IN(static_cast<CROWD_CONTROL>(this->cc), CROWD_CONTROL::SIGHT))
-        return false;
-
     return now >= this->_action_time + this->model().speed;
 }
 
@@ -317,9 +314,6 @@ async::task<void> mob::action(fb::model::datetime now)
         }
     }
 
-    if (ENUM_IN(static_cast<CROWD_CONTROL>(this->cc), CROWD_CONTROL::SIGHT))
-        co_return;
-
     auto& model = this->model();
     if (now < this->_action_time + model.speed)
         co_return;
@@ -332,7 +326,7 @@ async::task<void> mob::action(fb::model::datetime now)
         this->_target = {};
 
     auto hooks = this->server.hooks.mob(model.id);
-    if (hooks != nullptr)
+    if (hooks != nullptr && this->cc.contains(CROWD_CONTROL::SIGHT) == false)
     {
         auto& path = hooks->path;
         for (auto& idle : hooks->idles)
@@ -357,7 +351,7 @@ async::task<void> mob::action(fb::model::datetime now)
         }
     }
 
-    if (co_await this->cast_skill() == false)
+    if (this->cc.contains(CROWD_CONTROL::SIGHT) == false && co_await this->cast_skill() == false)
         co_return;
 
     now = this->_action_time;
@@ -553,7 +547,7 @@ async::task<void> mob::AI(const fb::model::datetime& now)
     if (this->_action_busy)
         co_return;
 
-    // Speed / sight gates are applied in action(); AI only executes the strategy.
+    // Speed gate is applied in action(); AI only executes the strategy.
     if (this->_ai_strategy)
         co_await this->_ai_strategy->execute(*this, now);
 }
@@ -828,6 +822,9 @@ bool mob::cover_blocks_move(const fb::game::map& map, const fb::model::point16_t
 
 async::task<bool> mob::move(DIRECTION direction)
 {
+    if (this->cc.contains(CROWD_CONTROL::SIGHT))
+        co_return false;
+
     auto map = this->map();
     if (map == nullptr)
         co_return false;

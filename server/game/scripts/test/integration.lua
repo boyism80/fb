@@ -15,6 +15,7 @@ local ACTOR_FROM_MAP = 2389
 local ACTOR_TO_MAP = 2391
 local ACTOR_INSTANCE_MAP = 2390
 local ACTOR_BUFF_SEC = 20
+local BLIND_SEC = 60
 
 local function report(me, ok, step, detail)
     local prefix = ok and 'CL:PASS:' or 'CL:FAIL:'
@@ -80,6 +81,37 @@ end
 local function harden(mob, extra_hp)
     mob:buff_hp(extra_hp or 10000)
     mob:hp(mob:maxhp())
+end
+
+local function spawn_blind(me, mob_name, x, y)
+    local mob = me:map():spawn_mob(mob_name, x, y)
+    if mob == nil then
+        return nil
+    end
+    mob:buff('절망', BLIND_SEC, me)
+    harden(mob)
+    return mob
+end
+
+local function spawn_bait(me, mob, x, y)
+    local bait = me:spawn_mob('다람쥐', x, y)
+    if bait == nil then
+        return nil
+    end
+    bait:buff('마비', BLIND_SEC, me)
+    harden(bait, 100000)
+    bait:damage_to(mob, 1, { critical = false, rate = 1.0, physical = true, fixed = true })
+    return bait
+end
+
+local function wait_struck(victim, before, wait_ms)
+    for _ = 1, wait_ms // 100 do
+        if victim:hp() < before then
+            return true
+        end
+        sleep(100)
+    end
+    return false
 end
 
 local function explorer_snapshot(me, quest_ids)
@@ -1262,6 +1294,94 @@ return {
         end
         mob:buff(buff, tonumber(seconds), me)
         report(me, mob:isbuff(buff), step)
+    end,
+
+    verify_blind_character = function(me, step, mob_name)
+        local x, y = me:position()
+        local mob = spawn_blind(me, mob_name, x + 1, y)
+        if mob == nil then
+            return report(me, false, step, 'cannot spawn ' .. tostring(mob_name))
+        end
+        mob:target(me)
+        local struck = wait_struck(me, me:hp(), 4000)
+        local blind = mob:isbuff('절망')
+        local mx, my = mob:position()
+        mob:destroy()
+        report(me, struck and blind and mx == x + 1 and my == y, step,
+            string.format('struck=%s blind=%s at=%d,%d', tostring(struck), tostring(blind), mx - x, my - y))
+    end,
+
+    verify_blind_summon = function(me, step, mob_name)
+        local x, y = me:position()
+        local mob = spawn_blind(me, mob_name, x + 3, y)
+        local bait = mob and spawn_bait(me, mob, x + 2, y)
+        if bait == nil then
+            return report(me, false, step, 'cannot spawn')
+        end
+        mob:target(me)
+        local hp = me:hp()
+        local struck = wait_struck(bait, bait:hp(), 4000)
+        local unhurt = me:hp() >= hp
+        local kept = mob:target() == me
+        local mx, my = mob:position()
+        bait:destroy()
+        mob:destroy()
+        report(me, struck and unhurt and kept and mx == x + 3 and my == y, step,
+            string.format('struck=%s unhurt=%s kept=%s at=%d,%d', tostring(struck), tostring(unhurt), tostring(kept),
+                mx - x, my - y))
+    end,
+
+    verify_blind_bystander = function(me, step, mob_name)
+        local x, y = me:position()
+        local mob = spawn_blind(me, mob_name, x + 1, y)
+        local bait = mob and spawn_bait(me, mob, x + 3, y)
+        if bait == nil then
+            return report(me, false, step, 'cannot spawn')
+        end
+        local struck = wait_struck(me, me:hp(), 4000)
+        local kept = mob:target() == bait
+        local mx, my = mob:position()
+        bait:destroy()
+        mob:destroy()
+        report(me, struck and kept and mx == x + 1 and my == y, step,
+            string.format('struck=%s kept=%s at=%d,%d', tostring(struck), tostring(kept), mx - x, my - y))
+    end,
+
+    verify_sighted_bystander = function(me, step, mob_name)
+        local x, y = me:position()
+        me:cover(true)
+        local mob = me:map():spawn_mob(mob_name, x + 1, y)
+        local bait = mob and spawn_bait(me, mob, x + 3, y)
+        if bait == nil then
+            me:cover(false)
+            return report(me, false, step, 'cannot spawn')
+        end
+        harden(mob)
+        local struck = wait_struck(me, me:hp(), 4000)
+        local kept = mob:target() == bait
+        local mx, my = mob:position()
+        me:cover(false)
+        bait:destroy()
+        mob:destroy()
+        report(me, struck == false and kept and mx == x + 1 and my == y, step,
+            string.format('struck=%s kept=%s at=%d,%d', tostring(struck), tostring(kept), mx - x, my - y))
+    end,
+
+    verify_blind_alone = function(me, step, mob_name)
+        local x, y = me:position()
+        local mob = spawn_blind(me, mob_name, x + 3, y)
+        if mob == nil then
+            return report(me, false, step, 'cannot spawn ' .. tostring(mob_name))
+        end
+        mob:target(me)
+        local hp = me:hp()
+        local early = wait_struck(me, hp, 3000)
+        local mx, my = mob:position()
+        mob:unbuff('절망')
+        local struck = wait_struck(me, hp, 5000)
+        mob:destroy()
+        report(me, early == false and mx == x + 3 and my == y and struck, step,
+            string.format('early=%s at=%d,%d struck=%s', tostring(early), mx - x, my - y, tostring(struck)))
     end,
 
     mob_skill_kill = function(me, step, oid)

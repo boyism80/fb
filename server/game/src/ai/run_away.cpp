@@ -41,6 +41,14 @@ std::shared_ptr<life> run_away_ai::find_target(mob& mob_obj, const datetime& now
     return super::find_target_in_sight(mob_obj, now);
 }
 
+std::shared_ptr<life> run_away_ai::find_adjacent_target(mob& mob_obj, const datetime& now)
+{
+    if (mob_obj.cc.contains(CROWD_CONTROL::SIGHT))
+        return super::find_target_in_range(mob_obj, now);
+    else
+        return super::find_adjacent_target(mob_obj, now);
+}
+
 MOB_ATTACK_TYPE run_away_ai::get_type() const
 {
     return MOB_ATTACK_TYPE::RUN_AWAY;
