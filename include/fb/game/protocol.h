@@ -46,6 +46,8 @@
 #include <fb/game/protocol/give.h>
 #include <fb/game/protocol/group.h>
 #include <fb/game/protocol/group_portrait.h>
+#include <fb/game/protocol/hired_merchant.h>
+#include <fb/game/protocol/hired_merchant_action.h>
 #include <fb/game/protocol/holyday_screen.h>
 #include <fb/game/protocol/init.h>
 #include <fb/game/protocol/item/active.h>
@@ -109,8 +111,6 @@
 #include <fb/game/protocol/trade/money.h>
 #include <fb/game/protocol/trade/upload.h>
 #include <fb/game/protocol/ui_screen.h>
-#include <fb/game/protocol/unknown_4f.h>
-#include <fb/game/protocol/unknown_54.h>
 #include <fb/game/protocol/update_cc.h>
 #include <fb/game/protocol/update_move.h>
 #include <fb/game/protocol/update_option.h>

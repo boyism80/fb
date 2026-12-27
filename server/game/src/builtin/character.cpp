@@ -5116,8 +5116,8 @@ int builtin::character::builtin_unknown_4f(lua_State* L)
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
         fb::protocol::visit_client_version(ch.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-            if constexpr (fb::protocol::game::response::unknown_4f<V>::supported)
-                std::ignore = ch.send(fb::protocol::game::response::unknown_4f<V>());
+            if constexpr (fb::protocol::game::response::hired_merchant<V>::supported)
+                std::ignore = ch.send(fb::protocol::game::response::hired_merchant<V>());
         });
 
         co_return;

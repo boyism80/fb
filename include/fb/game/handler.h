@@ -48,6 +48,7 @@
 #include <fb/game/handler/protocol/give_item.h>
 #include <fb/game/handler/protocol/give_money.h>
 #include <fb/game/handler/protocol/group.h>
+#include <fb/game/handler/protocol/hired_merchant_action.h>
 #include <fb/game/handler/protocol/item_active.h>
 #include <fb/game/handler/protocol/item_combine.h>
 #include <fb/game/handler/protocol/item_drop.h>
@@ -71,7 +72,6 @@
 #include <fb/game/handler/protocol/spell_cast.h>
 #include <fb/game/handler/protocol/swap.h>
 #include <fb/game/handler/protocol/trade.h>
-#include <fb/game/handler/protocol/unknown_54.h>
 #include <fb/game/handler/protocol/update_move.h>
 #include <fb/game/handler/protocol/update_option.h>
 #include <fb/game/handler/protocol/user_info_submit.h>

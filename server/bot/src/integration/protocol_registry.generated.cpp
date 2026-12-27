@@ -14,7 +14,8 @@
 namespace fb::bot::integration::detail {
 
 void bind_default_game_reqs__attack(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__attack(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -32,7 +33,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__attack(fb::protocol::CLI
 }
 
 void bind_default_game_reqs__browser(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__browser(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -45,7 +47,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__browser(fb::protocol::CL
 }
 
 void bind_default_game_reqs__bulletin(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__bulletin(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -58,7 +61,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__bulletin(fb::protocol::C
 }
 
 void bind_default_game_reqs__chat(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__chat(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -71,7 +75,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__chat(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__click(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__click(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -84,7 +89,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__click(fb::protocol::CLIE
 }
 
 void bind_default_game_reqs__collection(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__collection(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -97,7 +103,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__collection(fb::protocol:
 }
 
 void bind_default_game_reqs__dialog(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__dialog(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -110,7 +117,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__dialog(fb::protocol::CLI
 }
 
 void bind_default_game_reqs__dialog_list(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__dialog_list(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -123,7 +131,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__dialog_list(fb::protocol
 }
 
 void bind_default_game_reqs__direction(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__direction(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -136,7 +145,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__direction(fb::protocol::
 }
 
 void bind_default_game_reqs__door(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__door(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -154,7 +164,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__door(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__emotion(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__emotion(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -167,7 +178,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__emotion(fb::protocol::CL
 }
 
 void bind_default_game_reqs__exit(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__exit(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -185,7 +197,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__exit(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__friends(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__friends(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -198,7 +211,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__friends(fb::protocol::CL
 }
 
 void bind_default_game_reqs__front_info(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__front_info(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -216,7 +230,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__front_info(fb::protocol:
 }
 
 void bind_default_game_reqs__give_item(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__give_item(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -229,7 +244,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__give_item(fb::protocol::
 }
 
 void bind_default_game_reqs__give_money(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__give_money(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -242,7 +258,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__give_money(fb::protocol:
 }
 
 void bind_default_game_reqs__group(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__group(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -254,8 +271,23 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__group(fb::protocol::CLIE
     return nullptr;
 }
 
+void bind_default_game_reqs__hired_merchant_action(fb::bot::game_bot_controller&)
+{
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_reqs__hired_merchant_action(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+std::shared_ptr<fb::protocol::header> create_game_reqs__hired_merchant_action(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
 void bind_default_game_reqs__item_active(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_active(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -268,7 +300,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_active(fb::protocol
 }
 
 void bind_default_game_reqs__item_combine(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_combine(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -281,7 +314,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_combine(fb::protoco
 }
 
 void bind_default_game_reqs__item_drop(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_drop(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -294,7 +328,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_drop(fb::protocol::
 }
 
 void bind_default_game_reqs__item_drop_money(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_drop_money(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -307,7 +342,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_drop_money(fb::prot
 }
 
 void bind_default_game_reqs__item_inactive(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_inactive(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -320,7 +356,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_inactive(fb::protoc
 }
 
 void bind_default_game_reqs__item_info(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_info(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -333,7 +370,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_info(fb::protocol::
 }
 
 void bind_default_game_reqs__item_throws(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__item_throws(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -346,7 +384,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__item_throws(fb::protocol
 }
 
 void bind_default_game_reqs__login(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__login(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -359,7 +398,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__login(fb::protocol::CLIE
 }
 
 void bind_default_game_reqs__loot(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__loot(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -372,7 +412,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__loot(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__map_update(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__map_update(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -390,7 +431,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__map_update(fb::protocol:
 }
 
 void bind_default_game_reqs__map_world(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__map_world(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -403,7 +445,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__map_world(fb::protocol::
 }
 
 void bind_default_game_reqs__miss(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__miss(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -421,7 +464,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__miss(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__move(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__move(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -434,7 +478,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__move(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__move_blocked(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__move_blocked(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -452,7 +497,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__move_blocked(fb::protoco
 }
 
 void bind_default_game_reqs__pong(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__pong(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -465,7 +511,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__pong(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__popup_input_submit(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__popup_input_submit(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -478,7 +525,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__popup_input_submit(fb::p
 }
 
 void bind_default_game_reqs__post(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__post(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -496,7 +544,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__post(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__reputation(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__reputation(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -509,7 +558,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__reputation(fb::protocol:
 }
 
 void bind_default_game_reqs__screen_refresh(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__screen_refresh(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -527,7 +577,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__screen_refresh(fb::proto
 }
 
 void bind_default_game_reqs__self_info(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__self_info(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -545,7 +596,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__self_info(fb::protocol::
 }
 
 void bind_default_game_reqs__spell_cast(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__spell_cast(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -558,7 +610,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__spell_cast(fb::protocol:
 }
 
 void bind_default_game_reqs__swap(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__swap(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -571,7 +624,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__swap(fb::protocol::CLIEN
 }
 
 void bind_default_game_reqs__trade(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__trade(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -583,21 +637,9 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__trade(fb::protocol::CLIE
     return nullptr;
 }
 
-void bind_default_game_reqs__unknown_54(fb::bot::game_bot_controller&)
-{ }
-
-std::shared_ptr<fb::protocol::header> clone_game_reqs__unknown_54(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
-{
-    return nullptr;
-}
-
-std::shared_ptr<fb::protocol::header> create_game_reqs__unknown_54(fb::protocol::CLIENT_VERSION)
-{
-    return nullptr;
-}
-
 void bind_default_game_reqs__update_option(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__update_option(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -610,7 +652,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__update_option(fb::protoc
 }
 
 void bind_default_game_reqs__user_info_submit(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__user_info_submit(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -623,7 +666,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__user_info_submit(fb::pro
 }
 
 void bind_default_game_reqs__user_list(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__user_list(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -641,7 +685,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__user_list(fb::protocol::
 }
 
 void bind_default_game_reqs__web_map(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__web_map(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -659,7 +704,8 @@ std::shared_ptr<fb::protocol::header> create_game_reqs__web_map(fb::protocol::CL
 }
 
 void bind_default_game_reqs__whisper(fb::bot::game_bot_controller&)
-{ }
+{
+}
 
 std::shared_ptr<fb::protocol::header> clone_game_reqs__whisper(const fb::protocol::header&, fb::protocol::CLIENT_VERSION)
 {
@@ -1172,6 +1218,23 @@ std::shared_ptr<fb::protocol::header> clone_game_resp__hide(const fb::protocol::
 }
 
 std::shared_ptr<fb::protocol::header> create_game_resp__hide(fb::protocol::CLIENT_VERSION)
+{
+    return nullptr;
+}
+
+void bind_default_game_resp__hired_merchant(fb::bot::game_bot_controller& controller)
+{
+    controller.bind_default<game_resp::hired_merchant>();
+}
+
+std::shared_ptr<fb::protocol::header> clone_game_resp__hired_merchant(const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
+{
+    return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
+        return std::make_shared<game_resp::hired_merchant<V>>(static_cast<const game_resp::hired_merchant<V>&>(header));
+    });
+}
+
+std::shared_ptr<fb::protocol::header> create_game_resp__hired_merchant(fb::protocol::CLIENT_VERSION)
 {
     return nullptr;
 }
@@ -1830,23 +1893,6 @@ std::shared_ptr<fb::protocol::header> create_game_resp__ui_screen(fb::protocol::
     return nullptr;
 }
 
-void bind_default_game_resp__unknown_4f(fb::bot::game_bot_controller& controller)
-{
-    controller.bind_default<game_resp::unknown_4f>();
-}
-
-std::shared_ptr<fb::protocol::header> clone_game_resp__unknown_4f(const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version)
-{
-    return fb::protocol::visit_client_version(version, [&]<fb::protocol::CLIENT_VERSION V>() -> std::shared_ptr<fb::protocol::header> {
-        return std::make_shared<game_resp::unknown_4f<V>>(static_cast<const game_resp::unknown_4f<V>&>(header));
-    });
-}
-
-std::shared_ptr<fb::protocol::header> create_game_resp__unknown_4f(fb::protocol::CLIENT_VERSION)
-{
-    return nullptr;
-}
-
 void bind_default_game_resp__update(fb::bot::game_bot_controller& controller)
 {
     controller.bind_default<game_resp::update>();
@@ -2013,1325 +2059,1325 @@ namespace fb::bot::integration {
 
 static const protocol_entry ENTRIES[] = {
     {
-     "game_reqs::attack",
-     "attack",
-     protocol_direction::request,
-     0x13,
-     &detail::bind_default_game_reqs__attack,
-     &detail::clone_game_reqs__attack,
-     &detail::create_game_reqs__attack,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::browser",
-     "browser",
-     protocol_direction::request,
-     0x73,
-     &detail::bind_default_game_reqs__browser,
-     &detail::clone_game_reqs__browser,
-     &detail::create_game_reqs__browser,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::bulletin",
-     "bulletin",
-     protocol_direction::request,
-     0x3B,
-     &detail::bind_default_game_reqs__bulletin,
-     &detail::clone_game_reqs__bulletin,
-     &detail::create_game_reqs__bulletin,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::chat",
-     "chat",
-     protocol_direction::request,
-     0x0E,
-     &detail::bind_default_game_reqs__chat,
-     &detail::clone_game_reqs__chat,
-     &detail::create_game_reqs__chat,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::click",
-     "click",
-     protocol_direction::request,
-     0x43,
-     &detail::bind_default_game_reqs__click,
-     &detail::clone_game_reqs__click,
-     &detail::create_game_reqs__click,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::collection",
-     "collection",
-     protocol_direction::request,
-     0x27,
-     &detail::bind_default_game_reqs__collection,
-     &detail::clone_game_reqs__collection,
-     &detail::create_game_reqs__collection,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::dialog",
-     "dialog",
-     protocol_direction::request,
-     0x39,
-     &detail::bind_default_game_reqs__dialog,
-     &detail::clone_game_reqs__dialog,
-     &detail::create_game_reqs__dialog,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::dialog_list",
-     "dialog_list",
-     protocol_direction::request,
-     0x3A,
-     &detail::bind_default_game_reqs__dialog_list,
-     &detail::clone_game_reqs__dialog_list,
-     &detail::create_game_reqs__dialog_list,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::direction",
-     "direction",
-     protocol_direction::request,
-     0x11,
-     &detail::bind_default_game_reqs__direction,
-     &detail::clone_game_reqs__direction,
-     &detail::create_game_reqs__direction,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::door",
-     "door",
-     protocol_direction::request,
-     0x20,
-     &detail::bind_default_game_reqs__door,
-     &detail::clone_game_reqs__door,
-     &detail::create_game_reqs__door,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::emotion",
-     "emotion",
-     protocol_direction::request,
-     0x1D,
-     &detail::bind_default_game_reqs__emotion,
-     &detail::clone_game_reqs__emotion,
-     &detail::create_game_reqs__emotion,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::exit",
-     "exit",
-     protocol_direction::request,
-     0x0B,
-     &detail::bind_default_game_reqs__exit,
-     &detail::clone_game_reqs__exit,
-     &detail::create_game_reqs__exit,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::friends",
-     "friends",
-     protocol_direction::request,
-     0x77,
-     &detail::bind_default_game_reqs__friends,
-     &detail::clone_game_reqs__friends,
-     &detail::create_game_reqs__friends,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::front_info",
-     "front_info",
-     protocol_direction::request,
-     0x09,
-     &detail::bind_default_game_reqs__front_info,
-     &detail::clone_game_reqs__front_info,
-     &detail::create_game_reqs__front_info,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::give_item",
-     "give_item",
-     protocol_direction::request,
-     0x29,
-     &detail::bind_default_game_reqs__give_item,
-     &detail::clone_game_reqs__give_item,
-     &detail::create_game_reqs__give_item,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::give_money",
-     "give_money",
-     protocol_direction::request,
-     0x2A,
-     &detail::bind_default_game_reqs__give_money,
-     &detail::clone_game_reqs__give_money,
-     &detail::create_game_reqs__give_money,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::group",
-     "group",
-     protocol_direction::request,
-     0x2E,
-     &detail::bind_default_game_reqs__group,
-     &detail::clone_game_reqs__group,
-     &detail::create_game_reqs__group,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::item_active",
-     "item_active",
-     protocol_direction::request,
-     0x1C,
-     &detail::bind_default_game_reqs__item_active,
-     &detail::clone_game_reqs__item_active,
-     &detail::create_game_reqs__item_active,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::item_combine",
-     "item_combine",
-     protocol_direction::request,
-     0x6B,
-     &detail::bind_default_game_reqs__item_combine,
-     &detail::clone_game_reqs__item_combine,
-     &detail::create_game_reqs__item_combine,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::item_drop",
-     "item_drop",
-     protocol_direction::request,
-     0x08,
-     &detail::bind_default_game_reqs__item_drop,
-     &detail::clone_game_reqs__item_drop,
-     &detail::create_game_reqs__item_drop,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::item_drop_money",
-     "item_drop_money",
-     protocol_direction::request,
-     0x24,
-     &detail::bind_default_game_reqs__item_drop_money,
-     &detail::clone_game_reqs__item_drop_money,
-     &detail::create_game_reqs__item_drop_money,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::item_inactive",
-     "item_inactive",
-     protocol_direction::request,
-     0x1F,
-     &detail::bind_default_game_reqs__item_inactive,
-     &detail::clone_game_reqs__item_inactive,
-     &detail::create_game_reqs__item_inactive,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::item_info",
-     "item_info",
-     protocol_direction::request,
-     0x66,
-     &detail::bind_default_game_reqs__item_info,
-     &detail::clone_game_reqs__item_info,
-     &detail::create_game_reqs__item_info,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::item_throws",
-     "item_throws",
-     protocol_direction::request,
-     0x17,
-     &detail::bind_default_game_reqs__item_throws,
-     &detail::clone_game_reqs__item_throws,
-     &detail::create_game_reqs__item_throws,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::login",
-     "login",
-     protocol_direction::request,
-     0x10,
-     &detail::bind_default_game_reqs__login,
-     &detail::clone_game_reqs__login,
-     &detail::create_game_reqs__login,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::loot",
-     "loot",
-     protocol_direction::request,
-     0x07,
-     &detail::bind_default_game_reqs__loot,
-     &detail::clone_game_reqs__loot,
-     &detail::create_game_reqs__loot,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::map_update",
-     "map_update",
-     protocol_direction::request,
-     0x05,
-     &detail::bind_default_game_reqs__map_update,
-     &detail::clone_game_reqs__map_update,
-     &detail::create_game_reqs__map_update,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::map_world",
-     "map_world",
-     protocol_direction::request,
-     0x3F,
-     &detail::bind_default_game_reqs__map_world,
-     &detail::clone_game_reqs__map_world,
-     &detail::create_game_reqs__map_world,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::miss",
-     "miss",
-     protocol_direction::request,
-     0x0C,
-     &detail::bind_default_game_reqs__miss,
-     &detail::clone_game_reqs__miss,
-     &detail::create_game_reqs__miss,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::move",
-     "move",
-     protocol_direction::request,
-     0x32,
-     &detail::bind_default_game_reqs__move,
-     &detail::clone_game_reqs__move,
-     &detail::create_game_reqs__move,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::move_blocked",
-     "move_blocked",
-     protocol_direction::request,
-     0x69,
-     &detail::bind_default_game_reqs__move_blocked,
-     &detail::clone_game_reqs__move_blocked,
-     &detail::create_game_reqs__move_blocked,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::pong",
-     "pong",
-     protocol_direction::request,
-     0x75,
-     &detail::bind_default_game_reqs__pong,
-     &detail::clone_game_reqs__pong,
-     &detail::create_game_reqs__pong,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::popup_input_submit",
-     "popup_input_submit",
-     protocol_direction::request,
-     0x23,
-     &detail::bind_default_game_reqs__popup_input_submit,
-     &detail::clone_game_reqs__popup_input_submit,
-     &detail::create_game_reqs__popup_input_submit,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::post",
-     "post",
-     protocol_direction::request,
-     0x34,
-     &detail::bind_default_game_reqs__post,
-     &detail::clone_game_reqs__post,
-     &detail::create_game_reqs__post,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::reputation",
-     "reputation",
-     protocol_direction::request,
-     0x46,
-     &detail::bind_default_game_reqs__reputation,
-     &detail::clone_game_reqs__reputation,
-     &detail::create_game_reqs__reputation,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::screen_refresh",
-     "screen_refresh",
-     protocol_direction::request,
-     0x38,
-     &detail::bind_default_game_reqs__screen_refresh,
-     &detail::clone_game_reqs__screen_refresh,
-     &detail::create_game_reqs__screen_refresh,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::self_info",
-     "self_info",
-     protocol_direction::request,
-     0x2D,
-     &detail::bind_default_game_reqs__self_info,
-     &detail::clone_game_reqs__self_info,
-     &detail::create_game_reqs__self_info,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::spell_cast",
-     "spell_cast",
-     protocol_direction::request,
-     0x0F,
-     &detail::bind_default_game_reqs__spell_cast,
-     &detail::clone_game_reqs__spell_cast,
-     &detail::create_game_reqs__spell_cast,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::swap",
-     "swap",
-     protocol_direction::request,
-     0x30,
-     &detail::bind_default_game_reqs__swap,
-     &detail::clone_game_reqs__swap,
-     &detail::create_game_reqs__swap,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::trade",
-     "trade",
-     protocol_direction::request,
-     0x4A,
-     &detail::bind_default_game_reqs__trade,
-     &detail::clone_game_reqs__trade,
-     &detail::create_game_reqs__trade,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::unknown_54",
-     "unknown_54",
-     protocol_direction::request,
-     0x54,
-     &detail::bind_default_game_reqs__unknown_54,
-     &detail::clone_game_reqs__unknown_54,
-     &detail::create_game_reqs__unknown_54,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::update_option",
-     "update_option",
-     protocol_direction::request,
-     0x1B,
-     &detail::bind_default_game_reqs__update_option,
-     &detail::clone_game_reqs__update_option,
-     &detail::create_game_reqs__update_option,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::user_info_submit",
-     "user_info_submit",
-     protocol_direction::request,
-     0x53,
-     &detail::bind_default_game_reqs__user_info_submit,
-     &detail::clone_game_reqs__user_info_submit,
-     &detail::create_game_reqs__user_info_submit,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::user_list",
-     "user_list",
-     protocol_direction::request,
-     0x18,
-     &detail::bind_default_game_reqs__user_list,
-     &detail::clone_game_reqs__user_list,
-     &detail::create_game_reqs__user_list,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::web_map",
-     "web_map",
-     protocol_direction::request,
-     0x7C,
-     &detail::bind_default_game_reqs__web_map,
-     &detail::clone_game_reqs__web_map,
-     &detail::create_game_reqs__web_map,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_reqs::whisper",
-     "whisper",
-     protocol_direction::request,
-     0x19,
-     &detail::bind_default_game_reqs__whisper,
-     &detail::clone_game_reqs__whisper,
-     &detail::create_game_reqs__whisper,
-     &protocol_registry::marshal_lua_stub,
-     },
-    {
-     "game_resp::action",
-     "action",
-     protocol_direction::response,
-     0x1A,
-     &detail::bind_default_game_resp__action,
-     &detail::clone_game_resp__action,
-     &detail::create_game_resp__action,
-     &detail::marshal_lua_game_resp__action,
-     },
-    {
-     "game_resp::ad",
-     "ad",
-     protocol_direction::response,
-     0x5B,
-     &detail::bind_default_game_resp__ad,
-     &detail::clone_game_resp__ad,
-     &detail::create_game_resp__ad,
-     &detail::marshal_lua_game_resp__ad,
-     },
-    {
-     "game_resp::bright",
-     "bright",
-     protocol_direction::response,
-     0x20,
-     &detail::bind_default_game_resp__bright,
-     &detail::clone_game_resp__bright,
-     &detail::create_game_resp__bright,
-     &detail::marshal_lua_game_resp__bright,
-     },
-    {
-     "game_resp::browser",
-     "browser",
-     protocol_direction::response,
-     0x62,
-     &detail::bind_default_game_resp__browser,
-     &detail::clone_game_resp__browser,
-     &detail::create_game_resp__browser,
-     &detail::marshal_lua_game_resp__browser,
-     },
-    {
-     "game_resp::bulletin_article",
-     "bulletin_article",
-     protocol_direction::response,
-     0x31,
-     &detail::bind_default_game_resp__bulletin_article,
-     &detail::clone_game_resp__bulletin_article,
-     &detail::create_game_resp__bulletin_article,
-     &detail::marshal_lua_game_resp__bulletin_article,
-     },
-    {
-     "game_resp::bulletin_articles",
-     "bulletin_articles",
-     protocol_direction::response,
-     0x31,
-     &detail::bind_default_game_resp__bulletin_articles,
-     &detail::clone_game_resp__bulletin_articles,
-     &detail::create_game_resp__bulletin_articles,
-     &detail::marshal_lua_game_resp__bulletin_articles,
-     },
-    {
-     "game_resp::bulletin_mail",
-     "bulletin_mail",
-     protocol_direction::response,
-     0x31,
-     &detail::bind_default_game_resp__bulletin_mail,
-     &detail::clone_game_resp__bulletin_mail,
-     &detail::create_game_resp__bulletin_mail,
-     &detail::marshal_lua_game_resp__bulletin_mail,
-     },
-    {
-     "game_resp::bulletin_mails",
-     "bulletin_mails",
-     protocol_direction::response,
-     0x31,
-     &detail::bind_default_game_resp__bulletin_mails,
-     &detail::clone_game_resp__bulletin_mails,
-     &detail::create_game_resp__bulletin_mails,
-     &detail::marshal_lua_game_resp__bulletin_mails,
-     },
-    {
-     "game_resp::bulletin_message",
-     "bulletin_message",
-     protocol_direction::response,
-     0x31,
-     &detail::bind_default_game_resp__bulletin_message,
-     &detail::clone_game_resp__bulletin_message,
-     &detail::create_game_resp__bulletin_message,
-     &detail::marshal_lua_game_resp__bulletin_message,
-     },
-    {
-     "game_resp::bulletin_sections",
-     "bulletin_sections",
-     protocol_direction::response,
-     0x31,
-     &detail::bind_default_game_resp__bulletin_sections,
-     &detail::clone_game_resp__bulletin_sections,
-     &detail::create_game_resp__bulletin_sections,
-     &detail::marshal_lua_game_resp__bulletin_sections,
-     },
-    {
-     "game_resp::c2s_relay",
-     "c2s_relay",
-     protocol_direction::response,
-     0x4B,
-     &detail::bind_default_game_resp__c2s_relay,
-     &detail::clone_game_resp__c2s_relay,
-     &detail::create_game_resp__c2s_relay,
-     &detail::marshal_lua_game_resp__c2s_relay,
-     },
-    {
-     "game_resp::chat",
-     "chat",
-     protocol_direction::response,
-     0x0D,
-     &detail::bind_default_game_resp__chat,
-     &detail::clone_game_resp__chat,
-     &detail::create_game_resp__chat,
-     &detail::marshal_lua_game_resp__chat,
-     },
-    {
-     "game_resp::collection",
-     "collection",
-     protocol_direction::response,
-     0x12,
-     &detail::bind_default_game_resp__collection,
-     &detail::clone_game_resp__collection,
-     &detail::create_game_resp__collection,
-     &detail::marshal_lua_game_resp__collection,
-     },
-    {
-     "game_resp::dialog",
-     "dialog",
-     protocol_direction::response,
-     0x30,
-     &detail::bind_default_game_resp__dialog,
-     &detail::clone_game_resp__dialog,
-     &detail::create_game_resp__dialog,
-     &detail::marshal_lua_game_resp__dialog,
-     },
-    {
-     "game_resp::dialog_0x30_10",
-     "dialog_0x30_10",
-     protocol_direction::response,
-     0x30,
-     &detail::bind_default_game_resp__dialog_0x30_10,
-     &detail::clone_game_resp__dialog_0x30_10,
-     &detail::create_game_resp__dialog_0x30_10,
-     &detail::marshal_lua_game_resp__dialog_0x30_10,
-     },
-    {
-     "game_resp::dialog_buy",
-     "dialog_buy",
-     protocol_direction::response,
-     0x2F,
-     &detail::bind_default_game_resp__dialog_buy,
-     &detail::clone_game_resp__dialog_buy,
-     &detail::create_game_resp__dialog_buy,
-     &detail::marshal_lua_game_resp__dialog_buy,
-     },
-    {
-     "game_resp::dialog_email",
-     "dialog_email",
-     protocol_direction::response,
-     0x30,
-     &detail::bind_default_game_resp__dialog_email,
-     &detail::clone_game_resp__dialog_email,
-     &detail::create_game_resp__dialog_email,
-     &detail::marshal_lua_game_resp__dialog_email,
-     },
-    {
-     "game_resp::dialog_input",
-     "dialog_input",
-     protocol_direction::response,
-     0x2F,
-     &detail::bind_default_game_resp__dialog_input,
-     &detail::clone_game_resp__dialog_input,
-     &detail::create_game_resp__dialog_input,
-     &detail::marshal_lua_game_resp__dialog_input,
-     },
-    {
-     "game_resp::dialog_input_ext",
-     "dialog_input_ext",
-     protocol_direction::response,
-     0x30,
-     &detail::bind_default_game_resp__dialog_input_ext,
-     &detail::clone_game_resp__dialog_input_ext,
-     &detail::create_game_resp__dialog_input_ext,
-     &detail::marshal_lua_game_resp__dialog_input_ext,
-     },
-    {
-     "game_resp::dialog_item",
-     "dialog_item",
-     protocol_direction::response,
-     0x2F,
-     &detail::bind_default_game_resp__dialog_item,
-     &detail::clone_game_resp__dialog_item,
-     &detail::create_game_resp__dialog_item,
-     &detail::marshal_lua_game_resp__dialog_item,
-     },
-    {
-     "game_resp::dialog_list",
-     "dialog_list",
-     protocol_direction::response,
-     0x30,
-     &detail::bind_default_game_resp__dialog_list,
-     &detail::clone_game_resp__dialog_list,
-     &detail::create_game_resp__dialog_list,
-     &detail::marshal_lua_game_resp__dialog_list,
-     },
-    {
-     "game_resp::dialog_menu",
-     "dialog_menu",
-     protocol_direction::response,
-     0x2F,
-     &detail::bind_default_game_resp__dialog_menu,
-     &detail::clone_game_resp__dialog_menu,
-     &detail::create_game_resp__dialog_menu,
-     &detail::marshal_lua_game_resp__dialog_menu,
-     },
-    {
-     "game_resp::dialog_pursuit",
-     "dialog_pursuit",
-     protocol_direction::response,
-     0x2F,
-     &detail::bind_default_game_resp__dialog_pursuit,
-     &detail::clone_game_resp__dialog_pursuit,
-     &detail::create_game_resp__dialog_pursuit,
-     &detail::marshal_lua_game_resp__dialog_pursuit,
-     },
-    {
-     "game_resp::dialog_slot",
-     "dialog_slot",
-     protocol_direction::response,
-     0x2F,
-     &detail::bind_default_game_resp__dialog_slot,
-     &detail::clone_game_resp__dialog_slot,
-     &detail::create_game_resp__dialog_slot,
-     &detail::marshal_lua_game_resp__dialog_slot,
-     },
-    {
-     "game_resp::dialog_spell",
-     "dialog_spell",
-     protocol_direction::response,
-     0x2F,
-     &detail::bind_default_game_resp__dialog_spell,
-     &detail::clone_game_resp__dialog_spell,
-     &detail::create_game_resp__dialog_spell,
-     &detail::marshal_lua_game_resp__dialog_spell,
-     },
-    {
-     "game_resp::die",
-     "die",
-     protocol_direction::response,
-     0x5F,
-     &detail::bind_default_game_resp__die,
-     &detail::clone_game_resp__die,
-     &detail::create_game_resp__die,
-     &detail::marshal_lua_game_resp__die,
-     },
-    {
-     "game_resp::direction",
-     "direction",
-     protocol_direction::response,
-     0x11,
-     &detail::bind_default_game_resp__direction,
-     &detail::clone_game_resp__direction,
-     &detail::create_game_resp__direction,
-     &detail::marshal_lua_game_resp__direction,
-     },
-    {
-     "game_resp::effect",
-     "effect",
-     protocol_direction::response,
-     0x29,
-     &detail::bind_default_game_resp__effect,
-     &detail::clone_game_resp__effect,
-     &detail::create_game_resp__effect,
-     &detail::marshal_lua_game_resp__effect,
-     },
-    {
-     "game_resp::external_info",
-     "external_info",
-     protocol_direction::response,
-     0x34,
-     &detail::bind_default_game_resp__external_info,
-     &detail::clone_game_resp__external_info,
-     &detail::create_game_resp__external_info,
-     &detail::marshal_lua_game_resp__external_info,
-     },
-    {
-     "game_resp::freeze",
-     "freeze",
-     protocol_direction::response,
-     0x51,
-     &detail::bind_default_game_resp__freeze,
-     &detail::clone_game_resp__freeze,
-     &detail::create_game_resp__freeze,
-     &detail::marshal_lua_game_resp__freeze,
-     },
-    {
-     "game_resp::friends_sync",
-     "friends_sync",
-     protocol_direction::response,
-     0x6A,
-     &detail::bind_default_game_resp__friends_sync,
-     &detail::clone_game_resp__friends_sync,
-     &detail::create_game_resp__friends_sync,
-     &detail::marshal_lua_game_resp__friends_sync,
-     },
-    {
-     "game_resp::group_portrait",
-     "group_portrait",
-     protocol_direction::response,
-     0x63,
-     &detail::bind_default_game_resp__group_portrait,
-     &detail::clone_game_resp__group_portrait,
-     &detail::create_game_resp__group_portrait,
-     &detail::marshal_lua_game_resp__group_portrait,
-     },
-    {
-     "game_resp::hide",
-     "hide",
-     protocol_direction::response,
-     0x0E,
-     &detail::bind_default_game_resp__hide,
-     &detail::clone_game_resp__hide,
-     &detail::create_game_resp__hide,
-     &detail::marshal_lua_game_resp__hide,
-     },
-    {
-     "game_resp::holyday_screen",
-     "holyday_screen",
-     protocol_direction::response,
-     0x5A,
-     &detail::bind_default_game_resp__holyday_screen,
-     &detail::clone_game_resp__holyday_screen,
-     &detail::create_game_resp__holyday_screen,
-     &detail::marshal_lua_game_resp__holyday_screen,
-     },
-    {
-     "game_resp::id",
-     "id",
-     protocol_direction::response,
-     0x05,
-     &detail::bind_default_game_resp__id,
-     &detail::clone_game_resp__id,
-     &detail::create_game_resp__id,
-     &detail::marshal_lua_game_resp__id,
-     },
-    {
-     "game_resp::init",
-     "init",
-     protocol_direction::response,
-     0x1E,
-     &detail::bind_default_game_resp__init,
-     &detail::clone_game_resp__init,
-     &detail::create_game_resp__init,
-     &detail::marshal_lua_game_resp__init,
-     },
-    {
-     "game_resp::internal_info",
-     "internal_info",
-     protocol_direction::response,
-     0x39,
-     &detail::bind_default_game_resp__internal_info,
-     &detail::clone_game_resp__internal_info,
-     &detail::create_game_resp__internal_info,
-     &detail::marshal_lua_game_resp__internal_info,
-     },
-    {
-     "game_resp::item_remove",
-     "item_remove",
-     protocol_direction::response,
-     0x10,
-     &detail::bind_default_game_resp__item_remove,
-     &detail::clone_game_resp__item_remove,
-     &detail::create_game_resp__item_remove,
-     &detail::marshal_lua_game_resp__item_remove,
-     },
-    {
-     "game_resp::item_throw_confirm",
-     "item_throw_confirm",
-     protocol_direction::response,
-     0x4E,
-     &detail::bind_default_game_resp__item_throw_confirm,
-     &detail::clone_game_resp__item_throw_confirm,
-     &detail::create_game_resp__item_throw_confirm,
-     &detail::marshal_lua_game_resp__item_throw_confirm,
-     },
-    {
-     "game_resp::item_throws",
-     "item_throws",
-     protocol_direction::response,
-     0x16,
-     &detail::bind_default_game_resp__item_throws,
-     &detail::clone_game_resp__item_throws,
-     &detail::create_game_resp__item_throws,
-     &detail::marshal_lua_game_resp__item_throws,
-     },
-    {
-     "game_resp::item_tip",
-     "item_tip",
-     protocol_direction::response,
-     0x59,
-     &detail::bind_default_game_resp__item_tip,
-     &detail::clone_game_resp__item_tip,
-     &detail::create_game_resp__item_tip,
-     &detail::marshal_lua_game_resp__item_tip,
-     },
-    {
-     "game_resp::item_unequip",
-     "item_unequip",
-     protocol_direction::response,
-     0x38,
-     &detail::bind_default_game_resp__item_unequip,
-     &detail::clone_game_resp__item_unequip,
-     &detail::create_game_resp__item_unequip,
-     &detail::marshal_lua_game_resp__item_unequip,
-     },
-    {
-     "game_resp::item_update",
-     "item_update",
-     protocol_direction::response,
-     0x0F,
-     &detail::bind_default_game_resp__item_update,
-     &detail::clone_game_resp__item_update,
-     &detail::create_game_resp__item_update,
-     &detail::marshal_lua_game_resp__item_update,
-     },
-    {
-     "game_resp::item_update_slot",
-     "item_update_slot",
-     protocol_direction::response,
-     0x37,
-     &detail::bind_default_game_resp__item_update_slot,
-     &detail::clone_game_resp__item_update_slot,
-     &detail::create_game_resp__item_update_slot,
-     &detail::marshal_lua_game_resp__item_update_slot,
-     },
-    {
-     "game_resp::map_bgm",
-     "map_bgm",
-     protocol_direction::response,
-     0x19,
-     &detail::bind_default_game_resp__map_bgm,
-     &detail::clone_game_resp__map_bgm,
-     &detail::create_game_resp__map_bgm,
-     &detail::marshal_lua_game_resp__map_bgm,
-     },
-    {
-     "game_resp::map_bgm_stop",
-     "map_bgm_stop",
-     protocol_direction::response,
-     0x19,
-     &detail::bind_default_game_resp__map_bgm_stop,
-     &detail::clone_game_resp__map_bgm_stop,
-     &detail::create_game_resp__map_bgm_stop,
-     &detail::marshal_lua_game_resp__map_bgm_stop,
-     },
-    {
-     "game_resp::map_config",
-     "map_config",
-     protocol_direction::response,
-     0x15,
-     &detail::bind_default_game_resp__map_config,
-     &detail::clone_game_resp__map_config,
-     &detail::create_game_resp__map_config,
-     &detail::marshal_lua_game_resp__map_config,
-     },
-    {
-     "game_resp::map_update",
-     "map_update",
-     protocol_direction::response,
-     0x06,
-     &detail::bind_default_game_resp__map_update,
-     &detail::clone_game_resp__map_update,
-     &detail::create_game_resp__map_update,
-     &detail::marshal_lua_game_resp__map_update,
-     },
-    {
-     "game_resp::map_worlds",
-     "map_worlds",
-     protocol_direction::response,
-     0x2E,
-     &detail::bind_default_game_resp__map_worlds,
-     &detail::clone_game_resp__map_worlds,
-     &detail::create_game_resp__map_worlds,
-     &detail::marshal_lua_game_resp__map_worlds,
-     },
-    {
-     "game_resp::message",
-     "message",
-     protocol_direction::response,
-     0x0A,
-     &detail::bind_default_game_resp__message,
-     &detail::clone_game_resp__message,
-     &detail::create_game_resp__message,
-     &detail::marshal_lua_game_resp__message,
-     },
-    {
-     "game_resp::move",
-     "move",
-     protocol_direction::response,
-     0x0C,
-     &detail::bind_default_game_resp__move,
-     &detail::clone_game_resp__move,
-     &detail::create_game_resp__move,
-     &detail::marshal_lua_game_resp__move,
-     },
-    {
-     "game_resp::move_confirm",
-     "move_confirm",
-     protocol_direction::response,
-     0x0B,
-     &detail::bind_default_game_resp__move_confirm,
-     &detail::clone_game_resp__move_confirm,
-     &detail::create_game_resp__move_confirm,
-     &detail::marshal_lua_game_resp__move_confirm,
-     },
-    {
-     "game_resp::move_confirm_noscroll",
-     "move_confirm_noscroll",
-     protocol_direction::response,
-     0x26,
-     &detail::bind_default_game_resp__move_confirm_noscroll,
-     &detail::clone_game_resp__move_confirm_noscroll,
-     &detail::create_game_resp__move_confirm_noscroll,
-     &detail::marshal_lua_game_resp__move_confirm_noscroll,
-     },
-    {
-     "game_resp::notice",
-     "notice",
-     protocol_direction::response,
-     0x58,
-     &detail::bind_default_game_resp__notice,
-     &detail::clone_game_resp__notice,
-     &detail::create_game_resp__notice,
-     &detail::marshal_lua_game_resp__notice,
-     },
-    {
-     "game_resp::option",
-     "option",
-     protocol_direction::response,
-     0x23,
-     &detail::bind_default_game_resp__option,
-     &detail::clone_game_resp__option,
-     &detail::create_game_resp__option,
-     &detail::marshal_lua_game_resp__option,
-     },
-    {
-     "game_resp::ping",
-     "ping",
-     protocol_direction::response,
-     0x68,
-     &detail::bind_default_game_resp__ping,
-     &detail::clone_game_resp__ping,
-     &detail::create_game_resp__ping,
-     &detail::marshal_lua_game_resp__ping,
-     },
-    {
-     "game_resp::popup_input",
-     "popup_input",
-     protocol_direction::response,
-     0x1B,
-     &detail::bind_default_game_resp__popup_input,
-     &detail::clone_game_resp__popup_input,
-     &detail::create_game_resp__popup_input,
-     &detail::marshal_lua_game_resp__popup_input,
-     },
-    {
-     "game_resp::popup_message",
-     "popup_message",
-     protocol_direction::response,
-     0x35,
-     &detail::bind_default_game_resp__popup_message,
-     &detail::clone_game_resp__popup_message,
-     &detail::create_game_resp__popup_message,
-     &detail::marshal_lua_game_resp__popup_message,
-     },
-    {
-     "game_resp::position",
-     "position",
-     protocol_direction::response,
-     0x04,
-     &detail::bind_default_game_resp__position,
-     &detail::clone_game_resp__position,
-     &detail::create_game_resp__position,
-     &detail::marshal_lua_game_resp__position,
-     },
-    {
-     "game_resp::save",
-     "save",
-     protocol_direction::response,
-     0x21,
-     &detail::bind_default_game_resp__save,
-     &detail::clone_game_resp__save,
-     &detail::create_game_resp__save,
-     &detail::marshal_lua_game_resp__save,
-     },
-    {
-     "game_resp::screen_refresh_complete",
-     "screen_refresh_complete",
-     protocol_direction::response,
-     0x22,
-     &detail::bind_default_game_resp__screen_refresh_complete,
-     &detail::clone_game_resp__screen_refresh_complete,
-     &detail::create_game_resp__screen_refresh_complete,
-     &detail::marshal_lua_game_resp__screen_refresh_complete,
-     },
-    {
-     "game_resp::show",
-     "show",
-     protocol_direction::response,
-     0x33,
-     &detail::bind_default_game_resp__show,
-     &detail::clone_game_resp__show,
-     &detail::create_game_resp__show,
-     &detail::marshal_lua_game_resp__show,
-     },
-    {
-     "game_resp::sound",
-     "sound",
-     protocol_direction::response,
-     0x19,
-     &detail::bind_default_game_resp__sound,
-     &detail::clone_game_resp__sound,
-     &detail::create_game_resp__sound,
-     &detail::marshal_lua_game_resp__sound,
-     },
-    {
-     "game_resp::spell_buff",
-     "spell_buff",
-     protocol_direction::response,
-     0x3A,
-     &detail::bind_default_game_resp__spell_buff,
-     &detail::clone_game_resp__spell_buff,
-     &detail::create_game_resp__spell_buff,
-     &detail::marshal_lua_game_resp__spell_buff,
-     },
-    {
-     "game_resp::spell_remove",
-     "spell_remove",
-     protocol_direction::response,
-     0x18,
-     &detail::bind_default_game_resp__spell_remove,
-     &detail::clone_game_resp__spell_remove,
-     &detail::create_game_resp__spell_remove,
-     &detail::marshal_lua_game_resp__spell_remove,
-     },
-    {
-     "game_resp::spell_update",
-     "spell_update",
-     protocol_direction::response,
-     0x17,
-     &detail::bind_default_game_resp__spell_update,
-     &detail::clone_game_resp__spell_update,
-     &detail::create_game_resp__spell_update,
-     &detail::marshal_lua_game_resp__spell_update,
-     },
-    {
-     "game_resp::time",
-     "time",
-     protocol_direction::response,
-     0x20,
-     &detail::bind_default_game_resp__time,
-     &detail::clone_game_resp__time,
-     &detail::create_game_resp__time,
-     &detail::marshal_lua_game_resp__time,
-     },
-    {
-     "game_resp::timer",
-     "timer",
-     protocol_direction::response,
-     0x67,
-     &detail::bind_default_game_resp__timer,
-     &detail::clone_game_resp__timer,
-     &detail::create_game_resp__timer,
-     &detail::marshal_lua_game_resp__timer,
-     },
-    {
-     "game_resp::trade_bundle",
-     "trade_bundle",
-     protocol_direction::response,
-     0x42,
-     &detail::bind_default_game_resp__trade_bundle,
-     &detail::clone_game_resp__trade_bundle,
-     &detail::create_game_resp__trade_bundle,
-     &detail::marshal_lua_game_resp__trade_bundle,
-     },
-    {
-     "game_resp::trade_close",
-     "trade_close",
-     protocol_direction::response,
-     0x42,
-     &detail::bind_default_game_resp__trade_close,
-     &detail::clone_game_resp__trade_close,
-     &detail::create_game_resp__trade_close,
-     &detail::marshal_lua_game_resp__trade_close,
-     },
-    {
-     "game_resp::trade_dialog",
-     "trade_dialog",
-     protocol_direction::response,
-     0x42,
-     &detail::bind_default_game_resp__trade_dialog,
-     &detail::clone_game_resp__trade_dialog,
-     &detail::create_game_resp__trade_dialog,
-     &detail::marshal_lua_game_resp__trade_dialog,
-     },
-    {
-     "game_resp::trade_lock",
-     "trade_lock",
-     protocol_direction::response,
-     0x42,
-     &detail::bind_default_game_resp__trade_lock,
-     &detail::clone_game_resp__trade_lock,
-     &detail::create_game_resp__trade_lock,
-     &detail::marshal_lua_game_resp__trade_lock,
-     },
-    {
-     "game_resp::trade_money",
-     "trade_money",
-     protocol_direction::response,
-     0x42,
-     &detail::bind_default_game_resp__trade_money,
-     &detail::clone_game_resp__trade_money,
-     &detail::create_game_resp__trade_money,
-     &detail::marshal_lua_game_resp__trade_money,
-     },
-    {
-     "game_resp::trade_upload",
-     "trade_upload",
-     protocol_direction::response,
-     0x42,
-     &detail::bind_default_game_resp__trade_upload,
-     &detail::clone_game_resp__trade_upload,
-     &detail::create_game_resp__trade_upload,
-     &detail::marshal_lua_game_resp__trade_upload,
-     },
-    {
-     "game_resp::ui_screen",
-     "ui_screen",
-     protocol_direction::response,
-     0x3E,
-     &detail::bind_default_game_resp__ui_screen,
-     &detail::clone_game_resp__ui_screen,
-     &detail::create_game_resp__ui_screen,
-     &detail::marshal_lua_game_resp__ui_screen,
-     },
-    {
-     "game_resp::unknown_4f",
-     "unknown_4f",
-     protocol_direction::response,
-     0x4F,
-     &detail::bind_default_game_resp__unknown_4f,
-     &detail::clone_game_resp__unknown_4f,
-     &detail::create_game_resp__unknown_4f,
-     &detail::marshal_lua_game_resp__unknown_4f,
-     },
-    {
-     "game_resp::update",
-     "update",
-     protocol_direction::response,
-     0x07,
-     &detail::bind_default_game_resp__update,
-     &detail::clone_game_resp__update,
-     &detail::create_game_resp__update,
-     &detail::marshal_lua_game_resp__update,
-     },
-    {
-     "game_resp::update_cc",
-     "update_cc",
-     protocol_direction::response,
-     0x24,
-     &detail::bind_default_game_resp__update_cc,
-     &detail::clone_game_resp__update_cc,
-     &detail::create_game_resp__update_cc,
-     &detail::marshal_lua_game_resp__update_cc,
-     },
-    {
-     "game_resp::update_external",
-     "update_external",
-     protocol_direction::response,
-     0x1D,
-     &detail::bind_default_game_resp__update_external,
-     &detail::clone_game_resp__update_external,
-     &detail::create_game_resp__update_external,
-     &detail::marshal_lua_game_resp__update_external,
-     },
-    {
-     "game_resp::update_hp",
-     "update_hp",
-     protocol_direction::response,
-     0x13,
-     &detail::bind_default_game_resp__update_hp,
-     &detail::clone_game_resp__update_hp,
-     &detail::create_game_resp__update_hp,
-     &detail::marshal_lua_game_resp__update_hp,
-     },
-    {
-     "game_resp::update_internal",
-     "update_internal",
-     protocol_direction::response,
-     0x08,
-     &detail::bind_default_game_resp__update_internal,
-     &detail::clone_game_resp__update_internal,
-     &detail::create_game_resp__update_internal,
-     &detail::marshal_lua_game_resp__update_internal,
-     },
-    {
-     "game_resp::user_info",
-     "user_info",
-     protocol_direction::response,
-     0x4D,
-     &detail::bind_default_game_resp__user_info,
-     &detail::clone_game_resp__user_info,
-     &detail::create_game_resp__user_info,
-     &detail::marshal_lua_game_resp__user_info,
-     },
-    {
-     "game_resp::user_list",
-     "user_list",
-     protocol_direction::response,
-     0x36,
-     &detail::bind_default_game_resp__user_list,
-     &detail::clone_game_resp__user_list,
-     &detail::create_game_resp__user_list,
-     &detail::marshal_lua_game_resp__user_list,
-     },
-    {
-     "game_resp::weather",
-     "weather",
-     protocol_direction::response,
-     0x1F,
-     &detail::bind_default_game_resp__weather,
-     &detail::clone_game_resp__weather,
-     &detail::create_game_resp__weather,
-     &detail::marshal_lua_game_resp__weather,
-     },
-    {
-     "game_resp::web",
-     "web",
-     protocol_direction::response,
-     0x66,
-     &detail::bind_default_game_resp__web,
-     &detail::clone_game_resp__web,
-     &detail::create_game_resp__web,
-     &detail::marshal_lua_game_resp__web,
-     },
-    {
-     "game_resp::web_map",
-     "web_map",
-     protocol_direction::response,
-     0x70,
-     &detail::bind_default_game_resp__web_map,
-     &detail::clone_game_resp__web_map,
-     &detail::create_game_resp__web_map,
-     &detail::marshal_lua_game_resp__web_map,
-     },
+        "game_reqs::attack",
+        "attack",
+        protocol_direction::request,
+        0x13,
+        &detail::bind_default_game_reqs__attack,
+        &detail::clone_game_reqs__attack,
+        &detail::create_game_reqs__attack,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::browser",
+        "browser",
+        protocol_direction::request,
+        0x73,
+        &detail::bind_default_game_reqs__browser,
+        &detail::clone_game_reqs__browser,
+        &detail::create_game_reqs__browser,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::bulletin",
+        "bulletin",
+        protocol_direction::request,
+        0x3B,
+        &detail::bind_default_game_reqs__bulletin,
+        &detail::clone_game_reqs__bulletin,
+        &detail::create_game_reqs__bulletin,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::chat",
+        "chat",
+        protocol_direction::request,
+        0x0E,
+        &detail::bind_default_game_reqs__chat,
+        &detail::clone_game_reqs__chat,
+        &detail::create_game_reqs__chat,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::click",
+        "click",
+        protocol_direction::request,
+        0x43,
+        &detail::bind_default_game_reqs__click,
+        &detail::clone_game_reqs__click,
+        &detail::create_game_reqs__click,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::collection",
+        "collection",
+        protocol_direction::request,
+        0x27,
+        &detail::bind_default_game_reqs__collection,
+        &detail::clone_game_reqs__collection,
+        &detail::create_game_reqs__collection,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::dialog",
+        "dialog",
+        protocol_direction::request,
+        0x39,
+        &detail::bind_default_game_reqs__dialog,
+        &detail::clone_game_reqs__dialog,
+        &detail::create_game_reqs__dialog,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::dialog_list",
+        "dialog_list",
+        protocol_direction::request,
+        0x3A,
+        &detail::bind_default_game_reqs__dialog_list,
+        &detail::clone_game_reqs__dialog_list,
+        &detail::create_game_reqs__dialog_list,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::direction",
+        "direction",
+        protocol_direction::request,
+        0x11,
+        &detail::bind_default_game_reqs__direction,
+        &detail::clone_game_reqs__direction,
+        &detail::create_game_reqs__direction,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::door",
+        "door",
+        protocol_direction::request,
+        0x20,
+        &detail::bind_default_game_reqs__door,
+        &detail::clone_game_reqs__door,
+        &detail::create_game_reqs__door,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::emotion",
+        "emotion",
+        protocol_direction::request,
+        0x1D,
+        &detail::bind_default_game_reqs__emotion,
+        &detail::clone_game_reqs__emotion,
+        &detail::create_game_reqs__emotion,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::exit",
+        "exit",
+        protocol_direction::request,
+        0x0B,
+        &detail::bind_default_game_reqs__exit,
+        &detail::clone_game_reqs__exit,
+        &detail::create_game_reqs__exit,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::friends",
+        "friends",
+        protocol_direction::request,
+        0x77,
+        &detail::bind_default_game_reqs__friends,
+        &detail::clone_game_reqs__friends,
+        &detail::create_game_reqs__friends,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::front_info",
+        "front_info",
+        protocol_direction::request,
+        0x09,
+        &detail::bind_default_game_reqs__front_info,
+        &detail::clone_game_reqs__front_info,
+        &detail::create_game_reqs__front_info,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::give_item",
+        "give_item",
+        protocol_direction::request,
+        0x29,
+        &detail::bind_default_game_reqs__give_item,
+        &detail::clone_game_reqs__give_item,
+        &detail::create_game_reqs__give_item,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::give_money",
+        "give_money",
+        protocol_direction::request,
+        0x2A,
+        &detail::bind_default_game_reqs__give_money,
+        &detail::clone_game_reqs__give_money,
+        &detail::create_game_reqs__give_money,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::group",
+        "group",
+        protocol_direction::request,
+        0x2E,
+        &detail::bind_default_game_reqs__group,
+        &detail::clone_game_reqs__group,
+        &detail::create_game_reqs__group,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::hired_merchant_action",
+        "hired_merchant_action",
+        protocol_direction::request,
+        0x54,
+        &detail::bind_default_game_reqs__hired_merchant_action,
+        &detail::clone_game_reqs__hired_merchant_action,
+        &detail::create_game_reqs__hired_merchant_action,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::item_active",
+        "item_active",
+        protocol_direction::request,
+        0x1C,
+        &detail::bind_default_game_reqs__item_active,
+        &detail::clone_game_reqs__item_active,
+        &detail::create_game_reqs__item_active,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::item_combine",
+        "item_combine",
+        protocol_direction::request,
+        0x6B,
+        &detail::bind_default_game_reqs__item_combine,
+        &detail::clone_game_reqs__item_combine,
+        &detail::create_game_reqs__item_combine,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::item_drop",
+        "item_drop",
+        protocol_direction::request,
+        0x08,
+        &detail::bind_default_game_reqs__item_drop,
+        &detail::clone_game_reqs__item_drop,
+        &detail::create_game_reqs__item_drop,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::item_drop_money",
+        "item_drop_money",
+        protocol_direction::request,
+        0x24,
+        &detail::bind_default_game_reqs__item_drop_money,
+        &detail::clone_game_reqs__item_drop_money,
+        &detail::create_game_reqs__item_drop_money,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::item_inactive",
+        "item_inactive",
+        protocol_direction::request,
+        0x1F,
+        &detail::bind_default_game_reqs__item_inactive,
+        &detail::clone_game_reqs__item_inactive,
+        &detail::create_game_reqs__item_inactive,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::item_info",
+        "item_info",
+        protocol_direction::request,
+        0x66,
+        &detail::bind_default_game_reqs__item_info,
+        &detail::clone_game_reqs__item_info,
+        &detail::create_game_reqs__item_info,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::item_throws",
+        "item_throws",
+        protocol_direction::request,
+        0x17,
+        &detail::bind_default_game_reqs__item_throws,
+        &detail::clone_game_reqs__item_throws,
+        &detail::create_game_reqs__item_throws,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::login",
+        "login",
+        protocol_direction::request,
+        0x10,
+        &detail::bind_default_game_reqs__login,
+        &detail::clone_game_reqs__login,
+        &detail::create_game_reqs__login,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::loot",
+        "loot",
+        protocol_direction::request,
+        0x07,
+        &detail::bind_default_game_reqs__loot,
+        &detail::clone_game_reqs__loot,
+        &detail::create_game_reqs__loot,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::map_update",
+        "map_update",
+        protocol_direction::request,
+        0x05,
+        &detail::bind_default_game_reqs__map_update,
+        &detail::clone_game_reqs__map_update,
+        &detail::create_game_reqs__map_update,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::map_world",
+        "map_world",
+        protocol_direction::request,
+        0x3F,
+        &detail::bind_default_game_reqs__map_world,
+        &detail::clone_game_reqs__map_world,
+        &detail::create_game_reqs__map_world,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::miss",
+        "miss",
+        protocol_direction::request,
+        0x0C,
+        &detail::bind_default_game_reqs__miss,
+        &detail::clone_game_reqs__miss,
+        &detail::create_game_reqs__miss,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::move",
+        "move",
+        protocol_direction::request,
+        0x32,
+        &detail::bind_default_game_reqs__move,
+        &detail::clone_game_reqs__move,
+        &detail::create_game_reqs__move,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::move_blocked",
+        "move_blocked",
+        protocol_direction::request,
+        0x69,
+        &detail::bind_default_game_reqs__move_blocked,
+        &detail::clone_game_reqs__move_blocked,
+        &detail::create_game_reqs__move_blocked,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::pong",
+        "pong",
+        protocol_direction::request,
+        0x75,
+        &detail::bind_default_game_reqs__pong,
+        &detail::clone_game_reqs__pong,
+        &detail::create_game_reqs__pong,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::popup_input_submit",
+        "popup_input_submit",
+        protocol_direction::request,
+        0x23,
+        &detail::bind_default_game_reqs__popup_input_submit,
+        &detail::clone_game_reqs__popup_input_submit,
+        &detail::create_game_reqs__popup_input_submit,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::post",
+        "post",
+        protocol_direction::request,
+        0x34,
+        &detail::bind_default_game_reqs__post,
+        &detail::clone_game_reqs__post,
+        &detail::create_game_reqs__post,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::reputation",
+        "reputation",
+        protocol_direction::request,
+        0x46,
+        &detail::bind_default_game_reqs__reputation,
+        &detail::clone_game_reqs__reputation,
+        &detail::create_game_reqs__reputation,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::screen_refresh",
+        "screen_refresh",
+        protocol_direction::request,
+        0x38,
+        &detail::bind_default_game_reqs__screen_refresh,
+        &detail::clone_game_reqs__screen_refresh,
+        &detail::create_game_reqs__screen_refresh,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::self_info",
+        "self_info",
+        protocol_direction::request,
+        0x2D,
+        &detail::bind_default_game_reqs__self_info,
+        &detail::clone_game_reqs__self_info,
+        &detail::create_game_reqs__self_info,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::spell_cast",
+        "spell_cast",
+        protocol_direction::request,
+        0x0F,
+        &detail::bind_default_game_reqs__spell_cast,
+        &detail::clone_game_reqs__spell_cast,
+        &detail::create_game_reqs__spell_cast,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::swap",
+        "swap",
+        protocol_direction::request,
+        0x30,
+        &detail::bind_default_game_reqs__swap,
+        &detail::clone_game_reqs__swap,
+        &detail::create_game_reqs__swap,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::trade",
+        "trade",
+        protocol_direction::request,
+        0x4A,
+        &detail::bind_default_game_reqs__trade,
+        &detail::clone_game_reqs__trade,
+        &detail::create_game_reqs__trade,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::update_option",
+        "update_option",
+        protocol_direction::request,
+        0x1B,
+        &detail::bind_default_game_reqs__update_option,
+        &detail::clone_game_reqs__update_option,
+        &detail::create_game_reqs__update_option,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::user_info_submit",
+        "user_info_submit",
+        protocol_direction::request,
+        0x53,
+        &detail::bind_default_game_reqs__user_info_submit,
+        &detail::clone_game_reqs__user_info_submit,
+        &detail::create_game_reqs__user_info_submit,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::user_list",
+        "user_list",
+        protocol_direction::request,
+        0x18,
+        &detail::bind_default_game_reqs__user_list,
+        &detail::clone_game_reqs__user_list,
+        &detail::create_game_reqs__user_list,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::web_map",
+        "web_map",
+        protocol_direction::request,
+        0x7C,
+        &detail::bind_default_game_reqs__web_map,
+        &detail::clone_game_reqs__web_map,
+        &detail::create_game_reqs__web_map,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_reqs::whisper",
+        "whisper",
+        protocol_direction::request,
+        0x19,
+        &detail::bind_default_game_reqs__whisper,
+        &detail::clone_game_reqs__whisper,
+        &detail::create_game_reqs__whisper,
+        &protocol_registry::marshal_lua_stub,
+    },
+    {
+        "game_resp::action",
+        "action",
+        protocol_direction::response,
+        0x1A,
+        &detail::bind_default_game_resp__action,
+        &detail::clone_game_resp__action,
+        &detail::create_game_resp__action,
+        &detail::marshal_lua_game_resp__action,
+    },
+    {
+        "game_resp::ad",
+        "ad",
+        protocol_direction::response,
+        0x5B,
+        &detail::bind_default_game_resp__ad,
+        &detail::clone_game_resp__ad,
+        &detail::create_game_resp__ad,
+        &detail::marshal_lua_game_resp__ad,
+    },
+    {
+        "game_resp::bright",
+        "bright",
+        protocol_direction::response,
+        0x20,
+        &detail::bind_default_game_resp__bright,
+        &detail::clone_game_resp__bright,
+        &detail::create_game_resp__bright,
+        &detail::marshal_lua_game_resp__bright,
+    },
+    {
+        "game_resp::browser",
+        "browser",
+        protocol_direction::response,
+        0x62,
+        &detail::bind_default_game_resp__browser,
+        &detail::clone_game_resp__browser,
+        &detail::create_game_resp__browser,
+        &detail::marshal_lua_game_resp__browser,
+    },
+    {
+        "game_resp::bulletin_article",
+        "bulletin_article",
+        protocol_direction::response,
+        0x31,
+        &detail::bind_default_game_resp__bulletin_article,
+        &detail::clone_game_resp__bulletin_article,
+        &detail::create_game_resp__bulletin_article,
+        &detail::marshal_lua_game_resp__bulletin_article,
+    },
+    {
+        "game_resp::bulletin_articles",
+        "bulletin_articles",
+        protocol_direction::response,
+        0x31,
+        &detail::bind_default_game_resp__bulletin_articles,
+        &detail::clone_game_resp__bulletin_articles,
+        &detail::create_game_resp__bulletin_articles,
+        &detail::marshal_lua_game_resp__bulletin_articles,
+    },
+    {
+        "game_resp::bulletin_mail",
+        "bulletin_mail",
+        protocol_direction::response,
+        0x31,
+        &detail::bind_default_game_resp__bulletin_mail,
+        &detail::clone_game_resp__bulletin_mail,
+        &detail::create_game_resp__bulletin_mail,
+        &detail::marshal_lua_game_resp__bulletin_mail,
+    },
+    {
+        "game_resp::bulletin_mails",
+        "bulletin_mails",
+        protocol_direction::response,
+        0x31,
+        &detail::bind_default_game_resp__bulletin_mails,
+        &detail::clone_game_resp__bulletin_mails,
+        &detail::create_game_resp__bulletin_mails,
+        &detail::marshal_lua_game_resp__bulletin_mails,
+    },
+    {
+        "game_resp::bulletin_message",
+        "bulletin_message",
+        protocol_direction::response,
+        0x31,
+        &detail::bind_default_game_resp__bulletin_message,
+        &detail::clone_game_resp__bulletin_message,
+        &detail::create_game_resp__bulletin_message,
+        &detail::marshal_lua_game_resp__bulletin_message,
+    },
+    {
+        "game_resp::bulletin_sections",
+        "bulletin_sections",
+        protocol_direction::response,
+        0x31,
+        &detail::bind_default_game_resp__bulletin_sections,
+        &detail::clone_game_resp__bulletin_sections,
+        &detail::create_game_resp__bulletin_sections,
+        &detail::marshal_lua_game_resp__bulletin_sections,
+    },
+    {
+        "game_resp::c2s_relay",
+        "c2s_relay",
+        protocol_direction::response,
+        0x4B,
+        &detail::bind_default_game_resp__c2s_relay,
+        &detail::clone_game_resp__c2s_relay,
+        &detail::create_game_resp__c2s_relay,
+        &detail::marshal_lua_game_resp__c2s_relay,
+    },
+    {
+        "game_resp::chat",
+        "chat",
+        protocol_direction::response,
+        0x0D,
+        &detail::bind_default_game_resp__chat,
+        &detail::clone_game_resp__chat,
+        &detail::create_game_resp__chat,
+        &detail::marshal_lua_game_resp__chat,
+    },
+    {
+        "game_resp::collection",
+        "collection",
+        protocol_direction::response,
+        0x12,
+        &detail::bind_default_game_resp__collection,
+        &detail::clone_game_resp__collection,
+        &detail::create_game_resp__collection,
+        &detail::marshal_lua_game_resp__collection,
+    },
+    {
+        "game_resp::dialog",
+        "dialog",
+        protocol_direction::response,
+        0x30,
+        &detail::bind_default_game_resp__dialog,
+        &detail::clone_game_resp__dialog,
+        &detail::create_game_resp__dialog,
+        &detail::marshal_lua_game_resp__dialog,
+    },
+    {
+        "game_resp::dialog_0x30_10",
+        "dialog_0x30_10",
+        protocol_direction::response,
+        0x30,
+        &detail::bind_default_game_resp__dialog_0x30_10,
+        &detail::clone_game_resp__dialog_0x30_10,
+        &detail::create_game_resp__dialog_0x30_10,
+        &detail::marshal_lua_game_resp__dialog_0x30_10,
+    },
+    {
+        "game_resp::dialog_buy",
+        "dialog_buy",
+        protocol_direction::response,
+        0x2F,
+        &detail::bind_default_game_resp__dialog_buy,
+        &detail::clone_game_resp__dialog_buy,
+        &detail::create_game_resp__dialog_buy,
+        &detail::marshal_lua_game_resp__dialog_buy,
+    },
+    {
+        "game_resp::dialog_email",
+        "dialog_email",
+        protocol_direction::response,
+        0x30,
+        &detail::bind_default_game_resp__dialog_email,
+        &detail::clone_game_resp__dialog_email,
+        &detail::create_game_resp__dialog_email,
+        &detail::marshal_lua_game_resp__dialog_email,
+    },
+    {
+        "game_resp::dialog_input",
+        "dialog_input",
+        protocol_direction::response,
+        0x2F,
+        &detail::bind_default_game_resp__dialog_input,
+        &detail::clone_game_resp__dialog_input,
+        &detail::create_game_resp__dialog_input,
+        &detail::marshal_lua_game_resp__dialog_input,
+    },
+    {
+        "game_resp::dialog_input_ext",
+        "dialog_input_ext",
+        protocol_direction::response,
+        0x30,
+        &detail::bind_default_game_resp__dialog_input_ext,
+        &detail::clone_game_resp__dialog_input_ext,
+        &detail::create_game_resp__dialog_input_ext,
+        &detail::marshal_lua_game_resp__dialog_input_ext,
+    },
+    {
+        "game_resp::dialog_item",
+        "dialog_item",
+        protocol_direction::response,
+        0x2F,
+        &detail::bind_default_game_resp__dialog_item,
+        &detail::clone_game_resp__dialog_item,
+        &detail::create_game_resp__dialog_item,
+        &detail::marshal_lua_game_resp__dialog_item,
+    },
+    {
+        "game_resp::dialog_list",
+        "dialog_list",
+        protocol_direction::response,
+        0x30,
+        &detail::bind_default_game_resp__dialog_list,
+        &detail::clone_game_resp__dialog_list,
+        &detail::create_game_resp__dialog_list,
+        &detail::marshal_lua_game_resp__dialog_list,
+    },
+    {
+        "game_resp::dialog_menu",
+        "dialog_menu",
+        protocol_direction::response,
+        0x2F,
+        &detail::bind_default_game_resp__dialog_menu,
+        &detail::clone_game_resp__dialog_menu,
+        &detail::create_game_resp__dialog_menu,
+        &detail::marshal_lua_game_resp__dialog_menu,
+    },
+    {
+        "game_resp::dialog_pursuit",
+        "dialog_pursuit",
+        protocol_direction::response,
+        0x2F,
+        &detail::bind_default_game_resp__dialog_pursuit,
+        &detail::clone_game_resp__dialog_pursuit,
+        &detail::create_game_resp__dialog_pursuit,
+        &detail::marshal_lua_game_resp__dialog_pursuit,
+    },
+    {
+        "game_resp::dialog_slot",
+        "dialog_slot",
+        protocol_direction::response,
+        0x2F,
+        &detail::bind_default_game_resp__dialog_slot,
+        &detail::clone_game_resp__dialog_slot,
+        &detail::create_game_resp__dialog_slot,
+        &detail::marshal_lua_game_resp__dialog_slot,
+    },
+    {
+        "game_resp::dialog_spell",
+        "dialog_spell",
+        protocol_direction::response,
+        0x2F,
+        &detail::bind_default_game_resp__dialog_spell,
+        &detail::clone_game_resp__dialog_spell,
+        &detail::create_game_resp__dialog_spell,
+        &detail::marshal_lua_game_resp__dialog_spell,
+    },
+    {
+        "game_resp::die",
+        "die",
+        protocol_direction::response,
+        0x5F,
+        &detail::bind_default_game_resp__die,
+        &detail::clone_game_resp__die,
+        &detail::create_game_resp__die,
+        &detail::marshal_lua_game_resp__die,
+    },
+    {
+        "game_resp::direction",
+        "direction",
+        protocol_direction::response,
+        0x11,
+        &detail::bind_default_game_resp__direction,
+        &detail::clone_game_resp__direction,
+        &detail::create_game_resp__direction,
+        &detail::marshal_lua_game_resp__direction,
+    },
+    {
+        "game_resp::effect",
+        "effect",
+        protocol_direction::response,
+        0x29,
+        &detail::bind_default_game_resp__effect,
+        &detail::clone_game_resp__effect,
+        &detail::create_game_resp__effect,
+        &detail::marshal_lua_game_resp__effect,
+    },
+    {
+        "game_resp::external_info",
+        "external_info",
+        protocol_direction::response,
+        0x34,
+        &detail::bind_default_game_resp__external_info,
+        &detail::clone_game_resp__external_info,
+        &detail::create_game_resp__external_info,
+        &detail::marshal_lua_game_resp__external_info,
+    },
+    {
+        "game_resp::freeze",
+        "freeze",
+        protocol_direction::response,
+        0x51,
+        &detail::bind_default_game_resp__freeze,
+        &detail::clone_game_resp__freeze,
+        &detail::create_game_resp__freeze,
+        &detail::marshal_lua_game_resp__freeze,
+    },
+    {
+        "game_resp::friends_sync",
+        "friends_sync",
+        protocol_direction::response,
+        0x6A,
+        &detail::bind_default_game_resp__friends_sync,
+        &detail::clone_game_resp__friends_sync,
+        &detail::create_game_resp__friends_sync,
+        &detail::marshal_lua_game_resp__friends_sync,
+    },
+    {
+        "game_resp::group_portrait",
+        "group_portrait",
+        protocol_direction::response,
+        0x63,
+        &detail::bind_default_game_resp__group_portrait,
+        &detail::clone_game_resp__group_portrait,
+        &detail::create_game_resp__group_portrait,
+        &detail::marshal_lua_game_resp__group_portrait,
+    },
+    {
+        "game_resp::hide",
+        "hide",
+        protocol_direction::response,
+        0x0E,
+        &detail::bind_default_game_resp__hide,
+        &detail::clone_game_resp__hide,
+        &detail::create_game_resp__hide,
+        &detail::marshal_lua_game_resp__hide,
+    },
+    {
+        "game_resp::hired_merchant",
+        "hired_merchant",
+        protocol_direction::response,
+        0x4F,
+        &detail::bind_default_game_resp__hired_merchant,
+        &detail::clone_game_resp__hired_merchant,
+        &detail::create_game_resp__hired_merchant,
+        &detail::marshal_lua_game_resp__hired_merchant,
+    },
+    {
+        "game_resp::holyday_screen",
+        "holyday_screen",
+        protocol_direction::response,
+        0x5A,
+        &detail::bind_default_game_resp__holyday_screen,
+        &detail::clone_game_resp__holyday_screen,
+        &detail::create_game_resp__holyday_screen,
+        &detail::marshal_lua_game_resp__holyday_screen,
+    },
+    {
+        "game_resp::id",
+        "id",
+        protocol_direction::response,
+        0x05,
+        &detail::bind_default_game_resp__id,
+        &detail::clone_game_resp__id,
+        &detail::create_game_resp__id,
+        &detail::marshal_lua_game_resp__id,
+    },
+    {
+        "game_resp::init",
+        "init",
+        protocol_direction::response,
+        0x1E,
+        &detail::bind_default_game_resp__init,
+        &detail::clone_game_resp__init,
+        &detail::create_game_resp__init,
+        &detail::marshal_lua_game_resp__init,
+    },
+    {
+        "game_resp::internal_info",
+        "internal_info",
+        protocol_direction::response,
+        0x39,
+        &detail::bind_default_game_resp__internal_info,
+        &detail::clone_game_resp__internal_info,
+        &detail::create_game_resp__internal_info,
+        &detail::marshal_lua_game_resp__internal_info,
+    },
+    {
+        "game_resp::item_remove",
+        "item_remove",
+        protocol_direction::response,
+        0x10,
+        &detail::bind_default_game_resp__item_remove,
+        &detail::clone_game_resp__item_remove,
+        &detail::create_game_resp__item_remove,
+        &detail::marshal_lua_game_resp__item_remove,
+    },
+    {
+        "game_resp::item_throw_confirm",
+        "item_throw_confirm",
+        protocol_direction::response,
+        0x4E,
+        &detail::bind_default_game_resp__item_throw_confirm,
+        &detail::clone_game_resp__item_throw_confirm,
+        &detail::create_game_resp__item_throw_confirm,
+        &detail::marshal_lua_game_resp__item_throw_confirm,
+    },
+    {
+        "game_resp::item_throws",
+        "item_throws",
+        protocol_direction::response,
+        0x16,
+        &detail::bind_default_game_resp__item_throws,
+        &detail::clone_game_resp__item_throws,
+        &detail::create_game_resp__item_throws,
+        &detail::marshal_lua_game_resp__item_throws,
+    },
+    {
+        "game_resp::item_tip",
+        "item_tip",
+        protocol_direction::response,
+        0x59,
+        &detail::bind_default_game_resp__item_tip,
+        &detail::clone_game_resp__item_tip,
+        &detail::create_game_resp__item_tip,
+        &detail::marshal_lua_game_resp__item_tip,
+    },
+    {
+        "game_resp::item_unequip",
+        "item_unequip",
+        protocol_direction::response,
+        0x38,
+        &detail::bind_default_game_resp__item_unequip,
+        &detail::clone_game_resp__item_unequip,
+        &detail::create_game_resp__item_unequip,
+        &detail::marshal_lua_game_resp__item_unequip,
+    },
+    {
+        "game_resp::item_update",
+        "item_update",
+        protocol_direction::response,
+        0x0F,
+        &detail::bind_default_game_resp__item_update,
+        &detail::clone_game_resp__item_update,
+        &detail::create_game_resp__item_update,
+        &detail::marshal_lua_game_resp__item_update,
+    },
+    {
+        "game_resp::item_update_slot",
+        "item_update_slot",
+        protocol_direction::response,
+        0x37,
+        &detail::bind_default_game_resp__item_update_slot,
+        &detail::clone_game_resp__item_update_slot,
+        &detail::create_game_resp__item_update_slot,
+        &detail::marshal_lua_game_resp__item_update_slot,
+    },
+    {
+        "game_resp::map_bgm",
+        "map_bgm",
+        protocol_direction::response,
+        0x19,
+        &detail::bind_default_game_resp__map_bgm,
+        &detail::clone_game_resp__map_bgm,
+        &detail::create_game_resp__map_bgm,
+        &detail::marshal_lua_game_resp__map_bgm,
+    },
+    {
+        "game_resp::map_bgm_stop",
+        "map_bgm_stop",
+        protocol_direction::response,
+        0x19,
+        &detail::bind_default_game_resp__map_bgm_stop,
+        &detail::clone_game_resp__map_bgm_stop,
+        &detail::create_game_resp__map_bgm_stop,
+        &detail::marshal_lua_game_resp__map_bgm_stop,
+    },
+    {
+        "game_resp::map_config",
+        "map_config",
+        protocol_direction::response,
+        0x15,
+        &detail::bind_default_game_resp__map_config,
+        &detail::clone_game_resp__map_config,
+        &detail::create_game_resp__map_config,
+        &detail::marshal_lua_game_resp__map_config,
+    },
+    {
+        "game_resp::map_update",
+        "map_update",
+        protocol_direction::response,
+        0x06,
+        &detail::bind_default_game_resp__map_update,
+        &detail::clone_game_resp__map_update,
+        &detail::create_game_resp__map_update,
+        &detail::marshal_lua_game_resp__map_update,
+    },
+    {
+        "game_resp::map_worlds",
+        "map_worlds",
+        protocol_direction::response,
+        0x2E,
+        &detail::bind_default_game_resp__map_worlds,
+        &detail::clone_game_resp__map_worlds,
+        &detail::create_game_resp__map_worlds,
+        &detail::marshal_lua_game_resp__map_worlds,
+    },
+    {
+        "game_resp::message",
+        "message",
+        protocol_direction::response,
+        0x0A,
+        &detail::bind_default_game_resp__message,
+        &detail::clone_game_resp__message,
+        &detail::create_game_resp__message,
+        &detail::marshal_lua_game_resp__message,
+    },
+    {
+        "game_resp::move",
+        "move",
+        protocol_direction::response,
+        0x0C,
+        &detail::bind_default_game_resp__move,
+        &detail::clone_game_resp__move,
+        &detail::create_game_resp__move,
+        &detail::marshal_lua_game_resp__move,
+    },
+    {
+        "game_resp::move_confirm",
+        "move_confirm",
+        protocol_direction::response,
+        0x0B,
+        &detail::bind_default_game_resp__move_confirm,
+        &detail::clone_game_resp__move_confirm,
+        &detail::create_game_resp__move_confirm,
+        &detail::marshal_lua_game_resp__move_confirm,
+    },
+    {
+        "game_resp::move_confirm_noscroll",
+        "move_confirm_noscroll",
+        protocol_direction::response,
+        0x26,
+        &detail::bind_default_game_resp__move_confirm_noscroll,
+        &detail::clone_game_resp__move_confirm_noscroll,
+        &detail::create_game_resp__move_confirm_noscroll,
+        &detail::marshal_lua_game_resp__move_confirm_noscroll,
+    },
+    {
+        "game_resp::notice",
+        "notice",
+        protocol_direction::response,
+        0x58,
+        &detail::bind_default_game_resp__notice,
+        &detail::clone_game_resp__notice,
+        &detail::create_game_resp__notice,
+        &detail::marshal_lua_game_resp__notice,
+    },
+    {
+        "game_resp::option",
+        "option",
+        protocol_direction::response,
+        0x23,
+        &detail::bind_default_game_resp__option,
+        &detail::clone_game_resp__option,
+        &detail::create_game_resp__option,
+        &detail::marshal_lua_game_resp__option,
+    },
+    {
+        "game_resp::ping",
+        "ping",
+        protocol_direction::response,
+        0x68,
+        &detail::bind_default_game_resp__ping,
+        &detail::clone_game_resp__ping,
+        &detail::create_game_resp__ping,
+        &detail::marshal_lua_game_resp__ping,
+    },
+    {
+        "game_resp::popup_input",
+        "popup_input",
+        protocol_direction::response,
+        0x1B,
+        &detail::bind_default_game_resp__popup_input,
+        &detail::clone_game_resp__popup_input,
+        &detail::create_game_resp__popup_input,
+        &detail::marshal_lua_game_resp__popup_input,
+    },
+    {
+        "game_resp::popup_message",
+        "popup_message",
+        protocol_direction::response,
+        0x35,
+        &detail::bind_default_game_resp__popup_message,
+        &detail::clone_game_resp__popup_message,
+        &detail::create_game_resp__popup_message,
+        &detail::marshal_lua_game_resp__popup_message,
+    },
+    {
+        "game_resp::position",
+        "position",
+        protocol_direction::response,
+        0x04,
+        &detail::bind_default_game_resp__position,
+        &detail::clone_game_resp__position,
+        &detail::create_game_resp__position,
+        &detail::marshal_lua_game_resp__position,
+    },
+    {
+        "game_resp::save",
+        "save",
+        protocol_direction::response,
+        0x21,
+        &detail::bind_default_game_resp__save,
+        &detail::clone_game_resp__save,
+        &detail::create_game_resp__save,
+        &detail::marshal_lua_game_resp__save,
+    },
+    {
+        "game_resp::screen_refresh_complete",
+        "screen_refresh_complete",
+        protocol_direction::response,
+        0x22,
+        &detail::bind_default_game_resp__screen_refresh_complete,
+        &detail::clone_game_resp__screen_refresh_complete,
+        &detail::create_game_resp__screen_refresh_complete,
+        &detail::marshal_lua_game_resp__screen_refresh_complete,
+    },
+    {
+        "game_resp::show",
+        "show",
+        protocol_direction::response,
+        0x33,
+        &detail::bind_default_game_resp__show,
+        &detail::clone_game_resp__show,
+        &detail::create_game_resp__show,
+        &detail::marshal_lua_game_resp__show,
+    },
+    {
+        "game_resp::sound",
+        "sound",
+        protocol_direction::response,
+        0x19,
+        &detail::bind_default_game_resp__sound,
+        &detail::clone_game_resp__sound,
+        &detail::create_game_resp__sound,
+        &detail::marshal_lua_game_resp__sound,
+    },
+    {
+        "game_resp::spell_buff",
+        "spell_buff",
+        protocol_direction::response,
+        0x3A,
+        &detail::bind_default_game_resp__spell_buff,
+        &detail::clone_game_resp__spell_buff,
+        &detail::create_game_resp__spell_buff,
+        &detail::marshal_lua_game_resp__spell_buff,
+    },
+    {
+        "game_resp::spell_remove",
+        "spell_remove",
+        protocol_direction::response,
+        0x18,
+        &detail::bind_default_game_resp__spell_remove,
+        &detail::clone_game_resp__spell_remove,
+        &detail::create_game_resp__spell_remove,
+        &detail::marshal_lua_game_resp__spell_remove,
+    },
+    {
+        "game_resp::spell_update",
+        "spell_update",
+        protocol_direction::response,
+        0x17,
+        &detail::bind_default_game_resp__spell_update,
+        &detail::clone_game_resp__spell_update,
+        &detail::create_game_resp__spell_update,
+        &detail::marshal_lua_game_resp__spell_update,
+    },
+    {
+        "game_resp::time",
+        "time",
+        protocol_direction::response,
+        0x20,
+        &detail::bind_default_game_resp__time,
+        &detail::clone_game_resp__time,
+        &detail::create_game_resp__time,
+        &detail::marshal_lua_game_resp__time,
+    },
+    {
+        "game_resp::timer",
+        "timer",
+        protocol_direction::response,
+        0x67,
+        &detail::bind_default_game_resp__timer,
+        &detail::clone_game_resp__timer,
+        &detail::create_game_resp__timer,
+        &detail::marshal_lua_game_resp__timer,
+    },
+    {
+        "game_resp::trade_bundle",
+        "trade_bundle",
+        protocol_direction::response,
+        0x42,
+        &detail::bind_default_game_resp__trade_bundle,
+        &detail::clone_game_resp__trade_bundle,
+        &detail::create_game_resp__trade_bundle,
+        &detail::marshal_lua_game_resp__trade_bundle,
+    },
+    {
+        "game_resp::trade_close",
+        "trade_close",
+        protocol_direction::response,
+        0x42,
+        &detail::bind_default_game_resp__trade_close,
+        &detail::clone_game_resp__trade_close,
+        &detail::create_game_resp__trade_close,
+        &detail::marshal_lua_game_resp__trade_close,
+    },
+    {
+        "game_resp::trade_dialog",
+        "trade_dialog",
+        protocol_direction::response,
+        0x42,
+        &detail::bind_default_game_resp__trade_dialog,
+        &detail::clone_game_resp__trade_dialog,
+        &detail::create_game_resp__trade_dialog,
+        &detail::marshal_lua_game_resp__trade_dialog,
+    },
+    {
+        "game_resp::trade_lock",
+        "trade_lock",
+        protocol_direction::response,
+        0x42,
+        &detail::bind_default_game_resp__trade_lock,
+        &detail::clone_game_resp__trade_lock,
+        &detail::create_game_resp__trade_lock,
+        &detail::marshal_lua_game_resp__trade_lock,
+    },
+    {
+        "game_resp::trade_money",
+        "trade_money",
+        protocol_direction::response,
+        0x42,
+        &detail::bind_default_game_resp__trade_money,
+        &detail::clone_game_resp__trade_money,
+        &detail::create_game_resp__trade_money,
+        &detail::marshal_lua_game_resp__trade_money,
+    },
+    {
+        "game_resp::trade_upload",
+        "trade_upload",
+        protocol_direction::response,
+        0x42,
+        &detail::bind_default_game_resp__trade_upload,
+        &detail::clone_game_resp__trade_upload,
+        &detail::create_game_resp__trade_upload,
+        &detail::marshal_lua_game_resp__trade_upload,
+    },
+    {
+        "game_resp::ui_screen",
+        "ui_screen",
+        protocol_direction::response,
+        0x3E,
+        &detail::bind_default_game_resp__ui_screen,
+        &detail::clone_game_resp__ui_screen,
+        &detail::create_game_resp__ui_screen,
+        &detail::marshal_lua_game_resp__ui_screen,
+    },
+    {
+        "game_resp::update",
+        "update",
+        protocol_direction::response,
+        0x07,
+        &detail::bind_default_game_resp__update,
+        &detail::clone_game_resp__update,
+        &detail::create_game_resp__update,
+        &detail::marshal_lua_game_resp__update,
+    },
+    {
+        "game_resp::update_cc",
+        "update_cc",
+        protocol_direction::response,
+        0x24,
+        &detail::bind_default_game_resp__update_cc,
+        &detail::clone_game_resp__update_cc,
+        &detail::create_game_resp__update_cc,
+        &detail::marshal_lua_game_resp__update_cc,
+    },
+    {
+        "game_resp::update_external",
+        "update_external",
+        protocol_direction::response,
+        0x1D,
+        &detail::bind_default_game_resp__update_external,
+        &detail::clone_game_resp__update_external,
+        &detail::create_game_resp__update_external,
+        &detail::marshal_lua_game_resp__update_external,
+    },
+    {
+        "game_resp::update_hp",
+        "update_hp",
+        protocol_direction::response,
+        0x13,
+        &detail::bind_default_game_resp__update_hp,
+        &detail::clone_game_resp__update_hp,
+        &detail::create_game_resp__update_hp,
+        &detail::marshal_lua_game_resp__update_hp,
+    },
+    {
+        "game_resp::update_internal",
+        "update_internal",
+        protocol_direction::response,
+        0x08,
+        &detail::bind_default_game_resp__update_internal,
+        &detail::clone_game_resp__update_internal,
+        &detail::create_game_resp__update_internal,
+        &detail::marshal_lua_game_resp__update_internal,
+    },
+    {
+        "game_resp::user_info",
+        "user_info",
+        protocol_direction::response,
+        0x4D,
+        &detail::bind_default_game_resp__user_info,
+        &detail::clone_game_resp__user_info,
+        &detail::create_game_resp__user_info,
+        &detail::marshal_lua_game_resp__user_info,
+    },
+    {
+        "game_resp::user_list",
+        "user_list",
+        protocol_direction::response,
+        0x36,
+        &detail::bind_default_game_resp__user_list,
+        &detail::clone_game_resp__user_list,
+        &detail::create_game_resp__user_list,
+        &detail::marshal_lua_game_resp__user_list,
+    },
+    {
+        "game_resp::weather",
+        "weather",
+        protocol_direction::response,
+        0x1F,
+        &detail::bind_default_game_resp__weather,
+        &detail::clone_game_resp__weather,
+        &detail::create_game_resp__weather,
+        &detail::marshal_lua_game_resp__weather,
+    },
+    {
+        "game_resp::web",
+        "web",
+        protocol_direction::response,
+        0x66,
+        &detail::bind_default_game_resp__web,
+        &detail::clone_game_resp__web,
+        &detail::create_game_resp__web,
+        &detail::marshal_lua_game_resp__web,
+    },
+    {
+        "game_resp::web_map",
+        "web_map",
+        protocol_direction::response,
+        0x70,
+        &detail::bind_default_game_resp__web_map,
+        &detail::clone_game_resp__web_map,
+        &detail::create_game_resp__web_map,
+        &detail::marshal_lua_game_resp__web_map,
+    },
 };
 
 const protocol_entry* protocol_registry::entries()

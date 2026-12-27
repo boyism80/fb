@@ -44,6 +44,7 @@ void marshal_lua_game_resp__freeze(lua_State* L, const fb::protocol::header& hea
 void marshal_lua_game_resp__friends_sync(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__group_portrait(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__hide(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
+void marshal_lua_game_resp__hired_merchant(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__holyday_screen(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__id(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__init(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
@@ -86,7 +87,6 @@ void marshal_lua_game_resp__trade_lock(lua_State* L, const fb::protocol::header&
 void marshal_lua_game_resp__trade_money(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__trade_upload(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__ui_screen(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
-void marshal_lua_game_resp__unknown_4f(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__update(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__update_cc(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
 void marshal_lua_game_resp__update_external(lua_State* L, const fb::protocol::header& header, fb::protocol::CLIENT_VERSION version);
