@@ -4412,20 +4412,73 @@ function M.command(crew)
         end
     end
     crew.firer, crew.aided = M.aide(crew, crew.members[crew.blaster or crew.lead or ""])
-    local holder           = crew.burst ~= nil and crew.members[crew.burst] or nil
-    local order            = holder ~= nil and crew.orders[crew.burst] or nil
-    if holder == nil or holder.dead == true or order.burst == nil or (holder.ready[order.burst.spell] or 0) > crew.now then
-        crew.burst = nil
-        for _, name in ipairs(crew.roster) do
-            local healer, plan = crew.members[name], crew.orders[name]
-            if healer.dead ~= true and plan.burst ~= nil and (healer.ready[plan.burst.spell] or 0) <= crew.now then
-                crew.burst = name
-                break
-            end
-        end
-    end
+    crew.burst = M.turn(crew, "burst", crew.burst)
+    crew.wave  = M.turn(crew, "wave", crew.wave)
     crew.command = next(crew.rising) ~= nil and "raise" or crew.leaving ~= nil and "service" or
         crew.advance == true and (crew.gate == true and "enter" or "cross") or "hunt"
+end
+
+local function profit(member, plan, heal, given, whole, spent)
+    local steady, charge = plan.steady, plan.charge
+    if charge == nil then
+        return given - whole
+    end
+    local toll  = math.max(0, math.min(charge.cost, member.hp) - charge.floor)
+    local price = (1 / charge.chance + toll / heal) / member.max_mp
+    return given * (1 + steady.mp * price) - heal * (1 + spent * price)
+end
+
+function M.flock(crew, healer)
+    local mates = {}
+    for _, name in ipairs(crew.roster or {}) do
+        local member = crew.members[name]
+        if member ~= nil and member ~= healer and state.present(member) and field.sees(crew.field, healer.x, healer.y, member.x, member.y) then
+            mates[#mates + 1] = member
+        end
+    end
+    return mates, setmetatable({ crew = #mates }, { __index = healer })
+end
+
+function M.floods(crew, healer, plan, spell)
+    local lead   = crew.members[plan.lead]
+    local steady = plan.steady
+    if spell == nil or steady == nil or lead == nil or lead == healer or state.present(lead) == false or state.present(healer) == false or
+        (healer.ready[spell.spell] or 0) > crew.now or field.sees(crew.field, healer.x, healer.y, lead.x, lead.y) == false then
+        return nil
+    end
+    local heal, magics = M.amount(steady.hp, healer), magic.spells[spell.spell]
+    if magics.group ~= true then
+        local whole = M.amount(magics.hp, healer)
+        return profit(healer, plan, heal, math.min(lead.max_hp - lead.hp, whole), whole, M.amount(magics.mp, healer))
+    end
+    local mates, body  = M.flock(crew, healer)
+    local given, whole = 0, 0
+    for index, mate in ipairs(mates) do
+        local share  = magics.share(body, index)
+        given, whole = given + math.min(mate.max_hp - mate.hp, share), whole + share
+    end
+    return profit(healer, plan, heal, given, whole, M.amount(magics.mp, body))
+end
+
+function M.turn(crew, kind, holder)
+    local function pays(name)
+        local healer, plan = crew.members[name], crew.orders[name]
+        return healer ~= nil and plan ~= nil and (M.floods(crew, healer, plan, plan[kind]) or -1) >= 0
+    end
+    if holder ~= nil and pays(holder) then
+        return holder
+    end
+    local first = nil
+    for _, name in ipairs(crew.roster) do
+        local healer, plan = crew.members[name], crew.orders[name]
+        if healer.dead ~= true and plan[kind] ~= nil and (healer.ready[plan[kind].spell] or 0) <= crew.now then
+            if pays(name) then
+                return name
+            end
+            first = first or name
+        end
+    end
+    return first
 end
 
 function M.fetch(crew, member, order, scout)

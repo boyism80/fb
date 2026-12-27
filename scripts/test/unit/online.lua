@@ -738,10 +738,12 @@ return {
     end },
     { "a big heal still cooling is not cast again", function()
         local online               = require("crew.online")
-        local timers               = { names = { "보호", "무장", "백호의희원" }, left = { ["보호"] = 60000, ["무장"] = 60000, ["백호의희원"] = 30000 } }
+        local timers               = { names = { "보호", "무장" }, left = { ["보호"] = 60000, ["무장"] = 60000 }, cast = { ["백호의희원"] = 1000 } }
         local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 19, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } }, timers)
         at.lead.hp                 = at.lead.max_hp // 10
+        online.delays.mend         = { ["백호의희원"] = 31 }
         online.run(brain, bot("mend"))
+        online.delays.mend         = nil
         assert((sent.casts["백호의희원"] or 0) == 0, "cast the cooling big heal")
         assert((sent.casts["봉황의기원"] or 0) > 0, "did not heal the lead")
     end },

@@ -269,6 +269,7 @@ return {
         local crew, lead, mend = trio()
         mend.stock["동동주"] = 1
         bench.ready(crew)
+        mend.ready["백호의희원"] = math.huge
         local order = crew.orders.mend
         local heal  = order.steady.hp
         local floor = order.charge.floor
@@ -287,6 +288,7 @@ return {
         local crew, lead, mend = trio()
         local mob = bench.mob(crew, 1, 10, 4, { id = 1144 })
         bench.ready(crew)
+        mend.ready["백호의희원"] = math.huge
         local order = crew.orders.mend
         local function chosen(hp, id)
             lead.hp, mend.hp, mob.id = lead.max_hp - 2 * order.steady.hp, hp, id

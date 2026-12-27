@@ -787,6 +787,9 @@ return {
         bench.mob(crew, 2, 10, 9, { damage = 100000, period = 1000 })
         lead.hp = math.floor(lead.max_hp / 10)
         bench.ready(crew)
+        bench.equal(hands.act(crew, mend, crew.orders.mend).spell, "백호의희원", "the big heal although some of it spills")
+        crew.burst   = nil
+        mend.casting = nil
         local action = hands.act(crew, mend, crew.orders.mend)
         bench.equal(action.spell, crew.orders.mend.steady.spell, "the heal")
         bench.equal(action.target, "lead", "for the dying mate")
@@ -3253,6 +3256,42 @@ return {
         crew.orders.mend.charge, crew.orders.more.charge = nil, nil
         bench.equal(hands.act(crew, mend, crew.orders.mend).spell, "백호의희원'첨", "two are hurt")
         bench.equal(hands.act(crew, more, crew.orders.more).spell ~= "백호의희원'첨", true, "one healer casts it")
+    end },
+    { "a healer that charges gives the big heal at full mana once the striker misses most of it, never for a scratch", function()
+        local crew, lead, mend, more = trio()
+        for _, member in ipairs({ lead, mend, more }) do
+            warded(crew, member)
+        end
+        bench.mob(crew, 1, 14, 10)
+        crew.mobs[1].cursed = true
+        local function chosen(hp)
+            lead.hp      = hp
+            mend.casting = nil
+            bench.ready(crew)
+            local action = hands.act(crew, mend, crew.orders.mend)
+            return action ~= nil and action.spell or nil
+        end
+        assert(mend.max_mp * 3 // 2 > lead.max_hp, "a full heal always spills")
+        bench.equal(chosen(lead.max_hp // 10), "백호의희원", "most of it lands")
+        bench.equal(chosen(lead.max_hp * 9 // 10), "봉황의기원", "most of it would spill")
+    end },
+    { "the turn for the big heal passes to a healer whose heal pays", function()
+        local crew, lead, mend, more = trio()
+        bench.ready(crew)
+        lead.hp = lead.max_hp - 6 * crew.orders.mend.steady.hp
+        mend.mp = mend.max_mp
+        more.mp = (lead.max_hp - lead.hp) * 2 // 3
+        bench.ready(crew)
+        bench.equal(crew.burst, "more", "the first in line would spill most of it")
+    end },
+    { "the group heal cools by the mates it reaches", function()
+        local crew, _, mend = trio()
+        bench.ready(crew)
+        local mates, body = tactics.flock(crew, mend)
+        local delay       = require("crew.data.spells").spells["백호의희원'첨"].delay
+        bench.equal(#mates, 2, "two mates in sight")
+        bench.equal(delay(body), delay(setmetatable({ crew = 2 }, { __index = mend })), "counted")
+        assert(delay(body) < delay(mend), "shorter than for one alone")
     end },
     { "a rogue with a mob beside it and no cloak cloaks before it swings", function()
         local crew  = bench.crew()

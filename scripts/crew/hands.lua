@@ -1009,11 +1009,11 @@ function M.cast(crew, me, order, mark)
     end
     local salve, worth = nil, 0
     if held == false then
-        local relief = order.steady ~= nil and M.relieve(crew, me, order) or nil
+        salve, worth = M.salve(crew, me, order)
+        local relief = salve ~= nil and M.relieve(crew, me, order, salve.target) or nil
         if relief ~= nil then
             return relief
         end
-        salve, worth = M.salve(crew, me, order)
         if worth == math.huge then
             return salve
         end
@@ -2941,34 +2941,16 @@ function M.duty(crew, me, order)
     return nil, false
 end
 
-function M.relieve(crew, me, order)
-    local lead   = crew.members[order.lead]
-    local steady = order.steady
-    local wave   = order.wave
-    if wave ~= nil and ready(crew, me, wave.spell) and lead ~= nil and lead.dead ~= true and lead.max_hp - lead.hp >= 2 * steady.hp and lead.max_hp - lead.hp >= me.mp * 3 // 2 and
-        field.sees(crew.field, me.x, me.y, lead.x, lead.y) then
-        local first = nil
-        for _, name in ipairs(crew.roster) do
-            local healer, plan = crew.members[name], crew.orders[name]
-            if first == nil and state.present(healer) and plan.wave ~= nil and ready(crew, healer, plan.wave.spell) then
-                first = name
-            end
-        end
-        local hurt = 0
-        for name, member in pairs(crew.members) do
-            if name ~= me.name and state.present(member) and member.max_hp - member.hp >= steady.hp and
-                field.sees(crew.field, me.x, me.y, member.x, member.y) then
-                hurt = hurt + 1
-            end
-        end
-        if first == me.name and hurt > 1 then
-            return { kind = "cast", spell = wave.spell }
-        end
+function M.relieve(crew, me, order, target)
+    if target == nil or target == me.name then
+        return nil
     end
-    local burst = order.burst
-    if burst ~= nil and crew.burst == me.name and lead ~= nil and lead.dead ~= true and ready(crew, me, burst.spell) and
-        lead.max_hp - lead.hp >= 2 * steady.hp and lead.max_hp - lead.hp >= me.mp * 3 // 2 and field.sees(crew.field, me.x, me.y, lead.x, lead.y) then
-        return { kind = "cast", spell = burst.spell, target = lead.name, amount = me.mp * 3 // 2 }
+    local wave  = crew.wave == me.name and tactics.floods(crew, me, order, order.wave) or -1
+    local burst = crew.burst == me.name and target == order.lead and tactics.floods(crew, me, order, order.burst) or -1
+    if wave >= 0 and wave >= burst then
+        return { kind = "cast", spell = order.wave.spell }
+    elseif burst >= 0 then
+        return { kind = "cast", spell = order.burst.spell, target = order.lead, amount = me.mp * 3 // 2 }
     end
     return nil
 end

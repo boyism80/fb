@@ -1696,7 +1696,7 @@ local function act(brain, bot, crew, me, action)
         if cast ~= nil and cast.delay ~= nil then
             local delays         = M.delays[me.name] or {}
             M.delays[me.name]    = delays
-            delays[action.spell] = type(cast.delay) == "function" and cast.delay(me) or cast.delay
+            delays[action.spell] = type(cast.delay) == "function" and cast.delay(select(2, tactics.flock(crew, me))) or cast.delay
         end
         if action.target ~= nil then
             local target = crew.members[action.target]
