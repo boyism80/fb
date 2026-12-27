@@ -294,6 +294,7 @@ local function mate(crew, entry, now, map)
     local own                    = profile.self
     member.max_hp, member.max_mp = own.max_hp or 0, own.max_mp or 0
     member.hp, member.mp         = own.hp or 0, own.mp or 0
+    member.posted                = profile.now
     member.defense               = own.defense or 0
     member.bare                  = type(own.bare) == "table" and own.bare or nil
     if (member.swing == nil and own.swing ~= nil) or member.armor ~= own.armor then
@@ -642,8 +643,8 @@ local function muster(brain, bot, crew, me, seen, map, now)
                             fallen.left, #lying, table.concat(here, " ")))
                 end)
                 brain:bury(bot, "RECOVER")
-                fallen = nil
-                death  = nil
+                death  = brain:death(bot)
+                fallen = death ~= nil and death.map == map and death or nil
             end
         end
         watched.death, watched.fallen = death, fallen
@@ -822,6 +823,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
     end
     local heeded = M.heeded[me.name] or {}
     M.heeded[me.name] = heeded
+    local gone = {}
     for _, entry in ipairs(roster) do
         local profile = entry.profile
         if entry.name ~= me.name and type(profile) == "table" then
@@ -834,7 +836,9 @@ local function muster(brain, bot, crew, me, seen, map, now)
         if entry.name == lead and entry.name ~= me.name and type(profile) == "table" and lap.course(open, nil, profile.course, false, false) ~= nil then
             adopt(me.name, profile.course)
         end
-        if entry.name ~= me.name and entry.map == map and type(profile) == "table" and type(profile.self) == "table" and (crew.gate ~= true or M.holding(profile, map)) then
+        if entry.name ~= me.name and type(profile) == "table" and profile.gone == entry.map and (profile.self or {}).ghost ~= true then
+            gone[entry.name] = true
+        elseif entry.name ~= me.name and entry.map == map and type(profile) == "table" and type(profile.self) == "table" and (crew.gate ~= true or M.holding(profile, map)) then
             changed = changed or crew.members[entry.name] == nil
             mate(crew, entry, now, map)
             crew.members[entry.name].away      = nil
@@ -874,7 +878,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
         local known = crew.members[listed_name]
         if present[listed_name] ~= nil then
             present[listed_name] = true
-        elseif known ~= nil and (known.out == true or crew.leaving ~= nil) then
+        elseif known ~= nil and (known.out == true or crew.leaving ~= nil or gone[listed_name] == true) then
             known.out, known.elsewhere, known.claim = true, 0, nil
             present[listed_name]                    = true
         elseif crew.gate ~= true and now - (beside[listed_name] or -math.huge) < crew.pace * crew.horizon then
@@ -887,7 +891,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
     crew.absent  = absent
     crew.missing = missing
     local gate   = open ~= nil and open.gate or nil
-    if absent > 0 and crew.gate ~= true and inside[map] == true and gate ~= nil then
+    if absent > 0 and crew.gate ~= true and inside[map] == true and gate ~= nil and crew.rising ~= nil and M.rescues(crew) == false then
         local posted = {}
         for _, entry in ipairs(roster) do
             posted[entry.name] = entry
@@ -1000,8 +1004,11 @@ function M.look(brain, bot, crew)
         if ally ~= nil then
             member.x, member.y, member.oid = ally.x, ally.y, ally.oid
             if ally.percent ~= member.percent then
+                member.glimpse = member.percent ~= nil and { hp = member.max_hp * ally.percent // 100, posted = member.posted } or nil
                 member.percent = ally.percent
-                member.hp      = member.max_hp * ally.percent // 100
+            end
+            if member.glimpse ~= nil and member.glimpse.posted == member.posted then
+                member.hp = member.glimpse.hp
             end
             drift(member, ally, now, crew.pace * crew.horizon // 2, me)
         end
@@ -1503,9 +1510,28 @@ local function declare(brain, bot, crew, me, now)
     last.flight                   = brain:recall(bot, "flight")
     last.lead                     = crew.lead
     last.pouring                  = pour
+    last.corpse                   = me.lost
     last.buried                   = me.buried
     last.now                      = now
     brain:post(bot, last)
+end
+
+function M.rescues(crew)
+    local missing = {}
+    for _, name in ipairs(crew.missing or {}) do
+        missing[name] = true
+    end
+    for fallen, raiser in pairs(crew.rising or {}) do
+        if fallen == raiser and missing[raiser] ~= true then
+            return true
+        end
+    end
+    for name, member in pairs(next(crew.rising or {}) ~= nil and crew.members or {}) do
+        if missing[name] ~= true and state.present(member) and tactics.recovers(member, crew.orders[name]) then
+            return true
+        end
+    end
+    return false
 end
 
 function M.yield(crew, me)
@@ -1523,7 +1549,7 @@ function M.yield(crew, me)
     if crew.fled ~= nil then
         return nil
     end
-    if (crew.absent or 0) > 0 or (crew.gate == true and crew.advance ~= true and fighting == false) then
+    if ((crew.absent or 0) > 0 and M.rescues(crew) == false) or (crew.gate == true and crew.advance ~= true and fighting == false) then
         return "APART"
     end
     if me.short == true and tactics.bound(crew) then
@@ -1803,6 +1829,7 @@ local function publish(brain, bot, crew, me, seen, now)
     last.blast                 = pledge(crew, me)
     last.spared                = withheld(crew, me)
     last.leaving               = parting(crew, me.name, now)
+    last.gone                  = nil
     last.waits                 = waits(me, now)
     brain:post(bot, last)
 end
@@ -1925,6 +1952,11 @@ function M.run(brain, bot)
         if reason == "REST" then
             rests[name] = stamp(crew)
             return true, reason
+        end
+        local last, parted = require("crew.post").posted[name], M.parted[name]
+        if reason == "INTERRUPTED" and last ~= nil and parted ~= nil and (parted.recalled == true or parted.leaving ~= nil) then
+            last.gone = map
+            brain:post(bot, last)
         end
         local count = 0
         for _ in pairs(crew.members) do
@@ -2064,6 +2096,7 @@ function M.run(brain, bot)
         end
         local order  = crew.orders[name]
         local follow = nil
+        fled         = crew.fled ~= nil and fled or nil
         if crew.fled ~= nil and fled == nil then
             fled = true
             if crew.fled.why ~= "heard" then

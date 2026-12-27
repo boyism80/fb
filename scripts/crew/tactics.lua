@@ -2778,10 +2778,14 @@ end
 
 local function reviver(crew, raises, body)
     local best, most = nil, nil
+    local missing    = {}
+    for _, name in ipairs(crew.missing or {}) do
+        missing[name] = true
+    end
     for other, order in pairs(crew.orders) do
         local raiser = crew.members[other]
         if raiser ~= body and M.recovers(raiser, order) and (raiser.dead ~= true or (raiser.idle ~= true and patient(crew, body))) and meets(crew, raiser, body) then
-            local ease = { raiser.dead ~= true and 1 or 0, raiser.elsewhere == body.elsewhere and 1 or 0, raises[other] == nil and 1 or 0, raiser.mp >= order.raise.mp and 1 or 0, raiser.peril or 0,
+            local ease = { missing[other] == nil and 1 or 0, raiser.dead ~= true and 1 or 0, raiser.elsewhere == body.elsewhere and 1 or 0, raises[other] == nil and 1 or 0, raiser.mp >= order.raise.mp and 1 or 0, raiser.peril or 0,
                 -(abs(raiser.x - body.x) + abs(raiser.y - body.y)) }
             if best == nil or ahead(ease, most) or (ahead(most, ease) == false and other < best) then
                 best, most = other, ease
@@ -5163,6 +5167,10 @@ function M.orders(crew)
             why = "peril"
         end
         crew.fled = crew.fled or (why ~= nil and { by = name, why = why, at = crew.now } or nil)
+    end
+    local own = crew.members[crew.self or ""]
+    if own ~= nil and (own.dead == true or own.hp <= 0) then
+        crew.fled = nil
     end
     for name, order in pairs(crew.orders) do
         local member  = crew.members[name]

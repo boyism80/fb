@@ -1055,6 +1055,255 @@ return {
         bench.equal(online.parted.lead, nil, "record")
         online.fields[1494], online.plans.lead, online.floors.lead = nil, nil, nil
     end },
+    { "a healer that recalled is not waited for, the healer still on the floor raises the striker and does not run after the one that left", function()
+        local online, brain, member, _, maps, seats = storied()
+        local tactics                               = require("crew.tactics")
+        local mend                                  = member("mend")
+        local crew                                  = require("crew.state").new(require("crew.field").new(brain:grid()))
+        online.plans.mend                           = { name = "ground", floors = { 1494, 7 }, gate = 5, open = true }
+        local roster, left                          = brain.roster, nil
+        function brain:roster(who)
+            local found = roster(self, who)
+            for _, entry in ipairs(found) do
+                entry.profile.gone = entry.name == "more" and left or nil
+            end
+            return found
+        end
+        local function look()
+            mend:sleep(250)
+            online.look(brain, mend, crew)
+            tactics.review(crew)
+        end
+        look()
+        seats.lead.dead, seats.lead.hp = true, 0
+        seats.mend.x, seats.mend.y     = 14, 28
+        seats.more.x, seats.more.y     = 6, 28
+        look()
+        bench.equal(crew.rising.lead, "more", "the nearer healer raises while both are here")
+        left = 1494
+        look()
+        bench.equal(crew.rising.lead, "mend", "the one that recalled no longer does")
+        maps.more = 17
+        for _ = 1, 40 do
+            look()
+        end
+        bench.equal(crew.fled, nil, "and is not run after once it stands in town")
+        bench.equal(online.yield(crew, crew.members.mend), nil, "nor waited for")
+        left, maps.more = nil, nil
+        look()
+        bench.equal(crew.members.more.out, nil, "back on the floor it counts again")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "a healer left by a mate without a word raises the fallen striker first and goes after the mate then", function()
+        local online, brain, member, _, maps, seats = storied()
+        local tactics                               = require("crew.tactics")
+        local mend                                  = member("mend")
+        local crew                                  = require("crew.state").new(require("crew.field").new(brain:grid()))
+        online.plans.mend                           = { name = "ground", floors = { 1494, 7 }, gate = 5, open = true }
+        local function look()
+            mend:sleep(250)
+            online.look(brain, mend, crew)
+            tactics.review(crew)
+        end
+        look()
+        seats.lead.dead, seats.lead.hp = true, 0
+        look()
+        maps.more = 17
+        for _ = 1, 40 do
+            look()
+        end
+        bench.equal(crew.missing[1], "more", "the mate is missed")
+        bench.equal(crew.fled, nil, "but the striker comes first")
+        bench.equal(online.yield(crew, crew.members.mend), nil, "and the healer does not stop for it")
+        seats.lead.dead, seats.lead.hp = false, seats.lead.max_hp
+        look()
+        look()
+        bench.equal((crew.fled or {}).why, "missing", "raised, the crew goes after the mate")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "a healer that can no longer raise the fallen striker does not hold the crew, it goes after the missing mate", function()
+        for _, spent in ipairs({ false, true }) do
+            local online, brain, member, _, maps, seats = storied()
+            local tactics                               = require("crew.tactics")
+            local mend                                  = member("mend")
+            local crew                                  = require("crew.state").new(require("crew.field").new(brain:grid()))
+            online.plans.mend                           = { name = "ground", floors = { 1494, 7 }, gate = 5, open = true }
+            local function look()
+                mend:sleep(250)
+                online.look(brain, mend, crew)
+                tactics.review(crew)
+            end
+            look()
+            seats.lead.dead, seats.lead.hp = true, 0
+            maps.more                      = 17
+            for _ = 1, 40 do
+                look()
+            end
+            bench.equal(crew.fled, nil, "it stays while it can raise")
+            if spent then
+                seats.mend.mp = 0
+                look()
+                look()
+                bench.equal(crew.rising.lead ~= "mend", true, "it can raise no more")
+                bench.equal((crew.fled or {}).why, "missing", "so the crew leaves")
+            end
+            online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+        end
+    end },
+    { "a missing healer that stood nearer the fallen striker does not keep the healer still there from being its raiser", function()
+        local online, brain, member, _, maps, seats = storied()
+        local tactics                               = require("crew.tactics")
+        local mend                                  = member("mend")
+        local crew                                  = require("crew.state").new(require("crew.field").new(brain:grid()))
+        online.plans.mend                           = { name = "ground", floors = { 1494, 7 }, gate = 5, open = true }
+        seats.mend.x, seats.more.x                  = 8, 6
+        local function look()
+            mend:sleep(250)
+            online.look(brain, mend, crew)
+            tactics.review(crew)
+        end
+        look()
+        seats.lead.dead, seats.lead.hp = true, 0
+        look()
+        bench.equal(crew.rising.lead, "more", "the nearer one is to raise it")
+        maps.more = 17
+        for _ = 1, 40 do
+            look()
+        end
+        bench.equal(crew.missing[1], "more", "it is missed")
+        bench.equal(crew.rising.lead, "mend", "the other takes over")
+        bench.equal(crew.fled, nil, "and stays")
+        crew = require("crew.state").new(require("crew.field").new(brain:grid()))
+        look()
+        bench.equal(crew.missing[1], "more", "a floor it only just walked into, the mate is still missed")
+        bench.equal(crew.fled, nil, "and it does not run before it knows who can raise")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "the news that a striker stands again comes with where its corpse lies, so nobody takes the floor for done", function()
+        local online               = require("crew.online")
+        local brain, bot, _, seats = world({})
+        local posts, lead, own     = require("crew.post").posted, bot("lead"), seats.lead
+        local kept, told, spot     = posts.lead, nil, { x = own.x + 3, y = own.y }
+        posts.lead                 = { self = { ghost = true, hp = 0 }, fled = false, urge = false, go = false }
+        local corpse               = { map = 1494, x = spot.x, y = spot.y, left = 1000, fell = 1, items = {} }
+        function brain:death()
+            return corpse
+        end
+        function brain:bury()
+            corpse = nil
+        end
+        function brain:post(_, profile)
+            if told == nil and profile.self.ghost ~= true then
+                told = { corpse = profile.corpse }
+            end
+        end
+        own.dead, own.hp = false, 50
+        for _, watched in pairs(online.watched) do
+            watched.dirty.all = true
+        end
+        online.floors.lead = { [1494] = true }
+        online.run(brain, lead)
+        bench.equal(told ~= nil, true, "told")
+        bench.equal(((told or {}).corpse or {}).x, spot.x, "with the corpse")
+        posts.lead = kept
+    end },
+    { "a striker that fell twice knows of the other corpse the moment the first is emptied", function()
+        local online               = require("crew.online")
+        local brain, bot, _, seats = world({})
+        local lead, own            = bot("lead"), seats.lead
+        local crew                 = require("crew.state").new(require("crew.field").new(brain:grid()))
+        local corpses              = { { map = 1494, x = own.x, y = own.y, left = 1000, fell = 1, items = {} }, { map = 1494, x = own.x + 2, y = own.y, left = 1000, fell = 2, items = {} } }
+        function brain:death()
+            return corpses[1]
+        end
+        function brain:bury()
+            table.remove(corpses, 1)
+        end
+        for _, watched in pairs(online.watched) do
+            watched.dirty.all = true
+        end
+        online.look(brain, lead, crew)
+        bench.equal(#corpses, 1, "the first is empty")
+        bench.equal((crew.members.lead.corpse or {}).x, own.x + 2, "the second is known at once")
+        online.fields[1494] = nil
+    end },
+    { "a member cut off by its recall tells the crew it left, one cut off on the floor or at the next floor's door does not", function()
+        local online, brain, member, _, _ = storied(nil, { 1494 })
+        local post                        = require("crew.post")
+        local lead                        = member("lead")
+        local kept                        = post.posted.lead
+        local parted, told                = nil, nil
+        function brain:active()
+            online.parted.lead = parted
+            return false
+        end
+        function brain:post(_, profile)
+            told = profile.gone
+        end
+        for _, case in ipairs({ { nil, nil }, { { map = 1494, leg = {} }, nil }, { { map = 1494, recalled = true }, 1494 }, { { map = 1494, leaving = "lap" }, 1494 } }) do
+            post.posted.lead, told = { self = {} }, nil
+            parted                 = case[1]
+            assert(online.ready(brain, lead) == true, "not ready")
+            told         = nil
+            local _, why = online.run(brain, lead)
+            bench.equal(why, "INTERRUPTED", "leave")
+            bench.equal(told, case[2], "told")
+        end
+        post.posted.lead                                                               = kept
+        online.fields[1494], online.plans.lead, online.floors.lead, online.parted.lead = nil, nil, nil, nil
+    end },
+    { "a mate whose bar fell to nothing stays fallen until it posts again, and what it posts then counts over the bar", function()
+        local online, brain, member, _, _, seats = storied()
+        local mend                               = member("mend")
+        local crew                               = require("crew.state").new(require("crew.field").new(brain:grid()))
+        local roster, since                      = brain.roster, nil
+        function brain:roster(who)
+            local found = roster(self, who)
+            for _, entry in ipairs(found) do
+                entry.profile.now = since or entry.profile.now
+            end
+            return found
+        end
+        since = brain:observe(mend).now
+        online.look(brain, mend, crew)
+        bench.equal(crew.members.lead.hp, seats.lead.hp, "whole")
+        seats.lead.shown = 0
+        for _ = 1, 3 do
+            mend:sleep(30)
+            online.look(brain, mend, crew)
+            bench.equal(crew.members.lead.hp, 0, "the bar is the last thing heard")
+        end
+        since = brain:observe(mend).now
+        online.look(brain, mend, crew)
+        bench.equal(crew.members.lead.hp, seats.lead.hp, "a later post is")
+        online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+    end },
+    { "a striker that fell while the crew ran no longer tells it to run, so the healers that come back stay to raise it", function()
+        local online, brain, member, _, _, seats = storied()
+        local tactics                            = require("crew.tactics")
+        local lead                               = member("lead")
+        local crew                               = require("crew.state").new(require("crew.field").new(brain:grid()))
+        online.look(brain, lead, crew)
+        crew.fled = { by = "mend", why = "heard", at = crew.now }
+        tactics.review(crew)
+        bench.equal(crew.fled ~= nil, true, "it runs while it lives")
+        crew.members.lead.hp = 0
+        tactics.review(crew)
+        bench.equal(crew.fled, nil, "out of health, not yet a ghost, it does not")
+        crew.fled = { by = "mend", why = "heard", at = crew.now }
+        local observe = brain.observe
+        function brain:observe(who)
+            local seen = observe(self, who)
+            seen.ghost = seats[who.name_].dead == true
+            return seen
+        end
+        seats.lead.dead, seats.lead.hp = true, 0
+        lead:sleep(250)
+        online.look(brain, lead, crew)
+        tactics.review(crew)
+        bench.equal(crew.fled, nil, "fallen, it does not")
+        online.fields[1494], online.plans.lead, online.floors.lead = nil, nil, nil
+    end },
     { "a healer does not step through before its striker", function()
         local online, brain, member, _, maps = storied()
         local mend                           = member("mend")
