@@ -3696,7 +3696,7 @@ function M.aide(crew, body)
         local wait         = (aura == nil or lit) and 0 or math.max(0, (healer.ready[aura.spell] or 0) - crew.now)
         if aura ~= nil and state.present(healer) and (lit or healer.mp >= aura.mp) and (soon == nil or wait < soon) then
             local steps = (body == nil or (abs(healer.x - body.x) <= aura.reach.x and abs(healer.y - body.y) <= aura.reach.y)) and 0 or nil
-            for key, walked in pairs(steps == nil and field.flow(crew.field, healer.x, healer.y, field.RADIUS, nil, crew.taken) or {}) do
+            for key, walked in pairs(steps == nil and field.flow(crew.field, healer.x, healer.y, nil, nil, crew.taken) or {}) do
                 local x, y = key % crew.field.width, key // crew.field.width
                 if abs(x - body.x) <= aura.reach.x and abs(y - body.y) <= aura.reach.y and (steps == nil or walked < steps) then
                     steps = walked
@@ -3717,6 +3717,27 @@ function M.boost(crew, order, blast, lead, aide, after)
     local surge = order.surge
     local rises = surge ~= nil and (lead.buffs[surge.spell] or 0) <= crew.now and surge.rate or 0
     return M.empowered(lead, crew.now + after) + (swell + rises) / 1000
+end
+
+function M.primed(crew, plan, lead, order, rest)
+    local aide = { after = math.huge }
+    if plan.physical == true then
+        local name, soon = M.aide(crew, lead)
+        aide             = { name = name, after = (soon or math.huge) + crew.beat }
+    end
+    local boost      = M.boost(crew, order, plan, lead, aide, math.max(rest or 0, crew.horizon * crew.pace))
+    local sum, count = 0, 0
+    for _, mob in pairs(crew.mobs) do
+        sum, count = sum + M.harm(crew, mob, 1000, plan.spell) / 1000, count + 1
+    end
+    local usual = count > 0 and sum / count or 1
+    return setmetatable({
+        raw    = plan,
+        damage = function(body, mob)
+            local rate = mob ~= nil and mob.oid ~= nil and M.harm(crew, mob, 1000, plan.spell) / 1000 or usual
+            return M.amount(plan.damage, body, mob) * boost * rate
+        end,
+    }, { __index = plan })
 end
 
 function M.dented(crew, plan, lead, order, harm, packed, kept)
@@ -3998,6 +4019,8 @@ function M.blast(crew)
         return
     end
     crew.blaster = owner
+    plan         = M.primed(crew, plan, lead, order, kept.rest)
+    kept.damage  = plan.damage
     kept.first   = kept.first or {}
     kept.bound   = kept.bound or {}
     if kept.x ~= lead.x or kept.y ~= lead.y then
@@ -4017,6 +4040,7 @@ function M.blast(crew)
     local harm      = 0
     local stray     = nil
     local strays    = 0
+    local outside   = 0
     for oid, mob in pairs(crew.mobs) do
         local dx, dy = mob.x - lead.x, mob.y - lead.y
         local first  = kept.first[oid]
@@ -4035,7 +4059,8 @@ function M.blast(crew)
         if loose and (sought or holds == false) and (stray == nil or (stray.oid ~= (kept.trail or {}).oid and (sought or abs(dx) + abs(dy) < abs(stray.x - lead.x) + abs(stray.y - lead.y)))) then
             stray = mob
         end
-        strays = loose and holds == false and strays + 1 or strays
+        strays  = loose and holds == false and strays + 1 or strays
+        outside = holds and outside or outside + 1
         coming = comes and coming + 1 or coming
         if holds then
             packed[#packed + 1] = mob
@@ -4205,11 +4230,25 @@ function M.blast(crew)
     kept.held    = held
     walk.paces   = paces
     local tasks  = pledge ~= nil and M.told(crew, told, lead) or M.shares(crew, kept, plan, lead, harm, each, times, tows, dues, walk)
+    local sure   = M.joined(times, tows, tasks, {})
     times        = M.joined(times, tows, tasks, dues)
     brought      = M.joined(brought, tows, tasks, {})
     local comes  = held > 0 and M.pays(brought, held, kept.peak, need, each, cost)
     local gains  = each <= 0 or M.pays(times, held, kept.peak, need, each, cost)
-    local seek   = ground and pays and gains and (kept.boxed == nil or now - kept.boxed < stride)
+    kept.bides   = false
+    kept.breach  = pledge == nil and kept.fire ~= true and kept.closed ~= nil and pays and M.breach(crew, kept, lead, order, {
+        held = held,
+        each = each,
+        cost = cost,
+        hp = lead.hp,
+        far = far * crew.pace,
+        room = outside + known.unseen,
+        sure = sure,
+        fetched = M.fetched(tasks),
+        led = dues
+    }) or nil
+    shut         = shut and kept.breach == nil
+    local seek   = ground and pays and gains and (kept.boxed == nil or kept.breach ~= nil or now - kept.boxed < stride)
     kept.more    = ground and (held == 0 and math.max(0, math.min(kept.goal, ahead)) or M.surplus(fresh, 0, 1, cost / each)) or 0
     kept.nigh    = #awaited
     kept.fresh   = seek and math.min(gain, kept.goal - held) or 0
@@ -4238,6 +4277,8 @@ function M.blast(crew)
         local after = thin and M.par(crew, plan, now - kept.since + M.clearing(site, M.plain(crew)) * present) or bar
         if thin and held * value > after * (value + lost) then
             kept.fire = begins == false or spent
+        elseif thin and kept.bides and spent == false then
+            wait = true
         elseif thin then
             pcall(function()
                 log("debug", string.format("[crew:blast] self=%s bot=%s spell=%s end=forgone held=%d nigh=%d bar=%.1f", tostring(crew.self), owner, plan.spell, held, #awaited, bar))
@@ -4269,7 +4310,7 @@ function M.blast(crew)
     end
     kept.held   = held
     kept.fire   = fire
-    kept.hold   = fire == true and spent == false and owner == (crew.self or owner) and M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
+    kept.hold   = fire == true and spent == false and owner == (crew.self or owner) and M.gathers(crew, kept, plan.raw, lead, order, harm, packed, awaited, loss)
     kept.stride = stride
     kept.coming = coming
     kept.rest   = math.max(kept.ahead, select(2, M.surplus(seek and times or wait and (shut and dues or brought) or {}, 0, each, cost)))
@@ -4307,6 +4348,41 @@ function M.blast(crew)
     if kept.fire ~= true then
         crew.goal = goal
     end
+end
+
+function M.breach(crew, kept, lead, order, view)
+    local breach = require("crew.breach")
+    local near = { crew.field.width * lead.y + lead.x, tostring(kept.trail.oid or kept.post) }
+    local ring = {}
+    for oid, mob in pairs(crew.mobs) do
+        if field.beside(mob, lead) then
+            ring[#ring + 1] = tostring(oid)
+        end
+    end
+    table.sort(ring)
+    local mark = table.concat(near, " ") .. " " .. table.concat(ring, " ")
+    if kept.weighed == nil or kept.weighed.mark ~= mark then
+        kept.weighed      = breach.weigh(crew, lead, order, kept.trail, view)
+        kept.weighed.mark = mark
+        kept.weighed.at   = crew.now
+        kept.weighed.life = (crew.mobs[kept.weighed.oid] or {}).hp
+        pcall(function()
+            local found = kept.weighed
+            log("debug",
+                string.format("[crew:breach] self=%s bot=%s at=%.0f,%.0f held=%d worth=%.0f stay=%.0f tries=%d through=%.2f after=%.0f hp=%.2f felled=%.1f prey=%s", tostring(crew.self),
+                    lead.name, lead.x, lead.y, view.held, found.worth, found.stay, found.count, found.through or 0, found.after or 0, found.hp or 0, found.felled or 0,
+                    tostring(found.oid)))
+        end)
+    end
+    local found = kept.weighed
+    kept.bides  = breach.stay(found.scene, lead.hp, view) > view.held * view.each
+    local mob   = found.oid ~= nil and crew.mobs[found.oid] or nil
+    if mob == nil then
+        return nil
+    end
+    local done = math.max(0, found.life - mob.hp) / math.max(1, found.life)
+    local lag  = (crew.now - found.at) / math.max(crew.beat, found.cut) - done
+    return found.worth - view.cost * found.after * math.max(0, lag - 1) > found.stay and found.oid or nil
 end
 
 function M.told(crew, told, lead)
@@ -4395,8 +4471,18 @@ function M.trips(crew, kept, lead, tows, walk)
     return trips
 end
 
+function M.fetched(tasks)
+    local sooner = {}
+    for _, task in pairs(tasks) do
+        for index in pairs(task.spared or {}) do
+            sooner[index] = math.min(sooner[index] or math.huge, task.after)
+        end
+    end
+    return sooner
+end
+
 function M.joined(times, tows, tasks, dues)
-    local all, sooner = { table.unpack(times) }, {}
+    local all, sooner = { table.unpack(times) }, M.fetched(tasks)
     for name, towed in pairs(tows) do
         for _, after in ipairs(towed) do
             all[#all + 1] = tasks[name] ~= nil and math.max(after, tasks[name].after or 0) or after
@@ -4404,9 +4490,8 @@ function M.joined(times, tows, tasks, dues)
     end
     for _, task in pairs(tasks) do
         local met = 0
-        for index in pairs(task.spared or {}) do
-            sooner[index] = math.min(sooner[index] or math.huge, task.after)
-            met           = met + 1
+        for _ in pairs(task.spared or {}) do
+            met = met + 1
         end
         for _ = met + 1, (task.count or 0) // 1 do
             all[#all + 1] = task.after

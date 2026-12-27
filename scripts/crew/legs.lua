@@ -1273,7 +1273,7 @@ function M.engage(crew, me, order)
         for _, plan in ipairs(list) do
             if plan.spell == blast.spell then
                 burst = plan
-                seek  = pace > 0 and blast.fresh * tactics.amount(plan.damage, body, nil) / pace or 0
+                seek  = pace > 0 and blast.fresh * tactics.amount(blast.damage or plan.damage, body, nil) / pace or 0
             end
         end
     end
@@ -1292,7 +1292,7 @@ function M.engage(crew, me, order)
     end
     local exposure = blast == nil and hands.jeopardy(crew, me, order) or nil
     local more     = burst ~= nil and pace > 0 and blast.more or 0
-    local unit     = more > 0 and tactics.amount(burst.damage, body, nil) / pace or 0
+    local unit     = more > 0 and tactics.amount(blast.damage or burst.damage, body, nil) / pace or 0
     local leave    = nil
     if more > 0 then
         leave = M.sealing(crew, me, blast, way, 2 * window)
@@ -1307,7 +1307,7 @@ function M.engage(crew, me, order)
         local amount = dealt[key]
         if amount == nil then
             spot.x, spot.y = dx, dy
-            amount         = tactics.amount(burst.damage, centre, spot)
+            amount         = tactics.amount(blast.damage or burst.damage, centre, spot)
             dealt[key]     = amount
         end
         return amount
@@ -1344,7 +1344,7 @@ function M.engage(crew, me, order)
         end
         return a.y * width + a.x < b.y * width + b.x
     end)
-    fight.prize = burst ~= nil and pace > 0 and #herd * tactics.amount(burst.damage, body, nil) / pace / window or 0
+    fight.prize = burst ~= nil and pace > 0 and #herd * tactics.amount(blast.damage or burst.damage, body, nil) / pace / window or 0
     local crowd = burst ~= nil and engine.pack(map.terrain, crew.taken, herd, reach.x, reach.y, here, cost, ahead) or nil
     local function pack(x, y)
         local total, count = engine.weigh(crowd, x, y, deals)
@@ -1408,8 +1408,8 @@ function M.engage(crew, me, order)
                     tx, ty, gap = nx, ny, trail.steps[key]
                 end
             end
-            if tx ~= nil and trail.steps[here] ~= nil and tactics.amount(burst.damage, body, nil) > 0 then
-                local whole = tactics.amount(burst.damage, body, nil) / pace
+            if tx ~= nil and trail.steps[here] ~= nil and tactics.amount(blast.damage or burst.damage, body, nil) > 0 then
+                local whole = tactics.amount(blast.damage or burst.damage, body, nil) / pace
                 local pull  = (cover(me.x, me.y, 1) - cover(tx, ty, 1)) * toll * window
                 blast.tug   = {
                     mobs  = (pack(me.x, me.y) - pack(tx, ty)) / whole,
@@ -1549,7 +1549,7 @@ function M.strays(crew, me)
     local steps    = heeled(crew, me, caster)
     local mine     = field.flow(map, me.x, me.y)
     local body     = setmetatable({ mp = blast.mana }, { __index = caster })
-    local each     = tactics.amount(burst.damage, body, nil)
+    local each     = tactics.amount(blast.damage or burst.damage, body, nil)
     local window   = crew.horizon * crew.pace
     local term     = math.max((blast.floor or {}).time or 0, window)
     for _, mob in pairs(crew.mobs) do

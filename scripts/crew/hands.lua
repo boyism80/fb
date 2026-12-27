@@ -983,7 +983,7 @@ function M.options(crew, me, order, mark, salve, worth, held)
     local now, best, found = crew.now, mark.best, {}
     local strike, cloak    = order.strike, order.cloak
     local thrifty          = order.charge == nil and strike == nil
-    local vowed            = me.vow ~= nil and next(me.vow.spells) ~= nil
+    local vowed            = mark.breach ~= true and me.vow ~= nil and next(me.vow.spells) ~= nil
     local function price(value, mana)
         return thrifty and value > 0 and value / mana or value
     end
@@ -1084,7 +1084,7 @@ function M.cast(crew, me, order, mark)
             return salve
         end
     end
-    if crew.blast ~= nil and crew.blaster == me.name then
+    if crew.blast ~= nil and crew.blaster == me.name and mark.breach ~= true then
         return salve or M.mend(crew, me, order)
     end
     local sweep = M.resolve(crew, me, order, best)
@@ -1112,7 +1112,7 @@ end
 
 function M.spread(crew, me, mark)
     local blast = crew.blast
-    if blast == nil or crew.blaster ~= me.name or mark.swinging == false then
+    if blast == nil or crew.blaster ~= me.name or mark.swinging == false or mark.breach == true then
         return mark
     end
     local damage            = magic.spells[blast.spell].damage
@@ -1134,8 +1134,18 @@ function M.spread(crew, me, mark)
     return setmetatable({ wide = pick, aim = face, rear = false }, { __index = mark })
 end
 
+function M.breach(crew, me, mark)
+    local blast = crew.blast
+    local mob   = blast ~= nil and crew.blaster == me.name and blast.breach ~= nil and crew.mobs[blast.breach] or nil
+    if mob == nil or field.beside(mob, me) == false then
+        return mark
+    end
+    local face = field.toward(me.x, me.y, mob.x, mob.y)
+    return setmetatable({ best = mob, wide = mob, facing = face, aim = face, rear = false, breach = true }, { __index = mark })
+end
+
 function M.act(crew, me, order)
-    local mark = M.mark(crew, me, order)
+    local mark = M.breach(crew, me, M.mark(crew, me, order))
     local action, yields
     if (me.casting or 0) <= crew.now then
         action, yields = M.cast(crew, me, order, mark)
