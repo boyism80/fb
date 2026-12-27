@@ -3168,6 +3168,28 @@ return {
         action = hands.act(crew, lead, crew.orders.lead)
         bench.equal(action ~= nil and action.spell == "극'백호참", false, "seven of nine is short of the bar when just ready")
     end },
+    { "a warrior that waits for a cone short of its mana drinks for it, and with no bottle gives the cone up once the strikes held back outweigh it", function()
+        local crew, lead = trio()
+        crew.map = 1825
+        lead.ready["포효검황"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+        for id, tile in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 9 }, { 10, 11 }, { 4, 4 }, { 5, 4 }, { 6, 4 }, { 7, 4 }, { 4, 16 }, { 5, 16 }, { 6, 16 }, { 7, 16 }, { 13, 4 }, { 14, 4 }, { 15, 4 }, { 13, 16 }, { 14, 16 }, { 15, 16 } }) do
+            bench.mob(crew, id, tile[1], tile[2], { damage = 1 })
+        end
+        lead.mp, lead.stock = 0, { ["동동주"] = 10 }
+        bench.ready(crew)
+        local action = hands.act(crew, lead, crew.orders.lead)
+        bench.equal(lead.vow.spells["극'백호참"] ~= nil, true, "resolved")
+        bench.equal(action ~= nil and action.item, "동동주", "drinks for the cone")
+        lead.stock = {}
+        local held = true
+        for _ = 1, math.ceil(50000 / crew.beat) do
+            crew.now = crew.now + crew.beat
+            bench.ready(crew)
+            hands.act(crew, lead, crew.orders.lead)
+            held = held and lead.vow.spells["극'백호참"] ~= nil
+        end
+        bench.equal(held, false, "gives it up with nothing to drink")
+    end },
     { "a warrior that waits at full hp for a cone whose face never forms gives it up once the strikes held back outweigh it, and gathers for it anew", function()
         local crew, lead = trio()
         crew.map = 1825
@@ -3372,7 +3394,7 @@ return {
         bench.equal(strikes(45, 4, 0), false, "a little less with a dry healer")
     end },
     { "a striker low on hp holds its strike for the heals it can wait for, but not while a big heal would spill or the blow kills", function()
-        local function strikes(share, life, ready)
+        local function strikes(share, life, ready, mana)
             local crew = bench.crew()
             local lead = bench.join(crew, "lead", "warrior63", 10, 10, { defense = -40 })
             local mend = bench.join(crew, "mend", "poet63", 12, 12, { mp = 2154 })
@@ -3385,9 +3407,13 @@ return {
             end
             lead.hp = lead.max_hp * share // 100
             bench.ready(crew)
-            lead.swung   = crew.now + 1000
+            lead.swung = crew.now + 1000
+            if mana ~= nil then
+                lead.mp, lead.stock = mana, { ["홍주"] = 10 }
+                bench.ready(crew)
+            end
             local action = hands.act(crew, lead, crew.orders.lead)
-            return action ~= nil and action.spell == "건곤대나이", crew.orders.mend.burst ~= nil
+            return action ~= nil and action.spell == "건곤대나이", crew.orders.mend.burst ~= nil, action ~= nil and action.item or nil
         end
         bench.equal(strikes(30, 17000), false, "waits for the heals")
         bench.equal(strikes(90, 17000), true, "no room left to fill")
@@ -3396,6 +3422,7 @@ return {
         bench.equal(known, true, "the healer plans the big heal")
         bench.equal(struck, true, "the big heal would spill")
         bench.equal(strikes(30, 17000, false), false, "the big heal is far off")
+        bench.equal(select(3, strikes(30, 17000, nil, 0)), "홍주", "drinks while it waits")
     end },
     { "a striker with a side open counts every blow before the first heal critical for its hp strike once the blows come before it could step away", function()
         local function strikes(share)

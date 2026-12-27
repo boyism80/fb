@@ -817,6 +817,7 @@ function M.poised(crew, me, order)
                 sweep = sweep,
                 need  = need,
                 hit   = hit,
+                whole = enough or rate <= 0,
                 armed = (enough or rate <= 0) and me.mp >= sweep.mp,
                 lean  = math.min(1, math.max(0, (#around - #sweep.cone) / #sweep.cone)),
                 crowd = #around,
@@ -866,6 +867,7 @@ function M.resolve(crew, me, order, best)
         end
     end
     local pick, aim, most = nil, nil, 0
+    local dry             = false
     for _, poise in ipairs(M.poised(crew, me, order)) do
         local sweep = poise.sweep
         local lean  = leans[sweep.spell] or { stock = 0, at = now }
@@ -886,7 +888,7 @@ function M.resolve(crew, me, order, best)
             if angle.hits * poise.hit > most then
                 pick, aim, most = sweep, angle, angle.hits * poise.hit
             end
-        elseif vow.spells[sweep.spell] ~= nil and poise.armed and best ~= nil then
+        elseif vow.spells[sweep.spell] ~= nil and poise.whole and best ~= nil then
             local gain, loss = M.wasted(crew, me, order, poise)
             lean.lost        = (lean.lost or 0) + loss * past
             if lean.lost > gain then
@@ -894,9 +896,10 @@ function M.resolve(crew, me, order, best)
                 lean.lost, lean.stock   = 0, -sweep.delay
             end
         end
+        dry = dry or (vow.spells[sweep.spell] ~= nil and me.mp < sweep.mp)
     end
     if pick == nil then
-        return nil
+        return dry and order.drink ~= nil and sober(me, order) == false and { kind = "drink", item = order.drink } or nil
     end
     local action = M.sweep(crew, me, order, pick, aim)
     if action ~= nil and action.spell == pick.spell then
@@ -932,7 +935,7 @@ end
 function M.strike(crew, me, order, strike, mark)
     local now, best = crew.now, mark.best
     if tactics.struck(crew, me, strike, best) < best.hp and M.rest(crew, me, order, strike, tactics.relief(crew, me)) > 0 then
-        return nil
+        return me.mp < strike.mp and order.drink ~= nil and sober(me, order) == false and { kind = "drink", item = order.drink } or nil
     end
     if M.affords(crew, me, order, math.floor(me.hp * strike.cost), mark.facing) == false or M.pays(crew, me, order, strike, best, mark.wide, mark.aim) == false then
         return nil
