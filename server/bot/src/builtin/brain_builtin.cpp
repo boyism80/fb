@@ -722,6 +722,19 @@ fb::bot::brain::detour builtin::brain::read_detour(lua_State* L, int index)
         result.wound = static_cast<uint32_t>(std::max<lua_Integer>(lua_tointeger(L, -1), 0));
     lua_pop(L, 1);
 
+    lua_getfield(L, index, "wards");
+    if (lua_istable(L, -1))
+    {
+        lua_pushnil(L);
+        while (lua_next(L, -2) != 0)
+        {
+            if (lua_type(L, -2) == LUA_TSTRING && lua_isnumber(L, -1))
+                result.wards.insert_or_assign(lua->tostring(-2), static_cast<int>(lua_tonumber(L, -1)));
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+
     lua_getfield(L, index, "sight");
     if (lua_istable(L, -1))
     {

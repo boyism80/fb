@@ -13,6 +13,7 @@ local bankers  = require("crew.data.market").bankers
 local menders  = require("crew.data.market").menders
 local magic    = require("crew.data.spells")
 local tactics  = require("crew.tactics")
+local hands    = require("crew.hands")
 local passages = require("crew.data.passage")
 local road     = require("crew.road")
 local traffic  = require("crew.traffic")
@@ -65,6 +66,7 @@ function M.detour(danger)
         waited = {},
         spent = {},
         idle = {},
+        absent = {},
         fatal = {},
         jumps = {},
         sight = combat.sight
@@ -125,7 +127,7 @@ function M.react(detour, event, final)
         return "arrived"
     end
     if event.type == "HOPPED" then
-        detour.spent, detour.idle = {}, {}
+        detour.spent, detour.idle, detour.absent = {}, {}, {}
         return "on"
     end
     if event.type == "JUMPED" then
@@ -511,6 +513,145 @@ local function sipped(bot)
     return best
 end
 
+local function mender(spells, mp)
+    local best = nil
+    for _, learned in ipairs(spells or {}) do
+        local spell = magic.spells[learned.name]
+        if spell ~= nil and spell.role == "HEAL" and spell.type == "TARGET" and type(spell.hp) == "number" and type(spell.mp) == "number" and spell.mp <= mp and
+            (best == nil or spell.hp > best.hp) then
+            best = { spell = learned.name, slot = learned.slot, hp = spell.hp, mp = spell.mp }
+        end
+    end
+    return best
+end
+
+local function company(brain, bot, seen)
+    local found  = {}
+    local listed = require("crew.online").names(seen.group)
+    for _, entry in ipairs(#listed > 0 and brain:roster(bot, listed) or {}) do
+        local profile = type(entry.profile) == "table" and entry.profile or {}
+        local own     = type(profile.self) == "table" and profile.self or {}
+        if entry.name ~= bot:name() and own.ghost ~= true and (own.max_hp or 0) > 0 then
+            local ally        = brain:ally(bot, entry.name)
+            found[#found + 1] = {
+                name = entry.name,
+                oid = ally ~= nil and ally.oid or nil,
+                x = ally ~= nil and ally.x or nil,
+                y = ally ~= nil and ally.y or nil,
+                percent = ally ~= nil and ally.percent or nil,
+                hp = ally ~= nil and ally.percent < 100 and own.max_hp * ally.percent // 100 or own.hp or 0,
+                max_hp = own.max_hp,
+                mp = own.mp or 0,
+                max_mp = own.max_mp or 0,
+                defense = own.defense,
+                buffs = profile.buffs,
+                buff_left = profile.buff_left,
+                spells = profile.spells
+            }
+        end
+    end
+    return found
+end
+
+local function need(body, harm)
+    return harm > 0 and math.floor(math.min(road.harm(body, harm), body.max_hp - 1)) or 0
+end
+
+local function lack(body, heal, reserve)
+    return math.max(reserve, body.max_hp - heal.hp)
+end
+
+function M.nurse(mates, cure, absent)
+    local best, most = nil, cure
+    for _, mate in ipairs(mates) do
+        local heal = mate.oid ~= nil and mate.hp > 0 and absent[mate.name] == nil and mender(mate.spells, mate.mp) or nil
+        if heal ~= nil and heal.hp > most then
+            best, most = mate, heal.hp
+        end
+    end
+    return best
+end
+
+function M.patient(seen, me, mates, harm, idle, absent, grid)
+    local heal = mender(seen.spells, seen.mp or 0)
+    if heal == nil or M.nurse(mates, heal.hp, absent) ~= nil then
+        return nil
+    end
+    local crew    = state.new(grid)
+    crew.now      = seen.now or 0
+    crew.menders  = {}
+    local by      = {}
+    local healer  = {
+        name = me.name,
+        x = me.x,
+        y = me.y,
+        hp = seen.hp,
+        max_hp = seen.max_hp,
+        mp = seen.mp or 0,
+        defense = seen.defense,
+        buffs = seen.buffs,
+        buff_left = seen.buff_left,
+        spells = seen.spells
+    }
+    local waiting = false
+    for _, body in ipairs({ healer, table.unpack(mates) }) do
+        local reserve = need(body, harm)
+        if body == healer or (body.oid ~= nil and body.hp > 0 and idle[body.name] ~= body.percent and body.hp <= lack(body, heal, reserve)) then
+            local member             = state.member(crew, body.name)
+            member.x, member.y       = body.x, body.y
+            member.hp, member.max_hp = body.hp, body.max_hp
+            member.mp, member.max_mp = body.mp, body.max_mp or body.mp
+            member.stock             = {}
+            member.peril             = body.hp <= reserve and 0 or math.huge
+            for _, learned in ipairs(body.spells or {}) do
+                member.spells[learned.name] = learned.slot
+            end
+            local plan             = tactics.kit(member)
+            plan.reserve           = reserve
+            crew.orders[body.name] = plan
+            by[body.name]          = body
+            waiting                  = waiting or body ~= healer
+        end
+    end
+    if waiting == false then
+        return nil
+    end
+    local order  = crew.orders[me.name]
+    order.steady = heal
+    local pick   = hands.salve(crew, crew.members[me.name], order)
+    local body   = pick ~= nil and pick.target ~= me.name and by[pick.target] or nil
+    return body ~= nil and { spell = heal.spell, slot = heal.slot, gain = heal.hp, mate = body } or nil
+end
+
+function M.wards(seen, mates, harm, idle, absent)
+    local found, heal = {}, mender(seen.spells, seen.mp or 0)
+    local tends       = heal ~= nil and M.nurse(mates, heal.hp, absent) == nil
+    for _, mate in ipairs(tends and mates or {}) do
+        local limit = lack(mate, heal, need(mate, harm))
+        if limit > 0 and mate.hp > limit then
+            found[mate.name] = limit * 100 // mate.max_hp
+        elseif mate.oid == nil and mate.hp > 0 then
+            found[mate.name] = idle[mate.name] == nil and 100 or nil
+        end
+    end
+    return found
+end
+
+local function report(brain, bot)
+    local last = require("crew.post").posted[bot:name()]
+    if last == nil then
+        return
+    end
+    local here = bot:position()
+    local seen = brain:observe(bot)
+    last.world = { map = bot:map(), x = here[1], y = here[2] }
+    last.now   = seen.now
+    if last.self ~= nil then
+        last.self.hp, last.self.mp, last.self.ghost = seen.hp, seen.mp, seen.ghost
+    end
+    brain:post(bot, last)
+end
+
 local function tend(brain, bot, destination, detour, cure, hurt)
     while brain:active(bot) do
         local seen = brain:observe(bot)
@@ -521,28 +662,50 @@ local function tend(brain, bot, destination, detour, cure, hurt)
         if doomed(brain, bot, destination, detour, seen, mobs, bot:position(), seen.facing ~= nil and seen.facing + 1 or nil) then
             return
         end
-        local rest = M.unit(seen, nil)
-        local far  = { harm = 0, time = M.pace }
-        if road.menaced(mobs) or road.parched(seen) or cure ~= nil and seen.hp + cure.hp <= seen.max_hp then
+        local rest  = M.unit(seen, nil)
+        local far   = { harm = 0, time = M.pace }
+        local mates = company(brain, bot, seen)
+        if road.menaced(mobs) or road.parched(seen) or cure ~= nil and seen.hp + cure.hp <= seen.max_hp or #mates > 0 then
             far = ahead(brain, bot, seen, destination, detour, M.unit(seen, cure))
         end
         local act = road.refuel(seen, mobs, bot:position(), M.pace, far, sipped(bot), detour.idle) or
             road.tend(seen, mobs, bot:position(), M.pace, cure, rest, hurt, far, detour.idle)
+        local own   = act ~= nil and cure ~= nil and act.spell == cure.spell and act.item == cure.item
+        local nurse = own and M.nurse(mates, cure.hp, detour.absent) or nil
+        if nurse ~= nil then
+            act = seen.hp <= need(seen, far.harm) and { nurse = nurse.name, gain = 0 } or nil
+        end
+        local at      = bot:position()
+        local patient = #mates > 0 and road.siege(seen, mobs, at, M.pace) < (mender(seen.spells, seen.mp or 0) or { hp = 0 }).hp and
+            M.patient(seen, { name = bot:name(), x = at[1], y = at[2] }, mates, far.harm, detour.idle, detour.absent, brain:grid(bot:map())) or nil
+        if patient ~= nil and (act == nil or own or act.nurse ~= nil) then
+            act = patient
+        end
         if act == nil then
             return
         end
-        log("debug", string.format("[crew:trip] bot=%s tends hp=%.0f mp=%.0f at map=%.0f by %s gain=%.0f ahead=%.0f", bot:name(), seen.hp, seen.mp or 0, bot:map(),
-            act.spell or act.item, act.gain, far.harm))
-        if act.spell ~= nil then
+        log("debug", string.format("[crew:trip] bot=%s tends hp=%.0f mp=%.0f at map=%.0f by %s gain=%.0f ahead=%.0f to=%s", bot:name(), seen.hp, seen.mp or 0, bot:map(),
+            act.spell or act.item or act.nurse, act.gain, far.harm, act.mate ~= nil and act.mate.name or "-"))
+        if act.mate ~= nil then
+            brain:cast(bot, act.slot, act.mate.oid, act.mate.x, act.mate.y)
+        elseif act.nurse ~= nil then
+            bot:sleep(math.max((seen.pace or {}).step or combat.walk, M.pace))
+        elseif act.spell ~= nil then
             brain:cast(bot, act.slot)
         else
             brain:use(bot, act.item)
         end
         bot:sleep(M.pace)
         local after = brain:observe(bot)
-        if after.hp == seen.hp and after.mp == seen.mp then
+        if act.nurse ~= nil then
+            detour.absent[act.nurse] = after.hp <= seen.hp or nil
+        elseif act.mate ~= nil then
+            local ally                 = brain:ally(bot, act.mate.name)
+            detour.idle[act.mate.name] = ally ~= nil and ally.percent == act.mate.percent and ally.percent or nil
+        elseif after.hp == seen.hp and after.mp == seen.mp then
             detour.idle[act.spell or act.item] = true
         end
+        report(brain, bot)
         hurt = false
         cure = salve(brain, bot)
     end
@@ -660,6 +823,7 @@ function M.go(brain, bot, destination, danger, short, fleeing)
         end
         if bot:map() ~= at then
             came, at = at, bot:map()
+            report(brain, bot)
         end
         M.vacate(detour, brain:mobs(bot))
         leap(brain, bot, destination, detour)
@@ -669,6 +833,12 @@ function M.go(brain, bot, destination, danger, short, fleeing)
         local seen     = brain:observe(bot)
         detour.wound   = math.max(detour.wound, seen.ghost ~= true and road.brink(seen, bot:map()) or 0)
         detour.menaces = M.menaces(detour.threatens, seen, cure)
+        local mates    = company(brain, bot, seen)
+        local harm     = #mates > 0 and ahead(brain, bot, seen, destination, detour, M.unit(seen, cure)).harm or 0
+        detour.wards   = M.wards(seen, mates, harm, detour.idle, detour.absent)
+        if cure ~= nil and M.nurse(mates, cure.hp, detour.absent) ~= nil then
+            detour.wound = math.floor(math.max(need(seen, harm), road.brink(seen, bot:map()), math.min(detour.wound, seen.hp - 1)))
+        end
         detour.fatal   = M.fatal(brain, bot, destination, detour)
         local event    = brain:walk(bot, destination, detour)
         local hp       = brain:observe(bot).hp or 0
@@ -1117,11 +1287,8 @@ local function told(brain, bot, dest, task)
     if last == nil then
         return
     end
-    local here             = bot:position()
     last.task, last.errand = task, dest
-    last.world             = { map = bot:map(), x = here[1], y = here[2] }
-    last.now               = brain:observe(bot).now
-    brain:post(bot, last)
+    report(brain, bot)
 end
 
 function M.wary(found, sale, reclaim)

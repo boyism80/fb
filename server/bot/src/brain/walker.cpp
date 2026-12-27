@@ -184,6 +184,16 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         return result;
     };
 
+    auto wounded = [&bot, &detour]() {
+        if (detour.wound > 0 && bot->hp() <= detour.wound)
+            return true;
+
+        return detour.wards.empty() == false && std::ranges::any_of(bot->sight.entries(), [&detour](const auto& pair) {
+                   auto found = detour.wards.find(pair.second.name);
+                   return found != detour.wards.end() && pair.second.percent > 0 && pair.second.percent <= found->second;
+               });
+    };
+
     auto threatened = [&bot, &atlas, &detour](uint16_t map) {
         auto result = std::unordered_map<uint64_t, uint32_t>{};
         for (auto& [oid, entry] : bot->sight.entries())
@@ -236,7 +246,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
         if (ghost == false && fallen())
             co_return event{"FELL", map, here};
 
-        if (detour.wound > 0 && walked > 0 && bot->hp() <= detour.wound)
+        if (walked > 0 && wounded())
             co_return event{"HURT", map, here};
 
         if (wooed())
@@ -412,7 +422,7 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
             if (ghost == false && fallen())
                 co_return event{"FELL", map, bot->position()};
 
-            if (detour.wound > 0 && walked > 0 && bot->hp() <= detour.wound)
+            if (walked > 0 && wounded())
                 co_return event{"HURT", map, bot->position()};
 
             if (wooed())

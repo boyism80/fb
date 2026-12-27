@@ -146,6 +146,7 @@ public:
         std::unordered_map<uint32_t, double> tolls;
         std::unordered_map<uint32_t, menace> menaces;
         uint32_t                             wound = 0;
+        std::unordered_map<std::string, int> wards;
         std::optional<atlas::position>       sight;
         std::vector<jump>                    jumps;
         std::optional<size_t>                leap;

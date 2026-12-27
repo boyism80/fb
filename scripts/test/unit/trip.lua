@@ -119,7 +119,7 @@ local function town(walks)
     function brain:walk(_, destination, detour)
         sent.walked[#sent.walked + 1]   = destination
         sent.detours                    = sent.detours or {}
-        sent.detours[#sent.detours + 1] = { leap = detour.leap, side = detour.side, fatal = detour.fatal }
+        sent.detours[#sent.detours + 1] = { leap = detour.leap, side = detour.side, fatal = detour.fatal, wards = detour.wards, wound = detour.wound }
         local event                     = table.remove(walks, 1)
         if event.to ~= nil then
             at.map = event.to
@@ -181,10 +181,32 @@ local function stroll(walks, body, mobs, toll)
     function brain:distances(_, detour)
         return { [2] = next(detour.tolls or {}) ~= nil and 100 + toll or 100 }
     end
-    function brain:cast(_, slot)
-        sent.casts[#sent.casts + 1] = names[slot] .. "@" .. #sent.walked
+    function brain:grid()
+        return { width = 20, height = 20, blocked = "", collisions = "" }
+    end
+    sent.told = {}
+    function brain:post(_, profile)
+        sent.told[#sent.told + 1] = string.format("%d", profile.self.mp)
+    end
+    sent.roster, sent.allies = body.roster, body.allies
+    seen.roster, seen.allies = nil, nil
+    if body.nursed ~= nil then
+        function bot:sleep()
+            seen.hp = seen.hp + body.nursed
+            sent.slept = sent.slept + 1
+        end
+    end
+    function brain:cast(_, slot, oid)
+        sent.casts[#sent.casts + 1] = (names[slot] or seen.spells[slot].name) .. (oid ~= nil and ">" .. oid or "") .. "@" .. #sent.walked
         seen.mp                     = seen.mp - 30
-        if names[slot] == "현자의기원" then
+        for _, ally in pairs(oid ~= nil and body.heals ~= false and sent.allies or {}) do
+            if ally.oid == oid then
+                ally.percent = math.min(100, ally.percent + 20)
+            end
+        end
+        if oid ~= nil then
+            return
+        elseif names[slot] == "현자의기원" then
             seen.hp = seen.hp + 5000
         elseif names[slot] == "공력증강" then
             seen.mp = seen.max_mp
@@ -204,7 +226,141 @@ local function weasels(count, gap)
     return found
 end
 
+local function crewmate(name, spells, hp, max_hp, mp)
+    return { name = name, profile = { self = { hp = hp, max_hp = max_hp, mp = mp, defense = 0 }, spells = spells, buffs = {}, buff_left = {} } }
+end
+
 return {
+    { "a healer on the road mends whoever lacks a whole heal, the one the road ahead would fell first, then the striker", function()
+        local function run(percent, toll, heals, hp)
+            return stroll({ { type = "ARRIVED" } }, {
+                group = "crew\n  striker",
+                hp = hp or 812500,
+                heals = heals,
+                roster = { crewmate("striker", {}, 10000, 10000, 0) },
+                allies = { striker = { oid = 9, x = 6, y = 5, percent = percent } }
+            }, {}, toll)
+        end
+        local calm = run(50, 0)
+        bench.equal(calm.casts[1], "현자의기원>9@0", "on a safe road")
+        bench.equal(calm.allies.striker.percent, 70, "until it lacks less than a heal")
+        local grim = run(50, 1)
+        bench.equal(grim.casts[1], "현자의기원>9@0", "before the next step")
+        bench.equal(grim.allies.striker.percent > 50, true, "mended")
+        bench.equal(#run(50, 1, false).casts, 1, "a heal that does nothing is not cast again")
+        local fine = run(100, 1)
+        bench.equal(#fine.casts, 0, "a whole crewmate")
+        bench.equal((fine.detours[1].wards.striker or 0) > 0, true, "watched on the way")
+        local seen  = { hp = 60000, max_hp = 60000, mp = 100000, max_mp = 100000, defense = 0, now = 0, buffs = {}, buff_left = {}, spells = { { name = "현자의기원", slot = 1 }, { name = "공력증강", slot = 2 } } }
+        local grid  = { width = 20, height = 20 }
+        local arch  = { name = "arch", oid = 1, x = 6, y = 5, percent = 50, hp = 30000, max_hp = 60000, mp = 0, max_mp = 0, defense = 0, spells = { { name = "백열장", slot = 1 } } }
+        local blade = { name = "blade", oid = 2, x = 4, y = 5, percent = 50, hp = 50000, max_hp = 100000, mp = 0, max_mp = 0, defense = 0, spells = { { name = "백호참", slot = 1 } } }
+        local function first(harm)
+            local pick = trip.patient(seen, { name = "healer", x = 5, y = 5 }, { arch, blade }, harm, {}, {}, grid)
+            return pick ~= nil and pick.mate.name or nil
+        end
+        bench.equal(first(0), "blade", "the striker")
+        arch.hp = 100
+        bench.equal(first(5000), "arch", "one the road would fell")
+        seen.hp = 50
+        bench.equal(first(5000), nil, "not before itself")
+    end },
+    { "a walker tells its crew where it is and how it fares on every map it enters", function()
+        local posted     = require("crew.post").posted
+        posted["buyer"]  = { self = { name = "buyer", hp = 1, max_hp = 1000 }, world = { map = 1, x = 5, y = 5 } }
+        local brain, bot = town({ { type = "HOPPED", to = 3 }, { type = "HURT" }, { type = "HOPPED", to = 4 }, { type = "ARRIVED" } })
+        local told       = {}
+        function brain:observe()
+            return { hp = 700, max_hp = 1000, mp = 0, max_mp = 0, now = 0, buffs = {}, spells = {} }
+        end
+        function brain:post(_, profile)
+            told[#told + 1] = string.format("%d:%d", profile.world.map, profile.self.hp)
+        end
+        trip.go(brain, bot, { map = 2, x = 30, y = 30 }, {})
+        posted["buyer"] = nil
+        bench.equal(table.concat(told, " "), "3:700 4:700", "once a map")
+    end },
+    { "a healer does not stop again and again for a crewmate it cannot mend", function()
+        local function run(change)
+            local walks = {}
+            for index = 1, 5 do
+                walks[index] = { type = "HURT", map = 1, x = 5, y = 5 }
+            end
+            walks[6]   = { type = "ARRIVED" }
+            local body = {
+                group = "crew\n  striker",
+                hp = 812500,
+                roster = { crewmate("striker", {}, 1000, 10000, 0) },
+                allies = { striker = { oid = 9, x = 6, y = 5, percent = 10 } }
+            }
+            for key, value in pairs(change) do
+                body[key] = value
+            end
+            return stroll(walks, body, {}, 1)
+        end
+        local fallen               = crewmate("striker", {}, 0, 10000, 0)
+        fallen.profile.self.ghost  = true
+        for name, change in pairs({
+            far     = { allies = { striker = { oid = 9, x = 5, y = 19, percent = 10 } } },
+            fallen  = { roster = { fallen } },
+            felled  = { allies = { striker = { oid = 9, x = 6, y = 5, percent = 0 } } },
+            dry     = { mp = 0 },
+            useless = { heals = false }
+        }) do
+            local sent = run(change)
+            bench.equal(#sent.casts, name == "useless" and 1 or 0, name .. ": casts")
+            bench.equal(#sent.walked, 6, name .. ": walks on")
+            for _, detour in ipairs(sent.detours) do
+                bench.equal(detour.wards.striker, nil, name .. ": not watched")
+            end
+        end
+        local unseen = run({ allies = {} })
+        bench.equal(unseen.detours[1].wards.striker, 100, "one known to be hurt is stopped for as soon as it is seen")
+        local hidden = run({ allies = { striker = { oid = 9, x = 6, y = 5, percent = 100 } } })
+        bench.equal(hidden.casts[1], "현자의기원>9@0", "its bar still looks whole, its own news does not")
+        bench.equal(#hidden.casts, 1, "one cast tells")
+    end },
+    { "a walker leaves its small heal to a much better healer beside it, and mends itself when none comes", function()
+        local healer = { { name = "신령의기원", slot = 1 } }
+        local function run(ally, mp, nursed, hp, toll)
+            return stroll({ { type = "ARRIVED" } }, {
+                group = "crew\n  healer",
+                spells = { { name = "현자의기원", slot = 1 } },
+                hp = hp or 700000,
+                nursed = nursed,
+                roster = { crewmate("healer", healer, 90000, 90000, mp) },
+                allies = { healer = ally }
+            }, toll == nil and weasels(1, 3) or {}, toll or 0)
+        end
+        local near = { oid = 9, x = 6, y = 5, percent = 100 }
+        local left = run(near, 50000)
+        bench.equal(#left.casts, 0, "left to the healer")
+        bench.equal(left.detours[1].wound, 699999, "it walks on and looks for the healer again once it loses more")
+        local hurt = run({ oid = 9, x = 6, y = 5, percent = 40 }, 50000)
+        bench.equal(#hurt.casts, 0, "the healer mends itself better")
+        bench.equal(next(hurt.detours[1].wards), nil, "and is not stopped for")
+        local alone = run(nil, 50000)
+        bench.equal(alone.detours[1].wound, 807500, "far away")
+        bench.equal(run(near, 0).detours[1].wound, 807500, "without mana")
+        bench.equal(#run(near, 50000, 10000, 1000, 1).casts, 0, "it stands until the healer has mended it")
+        bench.equal(run(near, 50000, 0, 1000, 1).casts[1], "현자의기원@0", "the healer mends somebody else")
+        local worn = run({ oid = 9, x = 6, y = 5, percent = 40 }, 50000, 0, 1000, 1)
+        bench.equal(worn.casts[1], "현자의기원>9@0", "the healer that does nothing is hurt itself")
+        bench.equal(worn.slept - #worn.casts, 2, "and is waited for only once")
+    end },
+    { "a healer tells its crew what mana is left after every heal on the road", function()
+        local posted    = require("crew.post").posted
+        posted["buyer"] = { self = { name = "buyer", hp = 1, max_hp = 1000 }, world = { map = 1, x = 5, y = 5 } }
+        local sent      = stroll({ { type = "ARRIVED" } }, {
+            group = "crew\n  striker",
+            hp = 812500,
+            roster = { crewmate("striker", {}, 10000, 10000, 0) },
+            allies = { striker = { oid = 9, x = 6, y = 5, percent = 50 } }
+        }, {}, 0)
+        posted["buyer"] = nil
+        bench.equal(#sent.casts, 1, "one heal")
+        bench.equal(table.concat(sent.told, " "), "99970", "told at once")
+    end },
     { "the bank's own window tells what was left there, a window that never came tells nothing", function()
         bench.equal(counter.balance("UNANSWERED", { message = "제가 1500전을 보관하고 있습니다. 얼마나 돌려드릴까요?" }), 1500, "the amount asked back")
         bench.equal(counter.balance("UNANSWERED", { message = "무엇을 도와 드릴까요?", menu_menus = { "금전 찾기" } }), 0, "back at the menu with nothing left there")
