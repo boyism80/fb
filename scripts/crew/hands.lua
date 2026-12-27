@@ -34,7 +34,7 @@ function M.affords(crew, me, order, cost, face)
     end
     local now  = crew.now
     local view = danger.view(crew, me.name)
-    if danger.at(view, me.x, me.y) < now + crew.pace + crew.margin then
+    if danger.at(view, me.x, me.y) < now + crew.pace + crew.margin or tactics.outlasts(crew, me, me.hp - cost) == false then
         return false
     end
     for step = 1, #field.DX do

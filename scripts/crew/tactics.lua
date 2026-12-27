@@ -1417,6 +1417,14 @@ function M.drench(crew, member, from, till)
     return worst
 end
 
+function M.outlasts(crew, member, left)
+    local first = crew.now + crew.pace * crew.horizon
+    for _, flow in ipairs(M.relief(crew, member)) do
+        first = math.min(first, flow.at)
+    end
+    return M.drench(crew, member, crew.now, first) < left
+end
+
 function M.falls(crew, member, hp, from, till, spared)
     local storm   = member.storm
     local casters = {}

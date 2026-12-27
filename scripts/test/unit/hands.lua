@@ -3207,6 +3207,20 @@ return {
         bench.ready(crew)
         bench.equal(hands.act(crew, lead, crew.orders.lead).spell ~= "동귀어진", true, "its blow lands before the step away can")
     end },
+    { "the all-in strike waits while a far mob may shoot before the first heal", function()
+        local crew, lead = trio()
+        local prey = bench.mob(crew, 1, 11, 10, { damage = 1000 })
+        local far  = bench.mob(crew, 2, 10, 5, { damage = 1000, id = 1143, acted = crew.now - 700 })
+        far.aims   = "lead"
+        lead.spells["동귀어진"] = true
+        bench.ready(crew)
+        prey.hp = lead.hp + 1
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell ~= "동귀어진", true, "a shot may land before the heal")
+        crew.mobs[2] = nil
+        bench.ready(crew)
+        prey.hp = lead.hp + 1
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "동귀어진", "no shooter left")
+    end },
     { "a healer under its invincible guard heals the hurt striker, not itself", function()
         local crew, lead, mend = trio()
         bench.mob(crew, 1, 9, 13, { damage = 1000 })
