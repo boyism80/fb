@@ -330,6 +330,22 @@ local function hopes(scene, view)
     return path ~= nil and M.worth(scene, { at = goal, after = after, hp = scene.most }, view) or -huge
 end
 
+local function pays(error, apart, count, cost)
+    local free, ratio = count - 1, 1 / math.sqrt(math.pi)
+    for known = 1, free - 1 do
+        ratio = known / 2 / ratio
+    end
+    local more = 1
+    while more * cost < error do
+        local shift = error * math.sqrt(more / (count + more))
+        if free == 1 or shift * ratio * math.sqrt(free / math.pi) / (free - 1) * (1 + (apart / shift) ^ 2 / free) ^ ((1 - free) / 2) > more * cost then
+            return true
+        end
+        more = more * 2
+    end
+    return false
+end
+
 function M.weigh(crew, lead, order, trail, view)
     local scene = M.scene(crew, lead, order, trail)
     local stay  = M.stay(scene, scene.hp, view)
@@ -360,8 +376,7 @@ function M.weigh(crew, lead, order, trail, view)
         if count > 1 then
             local mean  = sum / count
             local error = math.sqrt(math.max(0, square / count - mean * mean) / (count - 1))
-            local apart = error > 0 and abs(mean - stay) / error or huge
-            if error == 0 or error * math.exp(-apart * apart / 2) / math.sqrt(2 * math.pi) <= view.cost * scene.beat then
+            if pays(error, abs(mean - stay), count, view.cost * scene.beat) == false then
                 break
             end
         end

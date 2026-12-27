@@ -4536,6 +4536,35 @@ return {
         crew.onward = nil
         bench.equal(saves(0.3), false, "no floor ahead: used")
     end },
+    { "a way out is tried again only while one more try can still change what it is worth by more than it costs", function()
+        local breach  = require("crew.breach")
+        local crew    = bench.crew(40, 40)
+        local lead    = bench.join(crew, "lead", "warrior4", 20, 20)
+        roaring(crew, lead)
+        bench.mob(crew, 1, 21, 20)
+        bench.ready(crew)
+        local goals   = { crew.field.width * 20 + 30 }
+        local trial   = breach.trial
+        local count   = 0
+        breach.trial  = function()
+            count = count + 1
+            return count % 2 == 0 and { dead = true, after = 1000, hp = 0, felled = 0, first = 1 } or { at = goals[1], after = 1000, hp = lead.hp, felled = 1, first = 1 }
+        end
+        local ok, way = pcall(breach.weigh, crew, lead, crew.orders.lead, { goals = goals, steps = require("crew.field").airy(crew.field, goals) }, {
+            held = 5,
+            each = 1000000,
+            cost = 100,
+            scale = function(hp) return hp / lead.hp end,
+            far = 10 * crew.pace,
+            room = 5,
+            sure = {},
+            fetched = {},
+            led = { 1000, 1000, 1000, 1000, 1000 }
+        })
+        breach.trial = trial
+        bench.equal(ok, true, "weighed")
+        bench.equal(way.count > 2 and way.count < 60, true, "a few dozen tries, not hundreds: " .. tostring(way.count))
+    end },
     { "a plan given up is gathered for again once going on is worth more than when it was given up, with a mob awake beside the crew or not", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage4", 10, 10)
