@@ -3634,6 +3634,57 @@ function M.trails(crew, kept, lead, reach)
     return times, late, tows
 end
 
+function M.reckon(times, need, each, cost)
+    table.sort(times)
+    local best = 0
+    for count, after in ipairs(times) do
+        best = count >= need and math.max(best, count * each - cost * after) or best
+    end
+    return best
+end
+
+function M.stays(times, held)
+    local all = { table.unpack(times) }
+    for _ = 1, held do
+        all[#all + 1] = 0
+    end
+    return all
+end
+
+function M.goes(crew, kept, lead, tows, dues, walk, need, each, cost)
+    local width, best, last = crew.field.width, 0, nil
+    local bound             = {}
+    for oid in pairs(kept.bound) do
+        local mob = crew.mobs[oid]
+        if mob ~= nil and M.tow(crew, mob, lead) == nil then
+            bound[#bound + 1] = mob
+        end
+    end
+    for index, due in ipairs(dues) do
+        local steps = math.ceil(walk.paces[index] or index / walk.gain)
+        if steps ~= last then
+            last          = steps
+            local spot    = walk.route[math.min(#walk.route, steps + 1)]
+            local x, y    = spot % width, spot // width
+            local arrives = {}
+            for _, mob in ipairs(bound) do
+                local over            = math.max(0, abs(mob.x - x) - kept.reach.x) + math.max(0, abs(mob.y - y) - kept.reach.y)
+                arrives[#arrives + 1] = over > 0 and math.max(due, math.max(mob.acted + mob.period, mob.still or 0) - crew.now + (over - 1) * mob.period) or due
+            end
+            for other, after in ipairs(dues) do
+                arrives[#arrives + 1] = other <= index and due or (walk.paces[other] or other / walk.gain) <= steps and due or nil
+            end
+            for _, towed in pairs(tows) do
+                for _, after in ipairs(towed) do
+                    arrives[#arrives + 1] = math.max(due, after)
+                end
+            end
+            best = math.max(best, M.reckon(arrives, need, each, cost))
+        end
+    end
+    return best
+end
+
 function M.tow(crew, mob, lead)
     for name, member in pairs(crew.members) do
         if name ~= lead.name and state.present(member) and M.follows(crew, mob, member) then
@@ -4265,12 +4316,14 @@ function M.blast(crew)
     end
     kept.held    = held
     walk.paces   = paces
+    walk.gain    = gain
     local tasks  = pledge ~= nil and M.told(crew, told, lead) or M.shares(crew, kept, plan, lead, harm, each, times, tows, dues, walk)
     local sure   = M.joined(times, tows, tasks, {})
     times        = M.joined(times, tows, tasks, dues)
     brought      = M.joined(brought, tows, tasks, {})
     local comes  = held > 0 and M.pays(brought, held, kept.peak, need, each, cost)
-    local gains  = each <= 0 or M.pays(times, held, kept.peak, need, each, cost)
+    local gains  = each <= 0 or (M.pays(times, held, kept.peak, need, each, cost) and
+        (held == 0 or M.goes(crew, kept, lead, tows, dues, walk, need, each, cost) > M.reckon(M.stays(brought, held), need, each, cost)))
     kept.bides   = false
     kept.breach  = pledge == nil and kept.fire ~= true and kept.closed ~= nil and pays and M.breach(crew, kept, lead, order, {
         held = held,

@@ -1518,8 +1518,8 @@ return {
                 warded(crew, member)
             end
             lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
-            bench.mob(crew, 1, 31, 10, { damage = 100, period = 100000 })
-            bench.mob(crew, 2, 30, 9, { damage = 100, period = 100000 })
+            bench.mob(crew, 1, 31, 10, { damage = 100, period = 2000 })
+            bench.mob(crew, 2, 30, 9, { damage = 100, period = 2000 })
             bench.ready(crew)
             crew.mobs[1].dealt, crew.mobs[2].dealt = { lead = 1 }, { lead = 1 }
             bench.ready(crew)

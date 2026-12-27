@@ -1372,6 +1372,7 @@ function M.engage(crew, me, order)
         return a.y * width + a.x < b.y * width + b.x
     end)
     fight.prize = burst ~= nil and pace > 0 and #herd * tactics.amount(blast.damage or burst.damage, body, nil) / pace / window or 0
+    local lasts = blast ~= nil and blast.seek == true and math.max(0, 1 - (blast.rest or 0) / window) or 1
     local crowd = burst ~= nil and engine.pack(map.terrain, crew.taken, herd, reach.x, reach.y, here, cost, ahead) or nil
     local function pack(x, y)
         local total, count = engine.weigh(crowd, x, y, deals)
@@ -1379,9 +1380,9 @@ function M.engage(crew, me, order)
         for direction = 1, 4 do
             doors = doors + (walk(map, x, y, direction) ~= nil and 1 or 0)
         end
-        return (pace > 0 and total / pace or window) * doors / 4, count
+        return (pace > 0 and total / pace or window) * doors / 4 * lasts, count
     end
-    local followers = burst ~= nil and trail ~= nil and M.closing(crew, me, trail.steps) == false and select(2, pack(me.x, me.y)) or 0
+    local followers = burst ~= nil and trail ~= nil and blast.seek ~= true and M.closing(crew, me, trail.steps) == false and select(2, pack(me.x, me.y)) or 0
     local function trapped(x, y, level)
         local last = leave ~= nil and leave[y * width + x] or nil
         local shut = last ~= nil and 1 - (last >= level * crew.pace and last or 0) / window or 0

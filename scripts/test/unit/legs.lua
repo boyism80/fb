@@ -1086,6 +1086,15 @@ return {
             bench.equal(herd(crew, lead, 1) == 4, case[2] == 4, "mob at " .. case[1])
         end
     end },
+    { "an owner whose plan has weighed what it holds and still seeks walks on, and one whose plan has not keeps its mob", function()
+        for _, case in ipairs({ { true, true }, { false, false } }) do
+            local crew, lead = onward()
+            bench.mob(crew, 1, 18, 10, { dealt = { lead = 1 }, period = 100000 })
+            bench.ready(crew)
+            crew.blast = { spell = "포효검황", held = 1, since = 0, seek = case[1], rest = crew.horizon * crew.pace, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = { [1] = true } }
+            bench.equal(herd(crew, lead, 1) == 4, case[2], "seeks: " .. tostring(case[1]))
+        end
+    end },
     { "an owner seeking for its blast walks on from a mob it holds while that mob is paralysed, and keeps it once it wakes", function()
         for _, case in ipairs({ { 20000, true }, { -1, false } }) do
             local crew, lead = onward()
