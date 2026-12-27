@@ -2657,7 +2657,25 @@ return {
         bench.equal(crew.blast.seek, true, "still gathering")
         bench.equal(crew.blast.dent, 0, "healed back in time")
         local order = crew.orders.lead
-        bench.equal(tactics.dented(crew, order.blasts[1], lead, order, 0, packed, { ahead = 0, mana = lead.mp }) > 0, true, "no time left to heal")
+        bench.equal(tactics.dented(crew, order.blasts[1], lead, order, 0, packed, { rest = 0, mana = lead.mp }) > 0, true, "no time left to heal")
+    end },
+    { "a blow costs a blast nothing while the mobs worth waiting for give the healers time, though enough are held already", function()
+        local crew = bench.crew(41, 41)
+        local lead = bench.join(crew, "lead", "warrior4", 20, 20)
+        local mend = bench.join(crew, "mend", "poet4", 20, 19)
+        roaring(crew, lead)
+        crew.ratios = { [crew.map] = 0.1 }
+        for _, member in ipairs({ lead, mend }) do
+            warded(crew, member)
+        end
+        lead.spells["진백호령"], mend.spells["파력무참"] = true, true
+        for id = 1, 12 do
+            bench.mob(crew, id, 22 + (id - 1) % 3, 18 + (id - 1) // 3, { damage = 500000, hp = 100000000, max_hp = 100000000, dealt = { lead = 1 }, cursed = true })
+        end
+        bench.ready(crew)
+        bench.equal(crew.blast.held, 12, "held")
+        bench.equal(crew.blast.seek, true, "still gathering")
+        bench.equal(crew.blast.dent, 0, "healed back before the wait is over")
     end },
     { "a firing striker waits for its health only when it really climbs", function()
         for _, case in ipairs({ { share = 0.1, waits = true }, { share = 0.7, waits = false } }) do

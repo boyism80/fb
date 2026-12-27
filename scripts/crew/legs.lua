@@ -179,7 +179,7 @@ function M.plan(crew, view, me, worth, exposed, order, rate, fight)
     local blow                                                 = (crew.orders[me.name] or {}).blow or 0
     local bound                                                = blow > 0 and math.max(0, math.ceil(me.hp / (blow * combat.behind * combat.critical.factor)) - 1) or nil
     local direction, blows, gx, gy, top, leap, far, flow, hold, wake = engine.plan(view.native, crew.field.terrain, crew.taken, me.x, me.y, crew.now, crew.pace,
-        math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, crew.brave,
+        math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, math.max(crew.brave, fight and fight.prize or 0),
         exposed, judge, land, bound, piled(crew, me), fight and fight.strokes or nil, fight and fight.toll or nil, fight and fight.leave or nil, fight and fight.shut or nil)
     me.leap                                                    = nil
     me.haven                                                   = gx ~= nil and { x = gx, y = gy, at = crew.now } or nil
@@ -1344,10 +1344,15 @@ function M.engage(crew, me, order)
         end
         return a.y * width + a.x < b.y * width + b.x
     end)
+    fight.prize = burst ~= nil and pace > 0 and #herd * tactics.amount(burst.damage, body, nil) / pace / window or 0
     local crowd = burst ~= nil and engine.pack(map.terrain, crew.taken, herd, reach.x, reach.y, here, cost, ahead) or nil
     local function pack(x, y)
         local total, count = engine.weigh(crowd, x, y, deals)
-        return pace > 0 and total / pace or window, count
+        local doors        = 0
+        for direction = 1, 4 do
+            doors = doors + (walk(map, x, y, direction) ~= nil and 1 or 0)
+        end
+        return (pace > 0 and total / pace or window) * doors / 4, count
     end
     local followers = burst ~= nil and trail ~= nil and M.closing(crew, me, trail.steps) == false and select(2, pack(me.x, me.y)) or 0
     local function trapped(x, y, level)
@@ -1529,7 +1534,7 @@ end
 function M.strays(crew, me)
     local blast, caster = crew.blast, crew.members[crew.blaster or ""]
     local found         = {}
-    if blast == nil or blast.fire == true or caster == nil or caster.name == me.name then
+    if blast == nil or caster == nil or caster.name == me.name then
         return found
     end
     local burst = nil
@@ -1574,7 +1579,7 @@ function M.strays(crew, me)
         end
     end
     local floor, known = blast.floor or {}, crew.known
-    if known ~= nil and (floor.goal or 0) > blast.held then
+    if blast.fire ~= true and known ~= nil and (floor.goal or 0) > blast.held then
         local unseen = hidden(crew, me, caster)
         local dense  = known.share * known.density * floor.keen
         local value  = math.min(each, floor.life) / pace

@@ -3609,11 +3609,14 @@ end
 
 function M.surplus(times, short, each, cost)
     table.sort(times)
-    local best = 0
+    local best, last = 0, 0
     for count, after in ipairs(times) do
-        best = math.max(best, (count - short) * each - cost * after)
+        local gain = (count - short) * each - cost * after
+        if gain > best then
+            best, last = gain, after
+        end
     end
-    return best
+    return best, last
 end
 
 function M.pays(times, held, peak, need, each, cost)
@@ -3717,7 +3720,7 @@ function M.boost(crew, order, blast, lead, aide, after)
 end
 
 function M.dented(crew, plan, lead, order, harm, packed, kept)
-    local mended = lead.hp + M.rise(crew, lead, harm) * kept.ahead
+    local mended = lead.hp + M.rise(crew, lead, harm) * kept.rest
     local whole  = setmetatable({ hp = math.max(0, math.min(lead.max_hp, mended)), mp = kept.mana }, { __index = lead })
     local struck = setmetatable({ hp = math.max(0, math.min(lead.max_hp, mended - order.blow)), mp = kept.mana }, { __index = lead })
     local dent   = 0
@@ -4268,6 +4271,7 @@ function M.blast(crew)
     kept.hold   = fire == true and spent == false and owner == (crew.self or owner) and M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     kept.stride = stride
     kept.coming = coming
+    kept.rest   = math.max(kept.ahead, select(2, M.surplus(seek and times or wait and (shut and dues or brought) or {}, 0, each, cost)))
     kept.dent   = M.dented(crew, plan, lead, order, harm, packed, kept)
     pcall(function()
         local said = string.format(

@@ -1148,6 +1148,39 @@ return {
             bench.equal(apart >= 10, case[3], label)
         end
     end },
+    { "a mate bringing mobs to its caster keeps them in sight after the caster settled on its blast, as before", function()
+        for _, fired in ipairs({ false, true }) do
+            local crew = bench.crew(40, 61)
+            local lead = bench.join(crew, "lead", "warrior4", 20, 45)
+            local mend = bench.join(crew, "mend", "poet4", 20, 31)
+            local herd = {}
+            for index = 1, 5 do
+                herd[index] = bench.mob(crew, index, 16 + index, 26, { period = 800 })
+            end
+            local lost = 0
+            for tick = 1, 24 do
+                crew.now   = crew.now + crew.pace
+                crew.blast = nil
+                bench.ready(crew)
+                crew.blaster = lead.name
+                crew.known   = { shown = {}, share = 1, density = 0 }
+                crew.blast   = { spell = "포효검황", held = 1, since = 0, mana = lead.max_mp, fire = fired, floor = { goal = 20, time = 60000, slow = 800, life = 1000000, keen = 1 }, bound = {} }
+                mend.held    = 0
+                local direction = legs.run(crew, mend, crew.orders.mend)
+                if direction ~= nil then
+                    mend.x, mend.y = after(mend, direction)
+                end
+                for _, mob in ipairs(tick % 3 == 0 and herd or {}) do
+                    if field.sees(crew.field, mob.x, mob.y, mend.x, mend.y) == false then
+                        lost = lost + 1
+                    elseif mob.y < mend.y - 1 then
+                        mob.y = mob.y + 1
+                    end
+                end
+            end
+            bench.equal(lost, 0, "settled " .. tostring(fired) .. ", mate at " .. mend.x .. "," .. mend.y)
+        end
+    end },
     { "a striker waiting for a straggler walks on once a mob can step into its way onward", function()
         for _, case in ipairs({ { 8, 7, true }, { 9, 9, false } }) do
             local crew, lead = onward()
@@ -1206,6 +1239,62 @@ return {
             end
             bench.equal(out, case[2], case[1] .. " more to meet, ended at " .. lead.x .. "," .. lead.y)
         end
+    end },
+    { "a striker gathering for its blast is hit on its way to a tile that holds more, not when a blow costs more than all it could hold", function()
+        for _, case in ipairs({ { 40000, true }, { 1e9, false } }) do
+            local crew  = bench.crew(40, 29)
+            local lead  = bench.join(crew, "lead", "warrior4", 10, 14)
+            local bound = {}
+            for y = 1, 27, 2 do
+                bench.mob(crew, y, 12, y, { dealt = { lead = 1 }, period = 300 })
+                bound[y] = true
+            end
+            for y = 11, 17 do
+                bench.mob(crew, 30 + y, 20, y, { period = 100000, still = crew.now + 100000 })
+                bench.mob(crew, 40 + y, 21, y, { period = 100000, still = crew.now + 100000 })
+            end
+            bench.ready(crew)
+            local spot                                      = { 14 * 40 + 38 }
+            crew.blast                                      = { spell = "포효검황", held = 2, coming = 0, since = 0, dent = case[1], more = 0, nigh = 0, bound = bound, trail = { goals = spot, steps = field.airy(crew.field, spot) } }
+            crew.blaster, crew.blast.pace, crew.blast.fresh = "lead", 1, 0
+            for _ = 1, 10 do
+                local direction = legs.run(crew, lead, crew.orders.lead)
+                if direction ~= nil then
+                    crew.taken[lead.y * 40 + lead.x] = nil
+                    lead.x, lead.y                   = after(lead, direction)
+                    crew.taken[lead.y * 40 + lead.x] = lead
+                end
+                crew.now = crew.now + crew.pace
+            end
+            bench.equal(lead.x > 12, case[2], "a blow costs " .. case[1] .. ", ended at " .. lead.x .. "," .. lead.y)
+        end
+    end },
+    { "a striker gathering for a blast that deals the same at any distance heads for open ground and not along the wall", function()
+        local crew  = bench.crew(29, 29, { { 1, 13 }, { 1, 15 } })
+        local lead  = bench.join(crew, "lead", "warrior4", 0, 14)
+        local mend  = bench.join(crew, "mend", "poet4", 9, 14)
+        crew.map    = 1330
+        local yield = require("crew.yield")
+        yield.ground(1330)
+        yield.grounds[1330] = {}
+        crew.ratios         = { [1330] = 0.1 }
+        for _, member in ipairs({ lead, mend }) do
+            member.buffs["보호"], member.buffs["무장"] = crew.now + 100000, crew.now + 100000
+        end
+        lead.ready["극'백호참"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+        lead.spells["혈겁만파"], lead.spells["포효검황"] = true, nil
+        lead.spells["진백호령"], mend.spells["파력무참"] = true, true
+        crew.scouted = {}
+        for index in ipairs(require("crew.field").posts(crew.field)) do
+            crew.scouted[index] = crew.now + 1
+        end
+        for index = 0, 7 do
+            bench.mob(crew, index + 1, 1 + index % 2, 17 + index % 3, { damage = 1, hp = 1e8, max_hp = 1e8, period = 100000, dealt = { lead = 1 } })
+        end
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.spell, "혈겁만파", "a blast is planned")
+        bench.equal(crew.blast.fire, false, "still gathering")
+        bench.equal(legs.engage(crew, lead, crew.orders.lead), 2, "goes out through the gap")
     end },
     { "a striker gathering for a blast that fades with distance steps where the mobs can close in, not back to the wall", function()
         local crew  = bench.crew(29, 29)
