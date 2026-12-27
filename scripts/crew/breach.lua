@@ -89,7 +89,7 @@ function M.scene(crew, lead, order, trail)
         scene.blows[#scene.blows + 1] = { cost = strike.cost, rate = strike.cost * strike.rate, spell = strike.spell, mark = strike.mark }
     end
     if doom ~= nil and lead.mp >= doom.mp then
-        scene.blows[#scene.blows + 1] = { cost = doom.spend(lead) / math.max(1, lead.hp), rate = doom.rate, spell = doom.spell, kills = true }
+        scene.blows[#scene.blows + 1] = { cost = doom.spend(lead) / math.max(1, lead.hp), rate = doom.cost * doom.rate, spell = doom.spell, kills = true }
     end
     for _, mob in pairs(crew.mobs) do
         local hits = {}

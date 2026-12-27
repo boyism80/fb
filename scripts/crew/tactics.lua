@@ -106,7 +106,7 @@ local function kit(member)
                             spell.physical
                     })
             elseif spell.role == "STRIKE" and spell.cone == nil and spell.delay == nil and spell.hp_cost == 1 then
-                found.doom = { spell = name, mp = number(spell.mp), spend = spell.hp, damage = spell.damage }
+                found.doom = { spell = name, mp = number(spell.mp), spend = spell.hp, cost = spell.hp_cost, rate = (spell.damage_hp or 0) / spell.hp_cost, damage = spell.damage }
             elseif spell.role == "STRIKE" and spell.front == true and spell.delay == nil then
                 if found.strike == nil or spell.hp_cost < found.strike.cost then
                     local least  = type(spell.mp) == "function" and spell.mp({ hp = 0, mp = 0 }) or number(spell.mp)

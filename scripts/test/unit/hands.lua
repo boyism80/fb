@@ -1562,6 +1562,7 @@ return {
             local mend = bench.join(crew, "mend", "poet4", 21, 21)
             roaring(crew, lead)
             lean(1578)
+            lead.spells["동귀어진"] = true
             crew.map, crew.onward = 1578, { map = 7 }
             crew.route            = function(map)
                 return map
