@@ -3303,8 +3303,8 @@ return {
             lead.hp = lead.max_hp * share // 100
             bench.ready(crew)
             lead.swung   = crew.now + 1000
-            local action = hands.act(crew, lead, crew.orders.lead)
-            return action ~= nil and action.spell == "건곤대나이"
+            local order  = crew.orders.lead
+            return hands.affords(crew, lead, order, math.floor(lead.hp * order.strike.cost), 2)
         end
         bench.equal(strikes(100, 4, 2154), true, "full hp beside four")
         bench.equal(strikes(100, 4, 0), true, "full hp beside four with a dry healer")
@@ -3315,6 +3315,32 @@ return {
         bench.equal(strikes(45, 4, 2154), false, "a little less does not")
         bench.equal(strikes(50, 4, 0), true, "half hp beside four with a dry healer that charges first")
         bench.equal(strikes(45, 4, 0), false, "a little less with a dry healer")
+    end },
+    { "a striker low on hp holds its strike for the heals it can wait for, but not while a big heal would spill or the blow kills", function()
+        local function strikes(share, life, ready)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "warrior63", 10, 10, { defense = -40 })
+            local mend = bench.join(crew, "mend", "poet63", 12, 12, { mp = 2154 })
+            for index, spot in ipairs({ { 11, 10 }, { 10, 11 }, { 10, 9 } }) do
+                bench.mob(crew, index, spot[1], spot[2], { damage = 110, period = 1100, hp = life, max_hp = 17000 })
+            end
+            if ready ~= nil then
+                mend.spells["백호의희원"] = true
+                mend.ready["백호의희원"]  = ready and 0 or crew.now + 60000
+            end
+            lead.hp = lead.max_hp * share // 100
+            bench.ready(crew)
+            lead.swung   = crew.now + 1000
+            local action = hands.act(crew, lead, crew.orders.lead)
+            return action ~= nil and action.spell == "건곤대나이", crew.orders.mend.burst ~= nil
+        end
+        bench.equal(strikes(30, 17000), false, "waits for the heals")
+        bench.equal(strikes(90, 17000), true, "no room left to fill")
+        bench.equal(strikes(30, 100), true, "the blow kills")
+        local struck, known = strikes(30, 17000, true)
+        bench.equal(known, true, "the healer plans the big heal")
+        bench.equal(struck, true, "the big heal would spill")
+        bench.equal(strikes(30, 17000, false), false, "the big heal is far off")
     end },
     { "a striker with a side open counts every blow before the first heal critical for its hp strike once the blows come before it could step away", function()
         local function strikes(share)

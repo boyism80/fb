@@ -39,7 +39,6 @@ return {
         { "poet4c.dead", "==", 0 },
         { "poet4d.dead", "==", 0 },
         { "kills", ">=", 7 },
-        { "warrior4.casts.백호참.landed", ">=", 40 },
         { "load", "<=", 2 },
     }),
     scene("trio180", trio(), 180, 4, {

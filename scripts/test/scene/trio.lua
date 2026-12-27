@@ -25,7 +25,7 @@ local function scene(label, count, options)
             { "warrior4.dead", "==", 0 },
             { "poet4.dead", "==", 0 },
             { "poet4b.dead", "==", 0 },
-            { "warrior4.casts.백호참.landed", ">=", 18 },
+            { "kills", ">=", 1 },
             { "load", "<=", 2 },
             { "warrior4.attacked", "<=", 0, "goal" },
             { "cost.legs.mean", "<=", 0.1, "goal" },

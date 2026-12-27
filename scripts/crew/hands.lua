@@ -56,6 +56,50 @@ function M.affords(crew, me, order, cost, face)
     return false
 end
 
+function M.brink(crew, me, by)
+    local level = me.max_hp
+    for name, plan in pairs(crew.orders) do
+        local healer = crew.members[name]
+        if healer ~= nil and healer ~= me and plan.lead == me.name and state.present(healer) and field.sees(crew.field, healer.x, healer.y, me.x, me.y) then
+            if plan.burst ~= nil and (healer.ready[plan.burst.spell] or 0) <= by then
+                level = math.min(level, me.max_hp - tactics.amount(magic.spells[plan.burst.spell].hp, healer))
+            end
+            if plan.wave ~= nil and (healer.ready[plan.wave.spell] or 0) <= by then
+                local mates, body = tactics.flock(crew, healer)
+                for index, mate in ipairs(mates) do
+                    level = mate == me and math.min(level, me.max_hp - magic.spells[plan.wave.spell].share(body, index)) or level
+                end
+            end
+        end
+    end
+    return level
+end
+
+function M.rest(crew, me, order, strike, flows)
+    local window     = crew.pace * crew.horizon
+    local heal, dose = 0, 0
+    for _, flow in ipairs(flows) do
+        local plan = crew.orders[flow.by]
+        heal       = heal + (flow.at <= crew.now + window and flow.hp / flow.every or 0)
+        dose       = math.max(dose, plan ~= nil and plan.steady ~= nil and plan.steady.hp or flow.hp)
+    end
+    local room = math.min(me.max_hp - 2 * dose, M.brink(crew, me, crew.now + window))
+    if heal == 0 or me.hp > room then
+        return 0, me.hp
+    end
+    local beats = math.min(window // crew.beat, math.max(1, math.ceil((room - me.hp) / (heal * crew.beat))))
+    return beats, math.min(me.max_hp, me.hp + heal * beats * crew.beat)
+end
+
+function M.closes(crew, me, strike)
+    for _, mob in pairs(crew.mobs) do
+        if math.abs(mob.x - me.x) + math.abs(mob.y - me.y) == 1 and tactics.struck(crew, me, strike, mob) >= mob.hp then
+            return true
+        end
+    end
+    return false
+end
+
 local function opening(crew, me, order)
     local strike, now = order.strike, crew.now
     if strike == nil or order.bereft == true or (me.vow ~= nil and next(me.vow.spells) ~= nil) or (me.mp < strike.mp and order.drink == nil and order.charge == nil) then
@@ -94,6 +138,12 @@ local function opening(crew, me, order)
             end
         end
         at, hp = math.max(at, now + high * crew.beat), body(high)
+    end
+    if M.closes(crew, me, strike) == false then
+        local beats, level = M.rest(crew, me, order, strike, flows)
+        if beats > 0 then
+            at, hp = math.max(at, now + beats * crew.beat), math.max(hp, level)
+        end
     end
     local every = heal > 0 and math.min(window, math.max(crew.beat, hp * strike.cost / heal)) or window
     local spare = strike.cost <= 0 and 0 or heal > 0 and math.min(window, (me.max_hp - hp) / heal) or window
@@ -877,6 +927,9 @@ end
 
 function M.strike(crew, me, order, strike, mark)
     local now, best = crew.now, mark.best
+    if tactics.struck(crew, me, strike, best) < best.hp and M.rest(crew, me, order, strike, tactics.relief(crew, me)) > 0 then
+        return nil
+    end
     if M.affords(crew, me, order, math.floor(me.hp * strike.cost), mark.facing) == false or M.pays(crew, me, order, strike, best, mark.wide, mark.aim) == false then
         return nil
     end

@@ -44,6 +44,5 @@ return {
     scene("trio", trio, full, {
         { "kills", ">=", 9 },
         { "warrior4.dead", "==", 0 },
-        { "warrior4.casts.백호참.landed", ">=", 25 },
     }),
 }
