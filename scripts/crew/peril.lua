@@ -37,6 +37,16 @@ function M.unbeaten(crew)
     return found
 end
 
+function M.menaces(defense)
+    local found = {}
+    for id, mob in pairs(hunting.mobs) do
+        if M.seeks(mob) and M.hits(mob) and (mob.damage or 0) > 0 and (mob.speed or 0) > 0 then
+            found[id] = { hit = tactics.soak(((mob.least or mob.damage) + mob.damage) / 2 + rain.extra(mob), defense), period = mob.speed }
+        end
+    end
+    return found
+end
+
 function M.threats(crew, mobs, step)
     local kinds, seen = {}, {}
     for _, sight in ipairs(mobs) do

@@ -155,6 +155,55 @@ local function town(walks)
     return brain, bot, sent, bag
 end
 
+local function stroll(walks, body, mobs, toll)
+    local brain, bot, sent = town(walks)
+    local names            = { "현자의기원", "해독", body.spells ~= nil and "공력증강" or "귀환" }
+    local seen             = { hp = 400000, max_hp = 812500, mp = 100000, max_mp = 100000, defense = -72, now = 0, buffs = {}, buff_left = {}, spells = {}, pace = { step = 20 } }
+    sent.casts, sent.mobs  = {}, mobs
+    sent.cut               = body.cut
+    for slot, name in ipairs(names) do
+        seen.spells[slot] = { name = name, slot = slot }
+    end
+    for key, value in pairs(body) do
+        seen[key] = value
+    end
+    function brain:observe()
+        local copy = {}
+        for key, value in pairs(seen) do
+            copy[key] = value
+        end
+        return copy
+    end
+    function brain:watch(_, _, wait)
+        sent.waited = wait
+        return true
+    end
+    function brain:distances(_, detour)
+        return { [2] = next(detour.tolls or {}) ~= nil and 100 + toll or 100 }
+    end
+    function brain:cast(_, slot)
+        sent.casts[#sent.casts + 1] = names[slot] .. "@" .. #sent.walked
+        seen.mp                     = seen.mp - 30
+        if names[slot] == "현자의기원" then
+            seen.hp = seen.hp + 5000
+        elseif names[slot] == "공력증강" then
+            seen.mp = seen.max_mp
+        elseif names[slot] == "해독" then
+            seen.buffs, seen.buff_left = {}, {}
+        end
+    end
+    local arrived, event = trip.go(brain, bot, { maps = { 2 } }, {})
+    return sent, arrived, event
+end
+
+local function weasels(count, gap)
+    local found = {}
+    for index, side in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        found[#found + 1] = index <= count and { oid = index, id = 1500, x = 5 + side[1] * gap, y = 5 + side[2] * gap, ratio = 1, acted = -750 } or nil
+    end
+    return found
+end
+
 return {
     { "the bank's own window tells what was left there, a window that never came tells nothing", function()
         bench.equal(counter.balance("UNANSWERED", { message = "제가 1500전을 보관하고 있습니다. 얼마나 돌려드릴까요?" }), 1500, "the amount asked back")
@@ -908,5 +957,57 @@ return {
             bench.equal((memory.shared or {}).mate, case.tried, "remembers the try after " .. case.event)
             bench.equal(sent.walked[1].range, 4, "as near as a trade needs")
         end
+    end },
+    { "a poisoned walker lifts the poison before it mends a wound that is smaller than what the poison still takes", function()
+        local sent = stroll({ { type = "HURT", map = 1, x = 5, y = 5 }, { type = "ARRIVED", map = 2, x = 5, y = 5 } }, { hp = 807000, buffs = { "중독" }, buff_left = { ["중독"] = 15000 } }, {}, 0)
+        bench.equal((sent.casts[1] or ""):match("^[^@]+"), "해독", "the poison goes first")
+    end },
+    { "a wounded walker does not stand to mend while chasers would take more than the mend gives", function()
+        local sent = stroll({ { type = "HURT", map = 1, x = 5, y = 5 }, { type = "ARRIVED", map = 2, x = 5, y = 5 } }, {}, weasels(2, 3), 1000)
+        bench.equal(#sent.casts, 0, "walks on")
+        bench.equal(#sent.walked, 2, "both walks")
+    end },
+    { "a wounded walker out of reach mends in place until it can take what the road ahead costs", function()
+        local sent = stroll({ { type = "HURT", map = 1, x = 5, y = 5 }, { type = "ARRIVED", map = 2, x = 5, y = 5 } }, { hp = 780000 }, {}, 1000)
+        bench.equal(#sent.casts, 6, "as many mends as fit")
+        bench.equal(sent.casts[6], "현자의기원@0", "all before the first step")
+    end },
+    { "a walker that the mobs around it can fell before its next look leaves by its recall, a hale one walks on", function()
+        local walks                = { { type = "JUMPED", map = 9, to = 9, x = 5, y = 5, detail = "귀환" }, { type = "ARRIVED", map = 2, x = 5, y = 5 } }
+        local sent, arrived, event = stroll(walks, { hp = 60000 }, weasels(4, 1), 1000)
+        bench.equal(sent.detours[1].leap, 1, "takes the recall")
+        bench.equal(arrived, false, "the trip ends there")
+        bench.equal(event.type, "FLED", "told as a flight")
+        local hale, reached = stroll({ { type = "ARRIVED", map = 2, x = 5, y = 5 } }, { hp = 812500 }, weasels(4, 1), 1000)
+        bench.equal(hale.detours[1].leap, nil, "no recall at full health")
+        bench.equal(reached, true, "arrives")
+    end },
+    { "a chaser is timed against a walked tile, not against how fast the server answers", function()
+        local found = trip.menaces({ [1500] = { hit = 28000, period = 750 } }, { max_hp = 812500, pace = { step = 20 } }, nil)
+        bench.equal(found[1500].lag, 750 / trip.pace, "one tile of the chaser")
+    end },
+    { "a walker shut in by a mob leaves by its recall when the wait for it would be its end, else it waits", function()
+        local shut   = { type = "OCCUPIED", detail = "MOB", oid = 1, map = 1, x = 6, y = 5, gx = 7, gy = 5 }
+        local arrive = { type = "ARRIVED", map = 2, x = 5, y = 5 }
+        local ermine = { { oid = 1, id = 1502, x = 6, y = 5, ratio = 1, speed = 750, acted = -200 } }
+        local sent, arrived, event = stroll({ shut, { type = "JUMPED", map = 9, to = 9, x = 5, y = 5, detail = "귀환" }, arrive }, { hp = 60000, cut = true }, ermine, 1000)
+        bench.equal(sent.detours[2].leap, 1, "takes the recall")
+        bench.equal(arrived, false, "the trip ends there")
+        bench.equal(event.type, "FLED", "told as a flight")
+        bench.equal(sent.waited, nil, "no wait beside it")
+        local calm, reached = stroll({ shut, arrive }, { hp = 800000, cut = true }, ermine, 1000)
+        bench.equal(calm.waited, 750, "a hale one waits for it")
+        bench.equal(reached, true, "and goes on")
+    end },
+    { "a walker too dry to mend fills its mana before a road that costs more than it has, not before a safe one nor while poisoned", function()
+        local learned = { { name = "공력증강", slot = 3 }, { name = "현자의기원", slot = 1 } }
+        local arrive  = { type = "ARRIVED", map = 2, x = 5, y = 5 }
+        local function first(body, toll)
+            body.spells, body.hp = learned, body.hp or 780000
+            return (stroll({ { type = "HURT", map = 1, x = 5, y = 5 }, arrive }, body, {}, toll)).casts[1]
+        end
+        bench.equal(first({ mp = 100 }, 100000), "공력증강@0", "fills it before the first step")
+        bench.equal(first({ mp = 100 }, 0), nil, "a safe road needs none")
+        bench.equal(first({ mp = 100, hp = 40000, buffs = { "중독" }, buff_left = { ["중독"] = 30000 }, max_mp = 2000000 }, 100000), nil, "the poison would take what is left")
     end },
 }

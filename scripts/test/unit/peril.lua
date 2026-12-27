@@ -155,5 +155,12 @@ return {
             bench.equal(stranded[id], true, "what was barred stays barred")
         end
         bench.equal(more > 0, true, "mobs too slow to catch it are barred only without the means")
+    end },
+    { "a road is priced by every mob that chases and strikes, also those the body would beat", function()
+        local found = peril.menaces(0)
+        bench.equal(found[weak] ~= nil and found[hard] ~= nil, true, "weak and hard alike")
+        for id in pairs(found) do
+            bench.equal(peril.seeks(hunting.mobs[id]), true, "only chasers")
+        end
     end }
 }

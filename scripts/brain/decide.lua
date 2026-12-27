@@ -10,8 +10,6 @@ local peer     = require("crew.peer")
 local seek     = require("crew.seek")
 local yield    = require("crew.yield")
 local peril    = require("crew.peril")
-local rain     = require("crew.rain")
-local tactics  = require("crew.tactics")
 local share    = require("crew.share")
 local split    = require("crew.split")
 local combat   = require("crew.data.combat")
@@ -323,14 +321,7 @@ trip.dangers = function(brain, bot)
     local beside = yield.crew(here)
     if wary[owner] == nil or wary[owner].sign ~= sign then
         table.insert(alone, 1, beside)
-        local menaces = {}
-        for _, id in ipairs(peril.unbeaten(beside)) do
-            local mob = hunting.mobs[id]
-            if (mob.speed or 0) > 0 then
-                menaces[id] = { hit = tactics.soak(((mob.least or mob.damage or 0) + (mob.damage or 0)) / 2 + rain.extra(mob), built[1].defense or 0), period = mob.speed }
-            end
-        end
-        wary[owner] = { sign = sign, perilous = peril.barred(alone, step, mine.self.means == false and yield.crew({ built[1] }) or nil), menaces = menaces }
+        wary[owner] = { sign = sign, perilous = peril.barred(alone, step, mine.self.means == false and yield.crew({ built[1] }) or nil), menaces = peril.menaces(built[1].defense or 0) }
     end
     return { threats = peril.threats(beside, brain:mobs(bot) or {}, step), perilous = wary[owner].perilous, menaces = wary[owner].menaces, shunned = {},
         passages = mine.self.passes == true, reclaims = mine.self.insured == true }
