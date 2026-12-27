@@ -514,6 +514,30 @@ return {
         bench.equal(trip.walks(brain, bot, { maps = { 7 } }, { 2 }, 7), false, "balked")
         trip.balked.buyer = nil
     end },
+    { "with no way on foot each failed jump is spent, and the walk then stops", function()
+        local lost                  = { type = "NO_ROUTE", map = 1, x = 5, y = 5 }
+        local brain, bot, sent, bag = town({ { type = "LEAP_FAILED", detail = "노란비서", map = 1, x = 5, y = 5 }, lost })
+        bag["노란비서"] = 2
+        sent.leaps = { options = { { index = 1, cost = 30, side = 1 } } }
+        local arrived, event = trip.go(brain, bot, { maps = { 7 } })
+        bench.equal(arrived, false, "arrived")
+        bench.equal(event.type, "NO_ROUTE", "why")
+        bench.equal(#sent.walked, 2, "walks")
+        bench.equal(sent.detours[1].leap, 1, "jumps first")
+        bench.equal(sent.detours[2].leap, nil, "not again")
+    end },
+    { "a jump that lands where there is still no way on foot is not taken again", function()
+        local landed                = { type = "JUMPED", detail = "노란비서", map = 1, x = 9, y = 9 }
+        local lost                  = { type = "NO_ROUTE", map = 1, x = 9, y = 9 }
+        local brain, bot, sent, bag = town({ landed, lost, lost })
+        bag["노란비서"] = 2
+        sent.leaps = { options = { { index = 1, cost = 30, side = 1 } } }
+        local arrived, event = trip.go(brain, bot, { maps = { 7 } })
+        bench.equal(arrived, false, "arrived")
+        bench.equal(event.type, "NO_ROUTE", "why")
+        bench.equal(sent.detours[1].leap, 1, "jumps first")
+        bench.equal(sent.detours[2].leap, nil, "not again")
+    end },
     { "a walk to the entrance jumps where the jump is shorter", function()
         local brain, bot, sent, bag = town({ { type = "JUMPED", map = 1, x = 9, y = 9 }, { type = "HOPPED", to = 2 } })
         bag["노란비서"] = 2

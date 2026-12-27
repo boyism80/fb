@@ -340,6 +340,7 @@ public:
     bool                                                 active(uint32_t bot) const;
     void                                                 release();
     async::task<event>                                   walk(std::shared_ptr<game_bot> bot, const destination& destination, const detour& detour);
+    async::task<event>                                   leap(std::shared_ptr<game_bot> bot, const detour& detour);
     async::task<bool>                                    synced(std::shared_ptr<game_bot> bot);
     async::task<bool>                                    unlatch(std::shared_ptr<game_bot> bot, fb::model::enum_value::DIRECTION direction);
     async::task<event>                                   talk(std::shared_ptr<game_bot> bot, std::shared_ptr<fb::protocol::header> opening, std::vector<answer> answers);

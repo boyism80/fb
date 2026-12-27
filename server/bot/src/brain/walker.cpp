@@ -69,6 +69,65 @@ void brain::swinging(uint32_t bot)
         found->second.swung = clock::now();
 }
 
+async::task<brain::event> brain::leap(std::shared_ptr<game_bot> bot, const detour& detour)
+{
+    constexpr auto POSITION = game_resp::position::opcode;
+    constexpr auto MAP      = game_resp::map_config<fb::protocol::CLIENT_VERSION::v550>::opcode;
+
+    auto  map    = bot->map();
+    auto  here   = bot->position();
+    auto& jump   = detour.jumps[detour.leap.value()];
+    auto  means  = jump.spell.empty() ? jump.item : jump.spell;
+    auto  input  = jump.inputs.contains(detour.side) ? jump.inputs.at(detour.side) : std::string{};
+    auto  spell  = bot->get_spell(bot->get_spell_slot_by_name(jump.spell));
+    auto  slot   = jump.spell.empty() ? bot->get_item_slot_by_name(jump.item) : bot->get_spell_slot_by_name(jump.spell);
+    auto  usable = jump.spell.empty() ? bot->has_item(slot) : spell.has_value();
+    auto  landed = std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>{};
+    if (usable)
+    {
+        this->jumping(bot->id, means);
+        this->act(bot->id, "cast");
+        try
+        {
+            if (jump.spell.empty())
+                landed = co_await bot->first_of({MAP, POSITION}, *bot->make<game_reqs::item_active>(slot), STEP_TIMEOUT);
+            else
+                landed = co_await bot->first_of({MAP, POSITION},
+                                                *bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(spell->type), slot, input, 0u, here),
+                                                STEP_TIMEOUT);
+        }
+        catch (const std::exception&)
+        {
+            if (bot->aborted())
+                co_return event{"TRANSFERRED", map, here, means};
+        }
+    }
+
+    if (landed.first == MAP)
+    {
+        try
+        {
+            std::ignore = co_await bot->request_by_opcode(
+                POSITION,
+                nullptr,
+                [](const fb::protocol::header&) {
+                    return true;
+                },
+                STEP_TIMEOUT);
+        }
+        catch (const std::exception&)
+        {
+            if (bot->aborted())
+                co_return event{"TRANSFERRED", map, here, means};
+        }
+    }
+
+    if (landed.first != 0 && (bot->map() != map || bot->position() != here))
+        co_return event{"JUMPED", bot->map(), bot->position(), means};
+
+    co_return event{"LEAP_FAILED", map, here, means};
+}
+
 async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const destination& destination, const detour& detour)
 {
     constexpr auto CONFIRM  = game_resp::move_confirm<fb::protocol::CLIENT_VERSION::v550>::opcode;
@@ -185,8 +244,14 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
 
         auto level = bot->level();
         auto plan  = atlas.route(map, here, destination.maps, level, detour.closed, detour.perilous, detour.shunned);
+        auto first = checked.has_value() == false;
         if (plan.has_value() == false)
+        {
+            if (first && detour.leap.has_value())
+                co_return co_await this->leap(bot, detour);
+
             co_return event{"NO_ROUTE", map, here};
+        }
 
         auto final = plan->hops.empty();
         if (final && destination.at.has_value() == false)
@@ -205,64 +270,9 @@ async::task<brain::event> brain::walk(std::shared_ptr<game_bot> bot, const desti
 
         if (checked.has_value() && checked != map)
             co_return event{"HOPPED", map, here};
-        auto first = checked.has_value() == false;
-        checked    = map;
+        checked = map;
         if (first && detour.leap.has_value())
-        {
-            {
-                auto& jump   = detour.jumps[detour.leap.value()];
-                auto  input  = jump.inputs.contains(detour.side) ? jump.inputs.at(detour.side) : std::string{};
-                auto  spell  = bot->get_spell(bot->get_spell_slot_by_name(jump.spell));
-                auto  slot   = jump.spell.empty() ? bot->get_item_slot_by_name(jump.item) : bot->get_spell_slot_by_name(jump.spell);
-                auto  usable = jump.spell.empty() ? bot->has_item(slot) : spell.has_value();
-                auto  landed = std::pair<uint8_t, std::shared_ptr<fb::protocol::header>>{};
-                if (usable)
-                {
-                    this->jumping(bot->id, jump.spell.empty() ? jump.item : jump.spell);
-                    this->act(bot->id, "cast");
-                    try
-                    {
-                        if (jump.spell.empty())
-                            landed = co_await bot->first_of({MAP, POSITION}, *bot->make<game_reqs::item_active>(slot), STEP_TIMEOUT);
-                        else
-                            landed = co_await bot->first_of({MAP, POSITION},
-                                                            *bot->make<game_reqs::spell_cast>(static_cast<fb::model::enum_value::SPELL_TYPE>(spell->type), slot, input, 0u, here),
-                                                            STEP_TIMEOUT);
-                    }
-                    catch (const std::exception&)
-                    {
-                        if (bot->aborted())
-                            co_return event{"TRANSFERRED", map, here, jump.spell.empty() ? jump.item : jump.spell};
-                    }
-                }
-
-                if (landed.first == MAP)
-                {
-                    try
-                    {
-                        std::ignore = co_await bot->request_by_opcode(
-                            POSITION,
-                            nullptr,
-                            [](const fb::protocol::header&) {
-                                return true;
-                            },
-                            STEP_TIMEOUT);
-                    }
-                    catch (const std::exception&)
-                    {
-                        if (bot->aborted())
-                            co_return event{"TRANSFERRED", map, here, jump.spell.empty() ? jump.item : jump.spell};
-                    }
-                }
-
-                if (landed.first != 0)
-                {
-                    co_return event{"JUMPED", bot->map(), bot->position(), jump.spell.empty() ? jump.item : jump.spell};
-                }
-
-                co_return event{"LEAP_FAILED", map, here, jump.spell.empty() ? jump.item : jump.spell};
-            }
-        }
+            co_return co_await this->leap(bot, detour);
 
         auto occupied = std::unordered_set<uint64_t>{};
         for (auto& [_, entry] : bot->sight.entries())

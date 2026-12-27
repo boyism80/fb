@@ -128,7 +128,11 @@ function M.react(detour, event, final)
         detour.spent, detour.idle = {}, {}
         return "on"
     end
-    if event.type == "JUMPED" or event.type == "HURT" then
+    if event.type == "JUMPED" then
+        detour.landed = event.detail
+        return "on"
+    end
+    if event.type == "HURT" then
         return "on"
     end
     if event.type == "LEAP_FAILED" then
@@ -232,6 +236,8 @@ local function leap(brain, bot, destination, detour)
     for _, learned in ipairs(seen.spells or {}) do
         known[learned.name] = true
     end
+    local landed             = detour.landed
+    detour.landed            = nil
     detour.leap, detour.side = nil, nil
     detour.jumps             = M.jumps(known, seen.mp or 0, (seen.max_mp or 0) - (seen.mp or 0), carried(bot), seen.nation, combat.walk, seen.ghost)
     if #detour.jumps == 0 then
@@ -239,7 +245,10 @@ local function leap(brain, bot, destination, detour)
     end
     local here  = bot:position()
     local found = brain:leaps(bot, destination, detour, { map = bot:map(), x = here[1], y = here[2], level = seen.level })
-    local best  = found ~= nil and M.leap(detour.jumps, found, detour.spent) or nil
+    if landed ~= nil and found ~= nil and found.walk == nil then
+        detour.spent[landed] = true
+    end
+    local best = found ~= nil and M.leap(detour.jumps, found, detour.spent) or nil
     if best == nil then
         return
     end
