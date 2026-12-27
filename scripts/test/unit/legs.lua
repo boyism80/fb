@@ -1086,6 +1086,19 @@ return {
             bench.equal(herd(crew, lead, 1) == 4, case[2] == 4, "mob at " .. case[1])
         end
     end },
+    { "an owner of a blast does not walk through a wall tile it could not leave again before the mobs close it", function()
+        for _, case in ipairs({ { 1, true }, { 9, false } }) do
+            local crew, lead = onward()
+            lead.x, lead.y   = 1, 5
+            bench.mob(crew, 1, case[1], 6, { period = 500, acted = crew.now - 500 })
+            bench.mob(crew, 2, case[1], 4, { period = 500, acted = crew.now - 500 })
+            bench.ready(crew)
+            local clear = legs.sealed(crew, { bound = { [1] = true, [2] = true } }, tactics.roomy(crew.field), 2 * crew.horizon * crew.pace)
+            local taken = legs.narrows(crew, lead, clear)
+            bench.equal(taken[5 * crew.field.width] ~= nil, case[2], "the wall tile beside it with mobs at " .. case[1])
+            bench.equal(taken[7 * crew.field.width + 1], nil, "an open tile")
+        end
+    end },
     { "an owner whose plan has weighed what it holds and still seeks walks on, and one whose plan has not keeps its mob", function()
         for _, case in ipairs({ { true, true }, { false, false } }) do
             local crew, lead = onward()

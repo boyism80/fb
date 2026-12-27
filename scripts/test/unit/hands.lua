@@ -1621,6 +1621,56 @@ return {
         bench.equal(scene({ { 30, 21 } }).blast.nigh, 1, "one that sees only the healer beside the striker comes as well")
         bench.equal(crew.blast.fire, true, "fires at once")
     end },
+    { "an area caster that has decided to cast beside a wall first walks to an open tile near it", function()
+        lean(1578)
+        local legs = require("crew.legs")
+        local crew = bench.crew(40, 40, nil, { { 39, 20, false, 7 } })
+        local lead = bench.join(crew, "lead", "warrior4", 0, 20)
+        roaring(crew, lead)
+        warded(crew, bench.join(crew, "mend", "poet4", 0, 24))
+        lead.spells["동귀어진"] = true
+        crew.map, crew.onward = 1578, { map = 7 }
+        crew.route            = function(map)
+            return map
+        end
+        warded(crew, lead)
+        crew.harm, crew.fought = 1000000000, 100000
+        for id = 1, 16 do
+            bench.mob(crew, id, 4 + (id - 1) % 4, 18 + (id - 1) // 4, { damage = 100, dealt = { lead = 1 } })
+        end
+        for _ = 1, 40 do
+            bench.ready(crew)
+            crew.known.count = crew.field.width * crew.field.height
+            if crew.blast ~= nil and crew.blast.fire == true then
+                break
+            end
+            crew.now = crew.now + 250
+        end
+        bench.equal(crew.blast ~= nil and crew.blast.fire, true, "beside the wall: it means to cast")
+        bench.equal(crew.blast.hold, true, "but holds while an open tile is a step away")
+        for _ = 1, 40 do
+            if crew.blast.hold ~= true then
+                break
+            end
+            local step = legs.run(crew, lead, crew.orders.lead)
+            if step ~= nil then
+                lead.x, lead.y = require("crew.field").walk(crew.field, lead.x, lead.y, step)
+            end
+            crew.now = crew.now + crew.pace
+            bench.ready(crew)
+        end
+        bench.equal(crew.blast.fire == true and crew.blast.hold == false, true, "until it stands on one")
+        bench.equal(tactics.room(crew.field, lead.x, lead.y), 1, "with no wall beside it")
+        lead.x, lead.y, crew.blast.hold = 0, 20, true
+        for id, tile in ipairs({ { 0, 19 }, { 1, 20 }, { 0, 21 } }) do
+            crew.mobs[id].x, crew.mobs[id].y = tile[1], tile[2]
+        end
+        for _ = 1, 40 do
+            crew.now = crew.now + crew.pace
+            bench.ready(crew)
+        end
+        bench.equal(crew.blast.fire == true and crew.blast.hold == false, true, "shut in by mobs: it does not wait for a tile it cannot reach")
+    end },
     { "a blast owner walled in by mobs and a mate knows it cannot walk on", function()
         local function closed(side, others)
             local crew = bench.crew(40, 40, nil, { { 0, 20, false, 7 } })

@@ -58,6 +58,7 @@ function M.scene(crew, lead, order, trail)
         width = width,
         steps = trail.steps,
         goals = {},
+        roomy = {},
         still = trail.still == true,
         start = lead.y * width + lead.x,
         hp = lead.hp,
@@ -76,6 +77,9 @@ function M.scene(crew, lead, order, trail)
     }
     for _, key in ipairs(trail.goals or {}) do
         scene.goals[key] = true
+    end
+    for key in pairs(trail.still ~= true and tactics.room(map, lead.x, lead.y) < 1 and trail.steps or {}) do
+        scene.roomy[key] = tactics.room(map, key % width, key // width) == 1 or nil
     end
     for _, flow in ipairs(tactics.relief(crew, lead)) do
         scene.heal = scene.heal + flow.hp / flow.every
@@ -153,7 +157,7 @@ local function route(scene, me, holds, hp)
         end
         if done[key] == nil then
             done[key] = true
-            if scene.goals[key] then
+            if scene.goals[key] or scene.roomy[key] then
                 local path, goal = {}, key
                 while key ~= me do
                     path[#path + 1] = key
@@ -197,7 +201,7 @@ function M.trial(scene, roll, limit)
     local path           = route(scene, me, holds, hp)
     local mapped         = true
     while now < limit do
-        if scene.goals[me] or path == nil then
+        if scene.goals[me] or scene.roomy[me] or path == nil then
             break
         end
         if free <= now then
@@ -267,7 +271,7 @@ function M.trial(scene, roll, limit)
         hp  = math.min(scene.most, hp + scene.heal * (after - now))
         now = after
     end
-    if scene.goals[me] then
+    if scene.goals[me] or scene.roomy[me] then
         return { at = me, after = now, hp = hp, felled = felled, first = first, cut = cut }
     end
     return { at = me, after = math.min(now, limit), hp = hp, felled = felled, first = first, cut = cut, lost = true }
@@ -289,7 +293,8 @@ function M.worth(scene, trial, view)
     if trial.dead then
         return -view.cost * trial.after
     end
-    local best  = view.held * view.each * view.scale(trial.hp) - view.cost * trial.after
+    local each  = view.each * (scene.still and 1 or tactics.room(scene.map, trial.at % scene.width, trial.at // scene.width))
+    local best  = view.held * each * view.scale(trial.hp) - view.cost * trial.after
     local delay = math.max(0, trial.after - view.far)
     local flow  = scene.heal - press(scene, trial.at)
     local moves = trial.stays ~= true and trial.lost ~= true
@@ -313,7 +318,7 @@ function M.worth(scene, trial, view)
         if hp <= 0 then
             break
         end
-        best = math.max(best, (view.held + count) * view.each * view.scale(hp) - view.cost * after)
+        best = math.max(best, (view.held + count) * each * view.scale(hp) - view.cost * after)
     end
     return best
 end

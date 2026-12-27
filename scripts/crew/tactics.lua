@@ -3852,6 +3852,44 @@ function M.dented(crew, plan, lead, order, harm, packed, kept)
     return dent
 end
 
+function M.room(map, x, y)
+    local open = 0
+    for direction = 1, 4 do
+        open = open + (field.walk(map, x, y, direction) ~= nil and 1 or 0)
+    end
+    return open / 4
+end
+
+function M.roomy(map)
+    if map.roomy == nil then
+        map.roomy = {}
+        for key = 0, map.width * map.height - 1 do
+            if M.room(map, key % map.width, key // map.width) == 1 then
+                map.roomy[#map.roomy + 1] = key
+            end
+        end
+    end
+    return map.roomy
+end
+
+function M.leaves(crew, kept, lead)
+    local map, width = crew.field, crew.field.width
+    if M.room(map, lead.x, lead.y) == 1 then
+        kept.leaves = nil
+        return 0
+    end
+    local shut = {}
+    for key in pairs(crew.taken) do
+        shut[key] = true
+    end
+    local after = math.huge
+    for key, steps in pairs(field.flow(map, lead.x, lead.y, crew.horizon, nil, shut)) do
+        after = M.room(map, key % width, key // width) == 1 and math.min(after, steps * crew.pace) or after
+    end
+    kept.leaves = after < math.huge and (kept.leaves or crew.now + after) or nil
+    return after + math.max(0, crew.now - (kept.leaves or crew.now))
+end
+
 function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     local crowd, beat = {}, math.huge
     for _, mob in ipairs(packed) do
@@ -3882,6 +3920,7 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
     end
     local steps                = M.footing(crew, kept, lead)
     local slots, width, height = {}, crew.field.width, crew.field.height
+    local room, roomy          = M.room(crew.field, lead.x, lead.y), M.leaves(crew, kept, lead)
     for y = math.max(0, lead.y - plan.reach.y), math.min(height - 1, lead.y + plan.reach.y) do
         for x = math.max(0, lead.x - plan.reach.x), math.min(width - 1, lead.x + plan.reach.x) do
             local key = y * width + x
@@ -3891,6 +3930,7 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
         end
     end
     table.sort(slots)
+    moments[#moments + 1] = roomy > 0 and roomy < math.huge and roomy or nil
     local rise = M.rise(crew, lead, harm)
     local body = setmetatable({ x = 0, y = 0, hp = lead.hp, mp = kept.mana }, { __index = lead })
     local spot = { x = 0, y = 0 }
@@ -3917,6 +3957,7 @@ function M.gathers(crew, kept, plan, lead, order, harm, packed, awaited, loss)
                 total = total + math.min(M.amount(plan.damage, body, spot) * boost * entry.rate, entry.mob.hp)
             end
         end
+        total = total * (after >= roomy and 1 or room)
         if base == nil then
             base = total
         elseif total - (loss + total / plan.delay) * after > base then
@@ -4350,7 +4391,7 @@ function M.blast(crew)
         fetched = M.fetched(tasks),
         led = dues
     }
-    kept.breach  = pledge == nil and kept.fire ~= true and kept.closed ~= nil and pays and M.breach(crew, kept, lead, order, view) or nil
+    kept.breach  = pledge == nil and (kept.fire ~= true or M.room(crew.field, lead.x, lead.y) < 1) and kept.closed ~= nil and pays and M.breach(crew, kept, lead, order, view) or nil
     shut         = shut and kept.breach == nil
     local seek   = ground and pays and gains and (kept.boxed == nil or kept.breach ~= nil or now - kept.boxed < stride)
     kept.more    = ground and (held == 0 and math.max(0, math.min(kept.goal, ahead)) or M.surplus(fresh, 0, 1, cost / each)) or 0
@@ -4415,7 +4456,7 @@ function M.blast(crew)
     end
     kept.held   = held
     kept.fire   = fire
-    kept.hold   = fire == true and spent == false and owner == (crew.self or owner) and M.gathers(crew, kept, plan.raw, lead, order, harm, packed, awaited, loss)
+    kept.hold   = fire == true and spent == false and owner == (crew.self or owner) and (kept.breach ~= nil or M.gathers(crew, kept, plan.raw, lead, order, harm, packed, awaited, loss))
     kept.stride = stride
     kept.coming = coming
     kept.rest   = math.max(kept.ahead, select(2, M.surplus(seek and times or wait and (shut and dues or brought) or {}, 0, each, cost)))
@@ -4487,7 +4528,7 @@ function M.breach(crew, kept, lead, order, view)
         end)
     end
     local found = kept.weighed
-    kept.bides  = require("crew.breach").stay(found.scene, lead.hp, view) > view.held * view.each
+    kept.bides  = require("crew.breach").stay(found.scene, lead.hp, view) > view.held * view.each * M.room(crew.field, lead.x, lead.y)
     return M.presses(crew, found, view, found.stay)
 end
 

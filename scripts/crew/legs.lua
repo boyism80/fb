@@ -178,7 +178,7 @@ function M.plan(crew, view, me, worth, exposed, order, rate, fight)
     end
     local blow                                                 = (crew.orders[me.name] or {}).blow or 0
     local bound                                                = blow > 0 and math.max(0, math.ceil(me.hp / (blow * combat.behind * combat.critical.factor)) - 1) or nil
-    local direction, blows, gx, gy, top, leap, far, flow, hold, wake = engine.plan(view.native, crew.field.terrain, crew.taken, me.x, me.y, crew.now, crew.pace,
+    local direction, blows, gx, gy, top, leap, far, flow, hold, wake = engine.plan(view.native, crew.field.terrain, fight and fight.taken or crew.taken, me.x, me.y, crew.now, crew.pace,
         math.floor(math.min(danger.margin(crew, me), crew.margin + crew.pace)), crew.horizon, math.max(crew.brave, fight and fight.prize or 0),
         exposed, judge, land, bound, piled(crew, me), fight and fight.strokes or nil, fight and fight.toll or nil, fight and fight.leave or nil, fight and fight.shut or nil)
     me.leap                                                    = nil
@@ -1196,8 +1196,31 @@ function M.detour(crew, me, blast)
     return blast.detour
 end
 
+function M.sealed(crew, blast, goals, limit)
+    local pack = {}
+    for oid in pairs(blast.bound or {}) do
+        pack[#pack + 1] = crew.mobs[oid]
+    end
+    return #goals > 0 and field.sealing(crew.field, goals, pack, crew.now, crew.pace, limit) or nil
+end
+
+function M.narrows(crew, me, clear)
+    local map, taken = crew.field, {}
+    for key, holder in pairs(crew.taken) do
+        taken[key] = holder
+    end
+    for key, last in pairs(clear) do
+        local x, y = key % map.width, key // map.width
+        local gap  = abs(me.x - x) + abs(me.y - y)
+        if gap > 0 and last < (gap + 1) * crew.pace and tactics.room(map, x, y) < 1 then
+            taken[key] = taken[key] or me
+        end
+    end
+    return taken
+end
+
 function M.sealing(crew, me, blast, way, limit)
-    local map, goals, pack = crew.field, {}, {}
+    local map, goals = crew.field, {}
     for key, steps in pairs(way ~= nil and way.steps or {}) do
         if steps <= 1 then
             goals[#goals + 1] = key
@@ -1208,10 +1231,7 @@ function M.sealing(crew, me, blast, way, limit)
             goals[#goals + 1] = post.y * map.width + post.x
         end
     end
-    for oid in pairs(blast.bound or {}) do
-        pack[#pack + 1] = crew.mobs[oid]
-    end
-    return #goals > 0 and field.sealing(map, goals, pack, crew.now, crew.pace, limit) or nil
+    return M.sealed(crew, blast, goals, limit)
 end
 
 function M.nearing(blast, here, goal)
@@ -1252,7 +1272,7 @@ function M.engage(crew, me, order)
         me.engaged = now
     end
     local blast = crew.blast ~= nil and crew.blaster == me.name and crew.blast or nil
-    if blast ~= nil and blast.fire == true then
+    if blast ~= nil and blast.fire == true and blast.hold ~= true then
         me.cornered = fine == false and danger.threat(view, me.x, me.y, 2) or nil
         return nil, now + crew.pace
     end
@@ -1324,6 +1344,8 @@ function M.engage(crew, me, order)
     if more > 0 then
         leave = M.sealing(crew, me, blast, way, 2 * window)
     end
+    local clear  = burst ~= nil and M.sealed(crew, blast, tactics.roomy(map), 2 * window) or nil
+    fight.taken  = clear ~= nil and M.narrows(crew, me, clear) or nil
     local centre = setmetatable({ x = 0, y = 0 }, { __index = body })
     local spot   = { x = 0, y = 0 }
     local bound  = blast ~= nil and blast.bound or {}
@@ -1376,11 +1398,7 @@ function M.engage(crew, me, order)
     local crowd = burst ~= nil and engine.pack(map.terrain, crew.taken, herd, reach.x, reach.y, here, cost, ahead) or nil
     local function pack(x, y)
         local total, count = engine.weigh(crowd, x, y, deals)
-        local doors        = 0
-        for direction = 1, 4 do
-            doors = doors + (walk(map, x, y, direction) ~= nil and 1 or 0)
-        end
-        return (pace > 0 and total / pace or window) * doors / 4 * lasts, count
+        return (pace > 0 and total / pace or window) * tactics.room(map, x, y) * lasts, count
     end
     local followers = burst ~= nil and trail ~= nil and blast.seek ~= true and M.closing(crew, me, trail.steps) == false and select(2, pack(me.x, me.y)) or 0
     local function trapped(x, y, level)
