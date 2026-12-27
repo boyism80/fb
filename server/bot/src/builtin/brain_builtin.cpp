@@ -1378,8 +1378,9 @@ int builtin::brain::builtin_loot(lua_State* L)
 
     auto boost    = lua_isnoneornil(L, 3) || lua_toboolean(L, 3) != 0;
     auto picked   = std::make_shared<bool>(false);
+    auto heard    = std::make_shared<bool>(false);
     auto builder  = lua->new_co_builder();
-    builder.yield = [bot = bot.shared(), picked, boost]() -> async::task<void> {
+    builder.yield = [bot = bot.shared(), picked, heard, boost]() -> async::task<void> {
         try
         {
             constexpr auto ITEM    = game_resp::item_update<fb::protocol::CLIENT_VERSION::v550>::opcode;
@@ -1393,9 +1394,9 @@ int builtin::brain::builtin_loot(lua_State* L)
             std::ignore = co_await bot->first_of(
                 {ITEM, game_resp::update<fb::protocol::CLIENT_VERSION::v550>::opcode, MESSAGE, SYNCED},
                 bot->make<game_reqs::self_info>().get(),
-                [bot, money, refusal, picked, judged, ticket](uint8_t opcode, const fb::protocol::header& header) {
+                [bot, money, refusal, picked, heard, judged, ticket](uint8_t opcode, const fb::protocol::header& header) {
                     if (opcode == SYNCED)
-                        return bot->answered(ticket);
+                        return *heard = bot->answered(ticket);
 
                     auto refused = opcode == MESSAGE && refusal.contains(static_cast<const game_resp::message&>(header).text);
                     auto gained  = opcode == ITEM || (opcode != MESSAGE && bot->money() != money);
@@ -1411,9 +1412,10 @@ int builtin::brain::builtin_loot(lua_State* L)
         catch (const std::exception&)
         { }
     };
-    builder.resume = [lua, picked]() -> async::task<int> {
+    builder.resume = [lua, picked, heard]() -> async::task<int> {
         lua->pushboolean(*picked);
-        co_return 1;
+        lua->pushboolean(*picked || *heard);
+        co_return 2;
     };
     return builder.run();
 }

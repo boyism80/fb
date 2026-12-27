@@ -101,6 +101,25 @@ return {
         bench.ready(crew)
         bench.equal(crew.orders.lead.pile, nil, "none")
     end },
+    { "a pile stays wanted from a doorway, and a door that failed does not hide a pile", function()
+        local crew = bench.crew(21, 21, { { 10, 12 } })
+        local lead = bench.join(crew, "lead", "warrior4", 10, 12)
+        local own  = pile(1, 14, 12)
+        own.own    = true
+        lead.piles = { own }
+        bench.equal(legs.gather(crew, lead, { pile = own }) ~= nil, true, "a step off the doorway")
+        bench.equal((lead.barred or {})[1], nil, "still wanted")
+        local doors = {}
+        for direction = 1, 4 do
+            doors[(lead.y + field.DY[direction]) * crew.field.width + lead.x + field.DX[direction]] = field.BACK[direction]
+        end
+        lead.stalled = crew.now - 2 * crew.pace
+        legs.depart(crew, lead, { doors = doors, steps = {}, hops = {} })
+        for key in pairs(doors) do
+            own.oid = key
+            bench.equal(loot.near(crew, lead, function() end) == own, true, "a door's mark is not a pile's")
+        end
+    end },
     { "with no mob in sight the nearest pile is walked to and picked by the legs on it", function()
         local crew, lead = trio()
         lead.piles       = { pile(1, 14, 10), pile(2, 12, 10) }

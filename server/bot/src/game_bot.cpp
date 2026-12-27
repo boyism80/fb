@@ -698,7 +698,7 @@ void game_bot::set_state(STATE value)
     if (died)
     {
         this->_last_death     = std::move(this->_dying);
-        this->_last_death->at = this->position();
+        this->_last_death->at = this->sight.landed(this->position(), this->_last_death->when).value_or(this->position());
         this->_dying.reset();
         auto attached = this->attached();
         if (attached != nullptr)

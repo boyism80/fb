@@ -172,6 +172,7 @@ public:
         void                                       clear();
         bool                                       dead(uint32_t oid) const;
         const entry*                               fallen(const point<uint16_t>& position) const;
+        std::optional<point<uint16_t>>             landed(const point<uint16_t>& near_by, std::chrono::steady_clock::time_point since) const;
         const std::unordered_map<uint32_t, entry>& entries() const;
         uint64_t                                   revision() const;
     };

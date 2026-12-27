@@ -164,6 +164,28 @@ const game_bot::sight::entry* game_bot::sight::fallen(const point<uint16_t>& pos
     return found != this->_fallen.end() ? &found->second : nullptr;
 }
 
+std::optional<point<uint16_t>> game_bot::sight::landed(const point<uint16_t>& near_by, std::chrono::steady_clock::time_point since) const
+{
+    auto piles = std::map<std::pair<uint16_t, uint16_t>, int>{};
+    for (auto& [_, entry] : this->_entries)
+    {
+        if (entry.look >= ITEM_LOOK && entry.shown >= since && std::abs(entry.position.x - near_by.x) + std::abs(entry.position.y - near_by.y) <= 1)
+            piles[{entry.position.x, entry.position.y}]++;
+    }
+
+    auto rank = [&](const auto& pile) {
+        auto& [at, count] = pile;
+        return std::pair{std::abs(at.first - near_by.x) + std::abs(at.second - near_by.y), -count};
+    };
+    auto found = std::min_element(piles.begin(), piles.end(), [&](const auto& left, const auto& right) {
+        return rank(left) < rank(right);
+    });
+    if (found == piles.end())
+        return std::nullopt;
+
+    return point<uint16_t>{found->first.first, found->first.second};
+}
+
 const std::unordered_map<uint32_t, game_bot::sight::entry>& game_bot::sight::entries() const
 {
     return this->_entries;

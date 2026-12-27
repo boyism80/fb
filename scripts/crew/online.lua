@@ -617,6 +617,12 @@ local function muster(brain, bot, crew, me, seen, map, now)
     if buried then
         local death  = brain:death(bot)
         local fallen = death ~= nil and death.map == map and death or nil
+        if death ~= nil and death.fell ~= watched.fell then
+            stuck            = {}
+            M.stuck[me.name] = stuck
+            me.barred        = nil
+            watched.fell     = death.fell
+        end
         if fallen ~= nil and me.dead == false then
             local left = fallen.left > 0 and (me.x ~= fallen.x or me.y ~= fallen.y)
             for _, item in ipairs(lying) do
@@ -1627,9 +1633,15 @@ local function act(brain, bot, crew, me, action)
         local pile   = action.pile
         local money  = bot:money()
         local before = held(brain, bot)
+        local heard  = true
         if pile.own == true then
             for _ = 1, #pile.oids do
-                if brain:active(bot) == false or brain:loot(bot) == false then
+                local got = false
+                heard     = false
+                if brain:active(bot) then
+                    got, heard = brain:loot(bot)
+                end
+                if got == false then
                     break
                 end
             end
@@ -1643,7 +1655,7 @@ local function act(brain, bot, crew, me, action)
             brain:picked(bot, pile.oid)
         end
         for _, oid in ipairs(pile.oids) do
-            M.stuck[me.name][oid] = taken == false and true or nil
+            M.stuck[me.name][oid] = taken == false and heard ~= false or nil
         end
         M.touch(me.name)
         for at, other in ipairs(me.piles or {}) do

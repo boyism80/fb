@@ -342,6 +342,105 @@ clock = clock or function()
     return 0
 end
 
+local function mourned(options)
+    local online                  = require("crew.online")
+    local mobs                    = {}
+    local brain, bot, sent, seats = world(mobs)
+    local lead, own               = bot("lead"), seats.lead
+    local kinds                   = { "동동주", "노란비서", "호박" }
+    local bag, floor, death       = {}, {}, nil
+    local tries, spot             = 0, { x = own.x, y = own.y }
+    online.stuck.lead             = nil
+    local function fall()
+        own.dead, own.hp = true, 0
+        death            = { map = 1494, x = spot.x, y = spot.y, left = 1000, fell = 1, items = {} }
+    end
+    for oid, name in ipairs(kinds) do
+        floor[oid] = { oid = oid, x = spot.x, y = spot.y, names = { name } }
+    end
+    local observe = brain.observe
+    function brain:observe(who)
+        local seen = observe(self, who)
+        seen.beast, seen.bag, seen.capacity = 0, #bag, 26
+        return seen
+    end
+    function lead:money()
+        return 0
+    end
+    function brain:item()
+        return nil
+    end
+    function brain:items()
+        local found = {}
+        for _, item in pairs(floor) do
+            found[#found + 1] = item
+        end
+        return found
+    end
+    function brain:inventory()
+        return bag
+    end
+    function brain:death()
+        return death
+    end
+    function brain:bury()
+        death = nil
+    end
+    function brain:loot()
+        tries = tries + 1
+        if death == nil then
+            fall()
+            if options.late then
+                own.dead, own.hp = false, own.max_hp
+            end
+            return false, true
+        end
+        local answer = options.answer ~= nil and options.answer(tries) or "all"
+        if answer == "lost" then
+            return false, false
+        end
+        local taken = 0
+        for oid, item in pairs(floor) do
+            if item.x == own.x and item.y == own.y and (answer == "all" or (answer == "one" and taken == 0)) then
+                bag[#bag + 1] = { slot = #bag, name = item.names[1], count = 1 }
+                floor[oid]    = nil
+                taken         = taken + 1
+            end
+        end
+        return taken > 0, true
+    end
+    local function run()
+        sent.sleeps = 0
+        for _, watched in pairs(online.watched) do
+            watched.dirty.all = true
+        end
+        online.run(brain, lead)
+    end
+    if options.dying then
+        run()
+        bench.equal(own.dead == true, options.late ~= true, "it dies while it picks")
+    else
+        fall()
+    end
+    own.dead, own.hp = false, own.max_hp
+    own.x, own.y     = spot.x, spot.y + 1
+    if options.gone then
+        floor = {}
+    end
+    tries = 0
+    if options.held then
+        mobs[1] = { oid = 77, id = 1, x = spot.x, y = spot.y, face = 0, hp = 1000000000, damage = 1, speed = 1000 }
+        run()
+        bench.equal(tries, 0, "out of reach")
+        bench.equal(death ~= nil, true, "still to take")
+        mobs[1] = nil
+    end
+    for _ = 1, 3 do
+        run()
+    end
+    return #bag, death, tries
+end
+
 return {
     { "ready only on a floor the old brain hunts", function()
         local online           = require("crew.online")
@@ -461,6 +560,49 @@ return {
         bench.equal((sent.casts["부활"] or 0) > 0, true, "raised")
         bench.equal(sent.aimed["부활"], seats.mend.oid, "the one without a plan")
         online.floors.more = nil
+    end },
+    { "a pick sent while dying says nothing about the corpse, raised it goes back and takes it all", function()
+        local taken, death = mourned({ dying = true })
+        bench.equal(taken, 3, "taken")
+        bench.equal(death, nil, "done")
+    end },
+    { "a pick refused while dying that is answered after the raise does not hide the corpse", function()
+        local taken, death = mourned({ dying = true, late = true })
+        bench.equal(taken, 3, "taken")
+        bench.equal(death, nil, "done")
+    end },
+    { "a corpse that comes up one piece at a time is taken to the last piece", function()
+        local taken, death = mourned({ answer = function()
+            return "one"
+        end })
+        bench.equal(taken, 3, "taken")
+        bench.equal(death, nil, "done")
+    end },
+    { "a pick that got no answer is sent again", function()
+        local taken, death = mourned({ answer = function(tries)
+            return tries <= 2 and "lost" or "all"
+        end })
+        bench.equal(taken, 3, "taken")
+        bench.equal(death, nil, "done")
+    end },
+    { "a corpse the server refuses to a full bag is let go after it was tried", function()
+        local taken, death, tries = mourned({ answer = function()
+            return "none"
+        end })
+        bench.equal(taken, 0, "taken")
+        bench.equal(death, nil, "let go")
+        bench.equal(tries >= 1 and tries <= 3, true, "tried " .. tries)
+    end },
+    { "a corpse under a mob is kept in mind until the tile is free", function()
+        local taken, death = mourned({ held = true })
+        bench.equal(taken, 3, "taken")
+        bench.equal(death, nil, "done")
+    end },
+    { "a corpse that is gone is let go once its tile is reached", function()
+        local taken, death, tries = mourned({ gone = true })
+        bench.equal(taken, 0, "taken")
+        bench.equal(death, nil, "let go")
+        bench.equal(tries, 0, "nothing to pick")
     end },
     { "a corpse counts for a refill only on this floor, while it lies there and holds a drink", function()
         local online = require("crew.online")

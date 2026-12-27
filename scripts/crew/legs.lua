@@ -351,8 +351,9 @@ function M.gather(crew, me, order)
         trail    = { oid = pile.oid, steps = field.flow(map, pile.x, pile.y) }
         me.trail = trail
     end
-    local best, least = nil, trail.steps[me.y * map.width + me.x]
-    if least == nil or map.open[pile.y * map.width + pile.x] ~= true then
+    local here        = me.y * map.width + me.x
+    local best, least = nil, trail.steps[here]
+    if (least == nil and map.open[here] == true) or map.open[pile.y * map.width + pile.x] ~= true then
         me.barred           = me.barred or {}
         me.barred[pile.oid] = true
         return nil, crew.now + crew.pace
@@ -362,7 +363,7 @@ function M.gather(crew, me, order)
     end
     for direction = 1, 4 do
         local tx, _, key = walk(map, me.x, me.y, direction)
-        if tx ~= nil and crew.taken[key] == nil and (trail.steps[key] or huge) < least then
+        if tx ~= nil and crew.taken[key] == nil and (trail.steps[key] or huge) < (least or huge) then
             best, least = direction, trail.steps[key]
         end
     end
@@ -586,8 +587,8 @@ function M.depart(crew, me, way, exposed)
     local map    = crew.field
     local now    = crew.now
     local here   = me.y * map.width + me.x
-    local barred = me.barred or {}
-    me.barred    = barred
+    local barred = me.sealed or {}
+    me.sealed    = barred
     if map.open[here] ~= true then
         if me.stalled == nil then
             me.stalled = now
