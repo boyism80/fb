@@ -27,6 +27,15 @@ function M.flank(member, sides)
     return sides == 1 and magic.back_attack * (aim.back or 1) or (aim.side or 1)
 end
 
+function M.splashes(crew, member)
+    local side, back = 0, 0
+    for name, splash in pairs(magic.splashes or {}) do
+        local rate = (member.buffs[name] or 0) > crew.now and splash.rate * M.flank(member, splash.sides) or 0
+        side, back = side + (splash.sides > 1 and rate or 0), back + (splash.sides == 1 and rate or 0)
+    end
+    return side, back
+end
+
 function M.flanks(crew, member)
     local gains = {}
     for name, splash in pairs(magic.splashes or {}) do

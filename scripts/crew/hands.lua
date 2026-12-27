@@ -167,14 +167,17 @@ function M.sustain(crew, me, order)
     return share
 end
 
+function M.stroke(crew, me, order, power)
+    return power > 0 and (me.swing or 0) * (order.cloak ~= nil and order.cloak.rate or 1) / power or crew.swing
+end
+
 function M.strokes(crew, me, order, power, near, apart)
     local now, found = crew.now, {}
     local function add(kind, at, every, worth, spare)
         found[#found + 1] = worth > 0 and { kind = kind, at = math.max(0, at - now), every = every, worth = worth, spare = spare or 0 } or nil
     end
     if near then
-        local cloak = order.cloak
-        add(1, me.swung or 0, crew.swing, power > 0 and (me.swing or 0) * (cloak ~= nil and cloak.rate or 1) / power or crew.swing)
+        add(1, me.swung or 0, crew.swing, M.stroke(crew, me, order, power))
         if power > 0 then
             local at, every, damage, spare = opening(crew, me, order)
             if at ~= nil then

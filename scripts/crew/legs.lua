@@ -795,31 +795,140 @@ local function lagging(crew, me, prey, near, shot)
     end
 end
 
-local function reaches(crew, me, order, within, apart, power)
-    local map          = crew.field
-    local hands, found = require("crew.hands"), {}
-    local bonus, till  = {}, {}
-    local flanks, far  = tactics.flanks(crew, me), {}
-    local footing      = apart and hands.footing(crew, me, order) or nil
-    local shift, crowd = huge, {}
-    for _, mob in pairs(#flanks > 0 and crew.mobs or {}) do
-        for direction = 1, 4 do
-            local key  = (mob.y + field.DY[direction]) * map.width + mob.x + field.DX[direction]
-            crowd[key] = (crowd[key] or 0) + 1
+local function arrivals(crew, me, marks, span)
+    local width, tall  = crew.field.width, crew.field.height
+    local lines, times = {}, {}
+    table.sort(marks, function(a, b)
+        return a.oid < b.oid
+    end)
+    local function land(mob, x, y, at)
+        if x < 0 or y < 0 or x >= width or y >= tall then
+            return
+        end
+        local key = y * width + x
+        local line, time = lines[key], times[key]
+        if line == nil then
+            lines[key], times[key] = { mob }, { at }
+            return
+        end
+        local spot = #line + 1
+        while spot > 1 and time[spot - 1] > at do
+            line[spot], time[spot] = line[spot - 1], time[spot - 1]
+            spot                   = spot - 1
+        end
+        line[spot], time[spot] = mob, at
+    end
+    for index = 1, #marks do
+        local mob  = marks[index]
+        local acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0) - crew.now
+        local far  = acts + mob.period < span and tactics.aimed(crew, mob, me) > 0 and math.ceil((span - acts) / mob.period) or 1
+        for gap = 1, far do
+            local at = gap == 1 and 0 or acts + (gap - 1) * mob.period
+            for side = 0, gap - 1 do
+                land(mob, mob.x + side, mob.y - gap + side, at)
+                land(mob, mob.x + gap - side, mob.y + side, at)
+                land(mob, mob.x - side, mob.y + gap - side, at)
+                land(mob, mob.x - gap + side, mob.y - side, at)
+            end
         end
     end
-    for _, mob in pairs(crew.mobs) do
-        local chased = tactics.hunted(crew, mob) and (within == nil or within(mob))
-        local moves  = math.max(mob.acted + mob.period, mob.still or 0)
-        shift        = chased and math.min(shift, moves) or shift
-        for _, key in ipairs(chased and field.around(map, mob.x, mob.y) or {}) do
-            till[key] = math.min(till[key] or huge, moves)
-            if found[key] == nil then
-                local extra = 0
-                for index = 1, math.min((crowd[key] or 0) - 1, #flanks) do
-                    extra = extra + flanks[index]
+    return lines, times
+end
+
+local function accrued(time, seats, unit, from, room, worth)
+    local total = 0
+    for index = 1, seats do
+        local start = math.max(from, time[index] / unit)
+        local till  = index < seats and time[index + 1] / unit or room
+        total       = total + worth(index) * math.max(0, math.min(till, room) - start)
+    end
+    return total
+end
+
+local function swept(held, open, more, side, back)
+    local top = 0
+    for face = 1, 4 do
+        local left = held[face] and more or more - 1
+        if open[face] and left >= 0 then
+            local sum, rest = 1, {}
+            for other = 1, 4 do
+                local gain = other == field.BACK[face] and back or side
+                if other ~= face and held[other] then
+                    sum = sum + gain
+                elseif other ~= face and open[other] then
+                    rest[#rest + 1] = gain
                 end
-                found[key], far[key] = 1 + extra, apart and footing(key % map.width, key // map.width) or 0
+            end
+            table.sort(rest, function(a, b)
+                return a > b
+            end)
+            for index = 1, math.min(left, #rest) do
+                sum = sum + rest[index]
+            end
+            top = math.max(top, sum)
+        end
+    end
+    return top
+end
+
+local function sweeps(crew, me, order, marks, power, toll)
+    local side, back = tactics.splashes(crew, me)
+    if side + back <= 0 then
+        return nil
+    end
+    local map, span = crew.field, crew.horizon * crew.pace
+    local swing     = require("crew.hands").stroke(crew, me, order, power) * math.max(side, back) / crew.swing
+    local worthy    = {}
+    for _, mob in ipairs(marks) do
+        if swing * mob.period > toll * span then
+            worthy[#worthy + 1] = mob
+        end
+    end
+    local lines, times = arrivals(crew, me, worthy, span)
+    local spots        = {}
+    return function(key, from)
+        local line, time = lines[key], times[key]
+        if line == nil or from >= span then
+            return 1
+        end
+        local spot = spots[key]
+        if spot == nil then
+            local x, y = key % map.width, key // map.width
+            spot       = { held = {}, open = {}, count = 0, seats = 0 }
+            for index = 1, #line do
+                for direction = 1, 4 do
+                    if time[index] == 0 and line[index].x == x + field.DX[direction] and line[index].y == y + field.DY[direction] then
+                        spot.held[direction], spot.count = true, spot.count + 1
+                    end
+                end
+            end
+            for direction = 1, 4 do
+                spot.open[direction] = spot.held[direction] or walk(map, x, y, direction) ~= nil
+                spot.seats           = spot.seats + (spot.open[direction] and 1 or 0)
+            end
+            spots[key] = spot
+        end
+        return accrued(time, math.min(#line, spot.seats), 1, from, span, function(index)
+            spot[index] = spot[index] or (index < spot.count and 1 or swept(spot.held, spot.open, index - spot.count, side, back))
+            return spot[index]
+        end) / (span - from)
+    end
+end
+
+local function reaches(crew, me, order, within, apart, power, toll)
+    local map          = crew.field
+    local hands, found = require("crew.hands"), {}
+    local bonus, far   = {}, {}
+    local footing      = apart and hands.footing(crew, me, order) or nil
+    local shift, marks = huge, {}
+    for _, mob in pairs(crew.mobs) do
+        if tactics.hunted(crew, mob) and (within == nil or within(mob)) then
+            marks[#marks + 1] = mob
+            shift             = math.min(shift, math.max(mob.acted + mob.period, mob.still or 0))
+            for _, key in ipairs(field.around(map, mob.x, mob.y)) do
+                if found[key] == nil then
+                    found[key], far[key] = 1, apart and footing(key % map.width, key // map.width) or 0
+                end
             end
         end
     end
@@ -837,14 +946,8 @@ local function reaches(crew, me, order, within, apart, power)
     end
     if apart then
         local reach = order.reach
-        local marks = {}
-        for _, mob in pairs(crew.mobs) do
-            if tactics.hunted(crew, mob) and (within == nil or within(mob)) then
-                marks[#marks + 1] = mob
-            end
-        end
-        local flow = field.flow(map, me.x, me.y, crew.horizon)
-        local any  = next(far) ~= nil
+        local flow  = field.flow(map, me.x, me.y, crew.horizon)
+        local any   = next(far) ~= nil
         setmetatable(far, {
             __index = function(_, key)
                 local gain = 0
@@ -872,7 +975,7 @@ local function reaches(crew, me, order, within, apart, power)
     elseif next(far) == nil then
         return nil
     end
-    return { near = found, far = far, bonus = bonus, till = till, shift = shift, needle = apart and M.needles(crew, me, order) or nil }
+    return { near = found, far = far, sweep = sweeps(crew, me, order, marks, power, toll), bonus = bonus, shift = shift, needle = apart and M.needles(crew, me, order) or nil }
 end
 
 function M.needles(crew, me, order)
@@ -948,50 +1051,15 @@ function M.needles(crew, me, order)
     if order.charge == nil then
         room = math.min(room, me.mp / least)
     end
-    local map        = crew.field
-    local width      = map.width
-    local span, tall = room * crew.beat, map.height
-    local marks      = {}
+    local map   = crew.field
+    local width = map.width
+    local marks = {}
     for _, mob in pairs(crew.mobs) do
         if tactics.hunted(crew, mob) then
             marks[#marks + 1] = mob
         end
     end
-    table.sort(marks, function(a, b)
-        return a.oid < b.oid
-    end)
-    local lines, times = {}, {}
-    local function land(mob, x, y, at)
-        if x < 0 or y < 0 or x >= width or y >= tall then
-            return
-        end
-        local key = y * width + x
-        local line, time = lines[key], times[key]
-        if line == nil then
-            lines[key], times[key] = { mob }, { at }
-            return
-        end
-        local spot = #line + 1
-        while spot > 1 and time[spot - 1] > at do
-            line[spot], time[spot] = line[spot - 1], time[spot - 1]
-            spot                   = spot - 1
-        end
-        line[spot], time[spot] = mob, at
-    end
-    for index = 1, #marks do
-        local mob  = marks[index]
-        local acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0) - crew.now
-        local far  = acts + mob.period < span and tactics.aimed(crew, mob, me) > 0 and math.ceil((span - acts) / mob.period) or 1
-        for gap = 1, far do
-            local at = gap == 1 and 0 or acts + (gap - 1) * mob.period
-            for side = 0, gap - 1 do
-                land(mob, mob.x + side, mob.y - gap + side, at)
-                land(mob, mob.x + gap - side, mob.y + side, at)
-                land(mob, mob.x - side, mob.y + gap - side, at)
-                land(mob, mob.x - gap + side, mob.y - side, at)
-            end
-        end
-    end
+    local lines, times = arrivals(crew, me, marks, room * crew.beat)
     local kept, once = {}, {}
     local function struck(cross, body, mob)
         if hands.holder(crew, me, mob, stake) ~= nil then
@@ -1010,14 +1078,12 @@ function M.needles(crew, me, order)
             if seats > 1 then
                 local body = setmetatable({ x = x, y = y }, { __index = me })
                 for _, cross in ipairs(crosses) do
-                    local sum, total = 0, 0
-                    for index = 1, seats do
-                        local from = time[index] / crew.beat
-                        local till = index < seats and time[index + 1] / crew.beat or room
-                        sum        = sum + struck(cross, body, line[index])
-                        total      = total + math.max(0, sum / cross.rate - single) * math.max(0, math.min(till, room) - from)
-                    end
-                    best = math.max(best, total)
+                    local sum   = 0
+                    local total = accrued(time, seats, crew.beat, 0, room, function(index)
+                        sum = sum + struck(cross, body, line[index])
+                        return math.max(0, sum / cross.rate - single)
+                    end)
+                    best        = math.max(best, total)
                 end
             end
             kept[key] = best / unit / beats
@@ -1037,8 +1103,8 @@ local function rewards(crew, gains)
         if gains.needle ~= nil and far > 0 then
             far = far * (1 + gains.needle(key))
         end
-        if due > (gains.till[key] or huge) then
-            near = math.min(near, 1)
+        if gains.sweep ~= nil and near > 0 then
+            near = gains.sweep(key, level * crew.pace)
         end
         local extra = due <= gains.shift and (gains.bonus[key] or 0) * scale or 0
         if near == 0 and far == 0 then
@@ -1173,7 +1239,8 @@ function M.engage(crew, me, order)
     local near, apart    = shares(crew, me, order)
     apart                = apart > 0 and apart * require("crew.hands").sustain(crew, me, order) or apart
     local power, _, able = tactics.might(crew, me, order)
-    local gains          = order.bereft ~= true and blast == nil and reaches(crew, me, order, within, apart > 0, power) or nil
+    local toll           = tolls(crew, me, order, power, able)
+    local gains          = order.bereft ~= true and blast == nil and reaches(crew, me, order, within, apart > 0, power, toll) or nil
     local map, width     = crew.field, crew.field.width
     local here           = me.y * width + me.x
     local back           = quarry == nil and gains == nil and grave(crew) or nil
@@ -1181,7 +1248,6 @@ function M.engage(crew, me, order)
         return M.roam(crew, me)
     end
     local window  = crew.horizon * crew.pace
-    local toll    = tolls(crew, me, order, power, able)
     local exposed = math.max(blast ~= nil and blast.pace > 0 and blast.dent / blast.pace / window or toll, 1 / crew.horizon)
     local sight   = view
     local cover   = drawn(crew, me)
@@ -1652,7 +1718,7 @@ function M.follow(crew, me, order)
         power, whole, able = tactics.might(crew, me, order)
         near, apart        = shares(crew, me, order)
         apart              = apart > 0 and apart * require("crew.hands").sustain(crew, me, order) or apart
-        gains              = reaches(crew, me, order, nil, apart > 0, whole)
+        gains              = reaches(crew, me, order, nil, apart > 0, whole, tolls(crew, me, order, power, able))
     end
     local worth, rate = standing(crew, me, head, order, reach, body ~= nil, gains ~= nil and apart > 0)
     local fight       = nil

@@ -2534,4 +2534,23 @@ return {
         bench.equal(worth(2, "more", 100), 0, "a mob going for another member")
         bench.equal(worth(10, "me", 100), 0, "a mob that lands after the window")
     end },
+    { "a striker with its flanks on steps in between the mobs under a heal, and never for blows worth nothing beside its strike", function()
+        local function moved(profile, hp, buffed, spots)
+            local crew = bench.crew()
+            local me   = bench.join(crew, "me", profile, 10, 10, { swing = 300 })
+            bench.join(crew, "mend", profile == "warrior4" and "poet4" or "poet35", 8, 10)
+            for _, name in ipairs(buffed and { "측면공격", "후면공격" } or {}) do
+                me.buffs[name] = crew.now + 600000
+            end
+            for oid, spot in ipairs(spots) do
+                bench.mob(crew, oid, spot[1], spot[2], { hp = hp, max_hp = hp, damage = 70, period = 1000 })
+            end
+            bench.ready(crew)
+            return legs.run(crew, me, crew.orders.me)
+        end
+        local ring = { { 9, 10 }, { 12, 10 }, { 11, 9 }, { 11, 11 } }
+        bench.equal(moved("warrior35", 1500, true, ring), 2, "in among the mobs")
+        bench.equal(moved("warrior35", 1500, false, ring) ~= 2, true, "not without the flanks")
+        bench.equal(moved("warrior4", 3000000, true, ring), moved("warrior4", 3000000, false, ring), "the flanks change nothing for a strike owner")
+    end },
 }
