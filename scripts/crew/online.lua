@@ -1286,6 +1286,7 @@ local function announce(brain, bot, crew, me, seen, now)
         world = { map = bot:map(), x = me.x, y = me.y },
         now = now,
         task = "CREW",
+        course = brain:recall(bot, "course"),
         doing = brain:recall(bot, "doing"),
         short = me.short,
         dry = me.dry,

@@ -51,13 +51,16 @@ local function world(mobs, timers, crewing)
             cast_ago = timers.cast,
             refused_ago = timers.refused,
             spells = own.spells,
+            grouping = true,
             group = group
         }
     end
     function brain:roster(bot)
         local found = {}
         for name, own in pairs(seats) do
-            if name ~= bot.name_ then
+            if name ~= bot.name_ and own.told ~= nil then
+                table.insert(found, { name = name, map = own.map or 1494, profile = own.told })
+            elseif name ~= bot.name_ then
                 table.insert(found,
                     {
                         name = name,
@@ -403,6 +406,48 @@ return {
         online.floors.lead = { [1494] = true }
         bench.equal(online.ready(brain, lead), false, "it walks back sooner than it is raised")
         online.floors.lead, online.plans.lead = nil, nil
+    end },
+    { "a mate that decides during the fight reads the plan its lead tells, late or back from a lost link, and never one of another mate", function()
+        ACTION                        = ACTION or { TASK = 1, HOLD = 2 }
+        local online                  = require("crew.online")
+        local decide                  = require("brain.decide")
+        local brain, bot, sent, seats = world({}, nil, "always")
+        local lead, mend, more        = bot("lead"), bot("mend"), bot("more")
+        setmetatable(brain, { __index = function()
+            return function()
+                return nil
+            end
+        end })
+        function more:int()
+            return 50
+        end
+        function more:item_count()
+            return 100
+        end
+        brain:remember(more, "ground", "ground")
+        function brain:reserved()
+            return {}
+        end
+        local function told(who, plan)
+            brain:remember(who, "course", plan)
+            sent.sleeps = 0
+            online.run(brain, who)
+            seats[who:name()].told = sent.told
+        end
+        local function reads()
+            online.plans.more, online.chosen.more, online.floors.more = nil, nil, nil
+            decide.decide(brain, more)
+            return (online.plans.more or {}).name
+        end
+        told(mend, { name = "old", floors = { 1495 }, team = 3 })
+        told(lead, { name = "ground", floors = { 1494 }, team = 3 })
+        bench.equal(sent.told.task, "CREW", "told from the fight")
+        bench.equal(reads(), "ground", "with nothing in mind")
+        told(lead, { name = "moor", floors = { 1494, 1495 }, team = 3 })
+        bench.equal(reads(), "moor", "a new plan")
+        told(lead, nil)
+        bench.equal(reads(), nil, "a dropped plan, though another mate still tells an old one")
+        online.plans.more, online.chosen.more, online.floors.more = nil, nil, nil
     end },
     { "a corpse counts for a refill only on this floor, while it lies there and holds a drink", function()
         local online = require("crew.online")
