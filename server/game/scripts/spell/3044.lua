@@ -9,7 +9,7 @@ return {
         local sound = 73
         local effect = 8
         local delay = 60
-        if spell.damage_near_target(me, you, sp, { damage = damage, mp = mp, sound = sound, effect = effect }) and me:is(OBJECT_TYPE.CHARACTER) then
+        if spell.damage_near_target(me, you, sp, { damage = damage, mp = mp, sound = sound, effect = effect, any_target = true }) and me:is(OBJECT_TYPE.CHARACTER) then
             me:spell(sp):delay(delay)
         end
     end,

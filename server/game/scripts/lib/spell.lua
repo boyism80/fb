@@ -1196,11 +1196,17 @@ function M.damage_near_target(me, you, spell, opts)
         end
     end
 
-    if you:is(OBJECT_TYPE.CHARACTER) then
+    local any_target = opts.any_target == true
+    if any_target and you:is(OBJECT_TYPE.CHARACTER) then
+        if you:assert(STATE.GHOST) then
+            me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
+            return false
+        end
+    elseif you:is(OBJECT_TYPE.CHARACTER) then
         if not M.assert_map_damage(me, you) then
             return false
         end
-    elseif not you:is(OBJECT_TYPE.LIFE) then
+    elseif not you:is(OBJECT_TYPE.LIFE) and not (any_target and you:is(OBJECT_TYPE.NPC)) then
         me:message(text('MESSAGE_EXCEPTION_INVALID_TARGET'))
         return false
     end
@@ -1217,10 +1223,10 @@ function M.damage_near_target(me, you, spell, opts)
     local near_targets = M.near(you, OBJECT_TYPE.LIFE)
     table.insert(near_targets, you)
     for _, target in pairs(near_targets) do
-        if target == me then
-            goto CONTINUE_SPELL_DAMAGE_NEAR_TARGET
-        end
-        if not M.damageable_life(me, target) then
+        if target == me or not M.damageable_life(me, target) then
+            if any_target and target == you and effect then
+                target:effect(effect)
+            end
             goto CONTINUE_SPELL_DAMAGE_NEAR_TARGET
         end
 

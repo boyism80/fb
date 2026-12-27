@@ -160,11 +160,35 @@ local CASES = {
     },
 }
 
+local SELF_CASES = {
+    {
+        name = "삼매진화",
+        response = resp.update_internal,
+        cast_type = "TARGET",
+        oid = function(caster) return caster:oid() end,
+        position = function(caster) return caster:position() end,
+        pre = function(caster, _, state)
+            caster:chat("/쿨타임초기화")
+            caster:spawn_monsters_relative("다람쥐", { { 0, 1 }, { 0, -1 } })
+            caster:set_current_hp_mp(1000, 1000)
+            state.expected_hp = caster:hp()
+        end,
+        condition = function(packet, _, _, state)
+            if packet.ch_hp ~= state.expected_hp then return nil end
+            if packet.ch_mp ~= 0 then return nil end
+            return true
+        end,
+    },
+}
+
 function M.run(ctx, bot_index)
     local caster = ctx:bot(bot_index)
     log("debug", "NEAR TARGET DAMAGE SPELL TEST STARTED")
     caster:setup_bot_stats(100000, 100000)
     if spell_runner.run_cases(CASES, caster, nil) == false then
+        return false
+    end
+    if spell_runner.run_cases(SELF_CASES, caster, nil, { skip_learn_spells = true }) == false then
         return false
     end
     log("debug", "NEAR TARGET DAMAGE SPELL TEST COMPLETED")
