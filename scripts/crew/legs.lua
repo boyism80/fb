@@ -388,6 +388,21 @@ local function mendable(crew, me)
     return false
 end
 
+local function rejoin(crew, me, order, lead)
+    local map, steps  = crew.field, heeled(crew, me, lead)
+    local best, least = nil, steps[me.y * map.width + me.x] or huge
+    for direction = 1, 4 do
+        local tx, _, key = walk(map, me.x, me.y, direction)
+        if tx ~= nil and crew.taken[key] == nil and (steps[key] or huge) < least then
+            best, least = direction, steps[key]
+        end
+    end
+    if best == nil then
+        return M.follow(crew, me, order)
+    end
+    return best, crew.now + crew.pace
+end
+
 function M.advance(crew, me, order)
     local map   = crew.field
     local way   = field.onto(map, crew.bound.map)
@@ -404,7 +419,7 @@ function M.advance(crew, me, order)
         return M.depart(crew, me, way, order.exposed or 1)
     end
     if me ~= lead and field.sees(map, lead.x, lead.y, me.x, me.y) == false then
-        return M.follow(crew, me, order)
+        return rejoin(crew, me, order, lead)
     end
     local count = 0
     for _, member in pairs(crew.members) do
@@ -445,7 +460,7 @@ function M.advance(crew, me, order)
         return best, crew.now + crew.pace
     end
     if me ~= lead and ahead < least then
-        return M.follow(crew, me, order)
+        return rejoin(crew, me, order, lead)
     end
     if me ~= lead then
         return nil, crew.now + crew.pace

@@ -1333,6 +1333,33 @@ return {
         herd(crew, lead, 0)
         bench.equal(crew.mobs[1].dealt, nil, "given up")
     end },
+    { "a member the lead sees only across a wall walks round it to join the lead at the door", function()
+        local walls = {}
+        for y = 0, 29 do
+            walls[#walls + 1] = { 12, y }
+        end
+        local crew  = bench.crew(41, 41, walls, { { 0, 10, false, 7 } })
+        local lead  = bench.join(crew, "lead", "warrior4", 6, 10)
+        local mend  = bench.join(crew, "mend", "poet4", 17, 12)
+        crew.onward = { map = 7 }
+        crew.route  = function(map)
+            return map
+        end
+        bench.ready(crew)
+        bench.equal(crew.advance, true, "advance")
+        bench.equal(field.sees(crew.field, lead.x, lead.y, mend.x, mend.y), true, "in sight of the lead")
+        local steps = field.flow(crew.field, lead.x, lead.y)
+        local start = steps[mend.y * 41 + mend.x]
+        for _ = 1, start do
+            crew.now = crew.now + crew.pace
+            bench.ready(crew)
+            local direction = legs.run(crew, mend, crew.orders.mend)
+            if direction ~= nil then
+                mend.x, mend.y = after(mend, direction)
+            end
+        end
+        bench.equal(mend.x < 12, true, "past the wall")
+    end },
     { "a member that landed on the way back steps off it onto the floor before walking on", function()
         local function landed(spots)
             local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
