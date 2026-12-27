@@ -12,6 +12,7 @@
 using namespace fb::bot;
 
 constexpr size_t EVENT_CAPACITY = 512;
+constexpr auto   OMEN_SPAN      = std::chrono::milliseconds(20);
 
 void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name)
 {
@@ -20,6 +21,7 @@ void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16
     auto acted     = found != this->_entries.end() ? found->second.acted : std::nullopt;
     auto direction = found != this->_entries.end() ? found->second.direction : std::nullopt;
     auto effects   = found != this->_entries.end() ? found->second.effects : std::map<uint8_t, std::chrono::steady_clock::time_point>{};
+    auto chants    = found != this->_entries.end() ? found->second.chants : std::map<uint8_t, std::chrono::steady_clock::time_point>{};
     auto shown     = found != this->_entries.end() ? found->second.shown : std::chrono::steady_clock::now();
     if (look >= ITEM_LOOK || (found != this->_entries.end() && found->second.look >= ITEM_LOOK))
         this->_revision++;
@@ -41,12 +43,28 @@ void game_bot::sight::show(uint32_t oid, const point<uint16_t>& position, uint16
         }
     }
 
-    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::move(known), percent, acted, direction, std::move(effects), shown});
+    this->_entries.insert_or_assign(oid, entry{oid, position, look, color, std::move(known), percent, acted, direction, std::move(effects), std::move(chants), shown});
     this->_dead.erase(oid);
+}
+
+void game_bot::sight::trace(uint32_t oid)
+{
+    if (this->_omen.has_value() == false || this->_omen->oid == oid)
+        return;
+
+    auto omen   = this->_omen.value();
+    this->_omen = std::nullopt;
+
+    auto found = this->_entries.find(oid);
+    if (found == this->_entries.end() || found->second.name.empty() == false || std::chrono::steady_clock::now() - omen.at > OMEN_SPAN)
+        return;
+
+    found->second.chants[omen.effect] = omen.at;
 }
 
 void game_bot::sight::move(uint32_t oid, const point<uint16_t>& position)
 {
+    this->trace(oid);
     auto found = this->_entries.find(oid);
     if (found == this->_entries.end())
         return;
@@ -57,6 +75,7 @@ void game_bot::sight::move(uint32_t oid, const point<uint16_t>& position)
 
 void game_bot::sight::act(uint32_t oid)
 {
+    this->trace(oid);
     auto found = this->_entries.find(oid);
     if (found == this->_entries.end())
         return;
@@ -66,15 +85,18 @@ void game_bot::sight::act(uint32_t oid)
 
 void game_bot::sight::affect(uint32_t oid, uint8_t effect)
 {
-    auto found = this->_entries.find(oid);
+    auto now    = std::chrono::steady_clock::now();
+    auto found  = this->_entries.find(oid);
+    this->_omen = found == this->_entries.end() || found->second.name.empty() == false ? std::optional(omen{oid, effect, now}) : std::nullopt;
     if (found == this->_entries.end())
         return;
 
-    found->second.effects[effect] = std::chrono::steady_clock::now();
+    found->second.effects[effect] = now;
 }
 
 void game_bot::sight::face(uint32_t oid, DIRECTION direction)
 {
+    this->trace(oid);
     auto found = this->_entries.find(oid);
     if (found == this->_entries.end())
         return;
@@ -127,6 +149,7 @@ void game_bot::sight::clear()
     this->_entries.clear();
     this->_dead.clear();
     this->_fallen.clear();
+    this->_omen = std::nullopt;
     this->_revision++;
 }
 

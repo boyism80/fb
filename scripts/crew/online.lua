@@ -1016,6 +1016,7 @@ function M.look(brain, bot, crew)
         mob.acted                                   = sight.acted
         mob.period                                  = sight.period
         mob.lag                                     = sight.lag
+        mob.chants                                  = sight.chants
         mob.x, mob.y                                = sight.x, sight.y
         mob.face                                    = sight.face
         mob.id                                      = sight.id

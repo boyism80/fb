@@ -885,6 +885,10 @@ function World:conjure(mob)
         return
     end
     mob.cooling[pick] = self.now + skill.delay
+    if act.skill ~= nil and skill.effect ~= nil then
+        mob.chants               = mob.chants or {}
+        mob.chants[skill.effect] = { at = self.now }
+    end
     if act.hex ~= nil then
         for _, character in ipairs(hit) do
             character.stats.hexed = (character.stats.hexed or 0) + 1

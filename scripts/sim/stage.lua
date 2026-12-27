@@ -379,6 +379,7 @@ function Stage:picture()
             defense = mob.data.defense or 0,
             ward = mob.data.ward or 0,
             marks = self:marks(mob),
+            chants = mob.chants,
             resists = mob.resists,
             spell_resists = mob.spell_resists,
             cursed = self:cursed(mob)
@@ -480,6 +481,7 @@ function Stage:observe()
         end
         mob.x, mob.y, mob.hp, mob.max_hp, mob.damage, mob.cursed, mob.id = seen.x, seen.y, seen.hp, seen.max_hp, seen.damage, seen.cursed, seen.id
         mob.defense, mob.ward, mob.marks                                 = seen.defense, seen.ward, seen.marks
+        mob.chants = seen.chants
         mob.face                                                         = seen.face
         mob.resists, mob.spell_resists                                   = seen.resists, seen.spell_resists
     end

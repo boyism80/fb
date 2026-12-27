@@ -130,10 +130,18 @@ public:
             std::optional<std::chrono::steady_clock::time_point>     acted;
             std::optional<DIRECTION>                                 direction;
             std::map<uint8_t, std::chrono::steady_clock::time_point> effects;
+            std::map<uint8_t, std::chrono::steady_clock::time_point> chants;
             std::chrono::steady_clock::time_point                    shown;
         };
 
     private:
+        struct omen
+        {
+            uint32_t                              oid;
+            uint8_t                               effect;
+            std::chrono::steady_clock::time_point at;
+        };
+
         struct dropped_item
         {
             point<uint16_t> position;
@@ -147,6 +155,9 @@ public:
         std::unordered_map<uint32_t, entry> _fallen;
         std::vector<dropped_item>           _dropped;
         uint64_t                            _revision = 0;
+        std::optional<omen>                 _omen;
+
+        void trace(uint32_t oid);
 
     public:
         void                                       show(uint32_t oid, const point<uint16_t>& position, uint16_t look, uint8_t color, std::string_view name = {});

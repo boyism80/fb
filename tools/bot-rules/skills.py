@@ -16,11 +16,11 @@ any = setmetatable({}, {
 local high, waited, hit
 local function record(kind, found)
     assert(hit == nil, 'more than one act')
-    hit = { kind = kind, damage = found.damage, delay = found.delay, wait = waited, shape = found.shape, range = found.range, spell = found.spell, cures = found.cures, time = found.time }
+    hit = { kind = kind, damage = found.damage, delay = found.delay, wait = waited, shape = found.shape, range = found.range, spell = found.spell, cures = found.cures, time = found.time, effect = found.effect }
 end
 
 local function attack(shape, opts)
-    record('attack', { damage = opts.damage, delay = opts.delay, shape = shape, range = opts.range })
+    record('attack', { damage = opts.damage, delay = opts.delay, shape = shape, range = opts.range, effect = opts.effect })
 end
 
 local lib = setmetatable({
@@ -79,7 +79,7 @@ def cast(run, id, targeted):
                            **({'debuff': int(hit['spell'])} if hit['spell'] is not None else {})}]
     most, _ = run(source, str(path), targeted, True)
     return 'skills', [{'least': int(hit['damage']), 'damage': int(most['damage']), 'delay': int(hit['delay'] * 1000),
-                       'wait': int(hit['wait']), 'busy': int(busy), **reach(hit)}]
+                       'wait': int(hit['wait']), 'busy': int(busy), 'effect': int(hit['effect']), **reach(hit)}]
 
 
 def skills():

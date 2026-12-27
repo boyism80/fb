@@ -1327,15 +1327,24 @@ function M.pressing(crew, mobs)
     return { native = engine.press(mobs or crew.mobs, spots), slots = slots }
 end
 
+function M.rested(mob, skill)
+    local chant = (mob.chants or {})[skill.effect]
+    if chant == nil or (chant.before ~= nil and chant.at - chant.before < skill.delay) then
+        return 0
+    end
+    return chant.at + skill.delay
+end
+
 function M.storm(crew, member, order)
     local casters, shots, flow, tempo = {}, {}, 0, nil
     for _, mob in pairs(crew.mobs) do
         local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
         if kind ~= nil and kind.skills ~= nil and mob.aims ~= false then
-            local skills = {}
+            local skills, ready = {}, {}
             for _, skill in ipairs(kind.skills) do
                 local share = M.within(crew, mob, skill, member.x, member.y) and M.portion(skill, function() return M.aimed(crew, mob, member) end) or 0
                 if share > 0 then
+                    ready[#ready + 1]   = M.rested(mob, skill)
                     skills[#skills + 1] = share == 1 and skill or setmetatable({ chance = skill.chance * share }, { __index = skill })
                 end
             end
@@ -1344,7 +1353,7 @@ function M.storm(crew, member, order)
             local one    = { speed = kind.speed, skills = skills }
             local fresh  = still < kind.speed and rain.shots(one, true) or {}
             if #skills > 0 and still < window then
-                casters[#casters + 1] = { mob = mob, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, skills = skills }
+                casters[#casters + 1] = { mob = mob, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, skills = skills, ready = ready }
                 flow                  = flow + rain.flow(one) * (1 - still / window)
                 tempo                 = math.min(tempo or kind.speed, kind.speed)
             end

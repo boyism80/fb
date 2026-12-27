@@ -27,6 +27,12 @@ public:
         int64_t ends = 0;
     };
 
+    struct chant
+    {
+        int64_t                at = 0;
+        std::optional<int64_t> before;
+    };
+
     struct sighting
     {
         uint32_t               oid  = 0;
@@ -42,6 +48,7 @@ public:
         int64_t                shown  = 0;
         std::optional<int64_t> acted;
         std::map<int, int64_t> effects;
+        std::map<int, int64_t> chants;
     };
 
     struct mob
@@ -51,6 +58,7 @@ public:
         int64_t                      period = 0;
         int64_t                      lag    = 0;
         std::map<std::string, hex>   hexes;
+        std::map<int, chant>         chants;
         std::map<uint32_t, int64_t>  dealt;
         std::unordered_set<uint32_t> watchers;
     };

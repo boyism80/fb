@@ -2735,6 +2735,8 @@ static std::vector<fb::bot::crew::herd::sighting> sightings(fb::bot::game_bot& b
             sight.face = static_cast<int>(entry.direction.value()) + 1;
         for (const auto& [effect, at] : entry.effects)
             sight.effects.insert_or_assign(static_cast<int>(effect), std::chrono::duration_cast<std::chrono::milliseconds>(at.time_since_epoch()).count());
+        for (const auto& [effect, at] : entry.chants)
+            sight.chants.insert_or_assign(static_cast<int>(effect), std::chrono::duration_cast<std::chrono::milliseconds>(at.time_since_epoch()).count());
     }
     return result;
 }
@@ -2763,7 +2765,7 @@ int builtin::brain::builtin_herd(lua_State* L)
     lua_createtable(L, 0, static_cast<int>(found.watched.size()));
     for (auto& mob : found.watched)
     {
-        lua_createtable(L, 0, 14);
+        lua_createtable(L, 0, 15);
         lua_pushinteger(L, mob.seen.kind);
         lua_setfield(L, -2, "id");
         lua_pushinteger(L, mob.seen.x);
@@ -2797,6 +2799,21 @@ int builtin::brain::builtin_herd(lua_State* L)
             lua_rawseti(L, -2, effect);
         }
         lua_setfield(L, -2, "effects");
+
+        lua_createtable(L, 0, static_cast<int>(mob.chants.size()));
+        for (auto& [effect, chant] : mob.chants)
+        {
+            lua_createtable(L, 0, 2);
+            lua_pushinteger(L, chant.at);
+            lua_setfield(L, -2, "at");
+            if (chant.before.has_value())
+            {
+                lua_pushinteger(L, chant.before.value());
+                lua_setfield(L, -2, "before");
+            }
+            lua_rawseti(L, -2, effect);
+        }
+        lua_setfield(L, -2, "chants");
 
         lua_createtable(L, 0, static_cast<int>(mob.hexes.size()));
         for (auto& [spell, hex] : mob.hexes)

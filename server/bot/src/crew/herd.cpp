@@ -95,6 +95,12 @@ herd::view herd::attend(uint32_t id, std::vector<std::string> crew, uint16_t map
             if (added == false)
                 shown->second = std::max(shown->second, at);
         }
+        for (auto& [effect, at] : sight.chants)
+        {
+            auto [sung, added] = kept.chants.try_emplace(effect, chant{at, std::nullopt});
+            if (added == false && at - sung->second.at >= sight.speed)
+                sung->second = chant{at, sung->second.at};
+        }
         kept.watchers.insert(id);
     }
 
