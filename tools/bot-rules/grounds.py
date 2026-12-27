@@ -197,6 +197,7 @@ def bundles():
     used = sorted(used)
     table_drops = json.loads((JSON / 'drop.json').read_text(encoding='utf-8'))
     items = {item['id']: item for item in model(JSON / 'item.json').values()}
+    spells = {spell['id']: spell for spell in model(JSON / 'spell.json').values()}
     rezens = {}
     for rows in spawns.values():
         for row in rows:
@@ -223,6 +224,8 @@ def bundles():
             'drops': drops(table_drops.get(mob.get('drop') or '', {}), items),
             'rezen': rezens.get(id, 0),
         }
+        if mob.get('spell_resist'):
+            table[id]['spell_resists'] = {spells[int(key)]['name']: value for key, value in mob['spell_resist'].items()}
         table[id].update(casts.get(id, {}))
     return result, table
 
