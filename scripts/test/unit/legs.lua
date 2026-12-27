@@ -149,6 +149,34 @@ return {
         end
         bench.equal(math.abs(lead.x - mob.x) + math.abs(lead.y - mob.y), 1, "beside the mob")
     end },
+    { "a striker between two shut-in healers goes to one and not to the middle of them", function()
+        local crew  = bench.crew(40, 9)
+        local lead  = bench.join(crew, "lead", "warrior4", 18, 4)
+        local ends  = { bench.join(crew, "mend", "poet4", 3, 4), bench.join(crew, "more", "poet4", 35, 4) }
+        local count = 0
+        for _, mend in ipairs(ends) do
+            for _, tile in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+                count = count + 1
+                bench.mob(crew, count, mend.x + tile[1], mend.y + tile[2], { damage = 30000, period = 2000, hp = 2000000, max_hp = 2000000, acted = crew.now })
+            end
+        end
+        for _ = 1, 40 do
+            bench.ready(crew)
+            local step = legs.run(crew, lead, crew.orders.lead)
+            if step ~= nil then
+                lead.x, lead.y = after(lead, step)
+            end
+            crew.now = crew.now + crew.pace
+            for _, mob in pairs(crew.mobs) do
+                mob.acted = crew.now
+            end
+        end
+        local gaps = {}
+        for index, mend in ipairs(ends) do
+            gaps[index] = math.abs(lead.x - mend.x) + math.abs(lead.y - mend.y)
+        end
+        bench.equal(math.min(gaps[1], gaps[2]) <= 7, true, "in sight of one of them")
+    end },
     { "a warrior resolved on a cone steps to the tile next door where its best face clears the bar", function()
         local crew = bench.crew(30, 30)
         local lead = bench.join(crew, "lead", "warrior4", 11, 20)

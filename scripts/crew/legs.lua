@@ -217,6 +217,22 @@ local function heeled(crew, me, lead)
     return heel.steps
 end
 
+local function rounds(held, first, gap)
+    local late, at, spent = { [first] = 0 }, first, 0
+    for _ = 2, #held do
+        local best, least = nil, huge
+        for index = 1, #held do
+            local far = late[index] == nil and gap(held[at], held[index].member.x, held[index].member.y) or huge
+            if far < least then
+                best, least = index, far
+            end
+        end
+        spent          = spent + least
+        late[best], at = spent, best
+    end
+    return late
+end
+
 local function drawn(crew, me)
     local map, held = crew.field, {}
     local gathers   = crew.blast ~= nil and crew.blaster == me.name
@@ -248,12 +264,23 @@ local function drawn(crew, me)
             return 0
         end
     end
+    local function gap(entry, x, y)
+        return entry.steps[y * map.width + x] or math.max(2 * entry.range + 1, abs(entry.member.x - x) + abs(entry.member.y - y))
+    end
+    for index = 1, #held do
+        held[index].rounds = rounds(held, index, gap)
+    end
     return function(x, y, fine)
-        local key, pull = y * map.width + x, 0
+        local pull = huge
+        for index = 1, #held do
+            local first, total = gap(held[index], x, y), 0
+            for other = 1, #held do
+                total = total + ((first + held[index].rounds[other]) / held[other].range) ^ 2
+            end
+            pull = math.min(pull, total)
+        end
         for index = 1, #held do
             local entry = held[index]
-            local steps = entry.steps[key] or math.max(2 * entry.range + 1, abs(entry.member.x - x) + abs(entry.member.y - y))
-            pull        = pull + (steps / entry.range) ^ 2
             if x < entry.left or x > entry.right or y < entry.top or y > entry.bottom then
                 pull = pull + 1
             end
