@@ -3327,29 +3327,6 @@ function M.felled(crew, crowd)
     return #crowd > 0 and losses(crew, crowd) == #crowd
 end
 
-function M.freed(crew, owner, steps)
-    for _, member in pairs(crew.members) do
-        for _, mob in pairs(crew.mobs) do
-            if state.present(member) and (mob.still or 0) <= crew.now and field.beside(member, mob) then
-                return false
-            end
-        end
-    end
-    local map  = crew.field
-    local here = steps[owner.y * map.width + owner.x] or math.huge
-    local held = {}
-    for _, mob in pairs(crew.mobs) do
-        held[mob.y * map.width + mob.x] = true
-    end
-    for direction = 1, 4 do
-        local tx, _, key = field.walk(map, owner.x, owner.y, direction)
-        if tx ~= nil and (steps[key] or math.huge) < here and held[key] == nil then
-            return true
-        end
-    end
-    return false
-end
-
 function M.standing(crew, map)
     local site = map ~= nil and require("crew.yield").site(map) or nil
     if site == nil or (site.density or 0) <= 0 then
@@ -3431,9 +3408,68 @@ function M.saves(crew, plan, here, present, lead, order, spent)
     return seen > 0 and M.margin(crew, plan, lead, order, present, here, spent) < total / seen * plan.delay / (plan.delay + wait)
 end
 
-function M.resumes(crew, spare, owner)
-    local site = M.standing(crew, crew.map)
-    return crew.orders[spare.by] ~= nil and site ~= nil and losses(crew, spare.crowd) > 0 and M.freed(crew, owner, spare.way) ~= false and M.saves(crew, spare.plan, site, M.present(crew.known, site), owner, crew.orders[spare.by]) == false
+function M.besieged(crew, lead)
+    local ring = {}
+    for oid, mob in pairs(crew.mobs) do
+        if field.beside(mob, lead) then
+            ring[#ring + 1] = tostring(oid)
+        end
+    end
+    table.sort(ring)
+    return string.format("%d ", crew.field.width * lead.y + lead.x) .. table.concat(ring, " ")
+end
+
+function M.regains(crew, spare, owner, order)
+    local plan, reach              = spare.plan, spare.plan.reach
+    local held, value, outside     = 0, 0, 0
+    local whole, sure, led         = 0, {}, {}
+    local far                      = spare.trail.steps[owner.y * crew.field.width + owner.x]
+    for _, mob in pairs(crew.mobs) do
+        local steps  = math.max(0, abs(mob.x - owner.x) - reach.x) + math.max(0, abs(mob.y - owner.y) - reach.y)
+        local amount = math.min(M.amount(plan.damage, owner, mob), mob.hp)
+        whole        = whole + amount
+        if steps == 0 then
+            held, value = held + 1, value + amount
+        else
+            outside = outside + 1
+            if danger.comes(mob) then
+                sure[#sure + 1] = math.max(0, (mob.still or 0) - crew.now) + (steps + 1) * mob.period
+            end
+        end
+    end
+    if far == nil or held + outside == 0 then
+        return 0
+    end
+    local each     = held > 0 and value / held or whole / outside
+    local _, paces = M.reveals(crew, crew.known, owner, spare.trail.steps)
+    for index, walked in ipairs(paces) do
+        led[index] = walked * crew.pace
+    end
+    local found = require("crew.breach").weigh(crew, owner, order, spare.trail, {
+        held = held,
+        each = each,
+        cost = M.plain(crew) + value / plan.delay,
+        hp = owner.hp,
+        far = far * crew.pace,
+        room = outside + crew.known.unseen,
+        sure = sure,
+        fetched = {},
+        led = led
+    })
+    return math.max(found.worth, found.stay)
+end
+
+function M.resumes(crew, spare, owner, sighted)
+    local site, order = M.standing(crew, crew.map), crew.orders[spare.by]
+    if order == nil or site == nil or state.present(owner) == false then
+        return false
+    end
+    local mark = M.besieged(crew, owner) .. " " .. sighted
+    if spare.mark == mark then
+        return false
+    end
+    spare.mark = mark
+    return M.regains(crew, spare, owner, order) > spare.worth and M.saves(crew, spare.plan, site, M.present(crew.known, site), owner, order) == false
 end
 
 function M.prospect(crew, plan, lead, order, ratio, harm, site)
@@ -3957,7 +3993,7 @@ function M.blast(crew)
         for _, mob in pairs(owner ~= nil and crew.mobs or {}) do
             around = abs(mob.x - owner.x) <= spare.reach.x and abs(mob.y - owner.y) <= spare.reach.y and around + 1 or around
         end
-        if spare.map ~= crew.map or (spare.by == nil and sighted > spare.count) or (spare.by ~= nil and (owner == nil or around >= spare.need or M.felled(crew, spare.crowd) or (spare.way ~= nil and M.resumes(crew, spare, owner)) or (spare.shut ~= nil and M.freed(crew, owner, spare.shut)))) then
+        if spare.map ~= crew.map or (spare.by == nil and sighted > spare.count) or (spare.by ~= nil and (owner == nil or around >= spare.need or M.felled(crew, spare.crowd) or (spare.trail ~= nil and M.resumes(crew, spare, owner, sighted)))) then
             crew.spared[spell] = nil
         end
     end
@@ -4283,17 +4319,18 @@ function M.blast(crew)
             pcall(function()
                 log("debug", string.format("[crew:blast] self=%s bot=%s spell=%s end=forgone held=%d nigh=%d bar=%.1f", tostring(crew.self), owner, plan.spell, held, #awaited, bar))
             end)
-            crew.spared[plan.spell]               = {
+            local spare                           = {
                 map = crew.map,
                 by = owner,
                 reach = plan.reach,
                 need = math.max(bar, held + 1),
                 crowd = packed,
-                shut = shut and
-                    kept.trail.steps or nil,
                 plan = plan,
-                way = (kept.trail or {}).steps
+                trail = kept.trail
             }
+            spare.worth                           = spare.trail ~= nil and math.max(bar * each, M.regains(crew, spare, lead, order)) or nil
+            spare.mark                            = M.besieged(crew, lead) .. " " .. sighted
+            crew.spared[plan.spell]               = spare
             crew.blast, crew.blaster, crew.firing = nil, nil, false
             return
         end
@@ -4352,15 +4389,7 @@ end
 
 function M.breach(crew, kept, lead, order, view)
     local breach = require("crew.breach")
-    local near = { crew.field.width * lead.y + lead.x, tostring(kept.trail.oid or kept.post) }
-    local ring = {}
-    for oid, mob in pairs(crew.mobs) do
-        if field.beside(mob, lead) then
-            ring[#ring + 1] = tostring(oid)
-        end
-    end
-    table.sort(ring)
-    local mark = table.concat(near, " ") .. " " .. table.concat(ring, " ")
+    local mark   = M.besieged(crew, lead) .. " " .. tostring(kept.trail.oid or kept.post)
     if kept.weighed == nil or kept.weighed.mark ~= mark then
         kept.weighed      = breach.weigh(crew, lead, order, kept.trail, view)
         kept.weighed.mark = mark

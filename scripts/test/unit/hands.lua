@@ -4515,22 +4515,6 @@ return {
         local action = hands.act(crew, lead, crew.orders.lead) or {}
         bench.equal(action.spell == "마비" and action.prey, 2, "and it is cast at once")
     end },
-    { "a way shut by mobs is open again once a step of it is free and no mob is awake beside the crew", function()
-        local crew = bench.crew()
-        local lead = bench.join(crew, "lead", "mage4", 10, 10)
-        local mate = bench.join(crew, "mate", "mage4", 3, 3)
-        local steps = require("crew.field").airy(crew.field, { 10 * crew.field.width + 15 })
-        bench.mob(crew, 1, 11, 10, { still = crew.now + 5000 })
-        bench.mob(crew, 2, 10, 9, { still = crew.now + 5000 })
-        bench.mob(crew, 3, 10, 11, { still = crew.now + 5000 })
-        bench.equal(tactics.freed(crew, lead, steps), false, "every step toward it is taken")
-        crew.mobs[1].x = 13
-        bench.equal(tactics.freed(crew, lead, steps), true, "a step toward it is free")
-        bench.mob(crew, 4, 3, 4)
-        bench.equal(tactics.freed(crew, lead, steps), false, "a mob is awake beside a mate")
-        mate.dead = true
-        bench.equal(tactics.freed(crew, lead, steps), true, "which counts only while the mate stands")
-    end },
     { "a blast is saved on a thin floor for fuller ones ahead, not on a full floor nor with no floor ahead", function()
         local tactics    = require("crew.tactics")
         local crew, lead = trio()
@@ -4552,7 +4536,7 @@ return {
         crew.onward = nil
         bench.equal(saves(0.3), false, "no floor ahead: used")
     end },
-    { "a plan given up is gathered for again only once one of its crowd is felled, its way is free and this floor still holds enough mobs", function()
+    { "a plan given up is gathered for again once going on is worth more than when it was given up, with a mob awake beside the crew or not", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "mage4", 10, 10)
         roaring(crew)
@@ -4561,25 +4545,27 @@ return {
             bench.mob(crew, oid, tile[1], tile[2], { id = 1 })
         end
         bench.ready(crew)
-        local order = crew.orders.lead
+        local spot  = { 10 * crew.field.width + 15 }
         local spare = {
             by = "lead",
-            plan = order.blasts[1],
+            plan = crew.orders.lead.blasts[1],
             crowd = { crew.mobs[1], crew.mobs[2], crew.mobs[3] },
-            way = require("crew.field").airy(crew.field, { 10 * crew.field.width + 15 })
+            trail = { goals = spot, steps = require("crew.field").airy(crew.field, spot) }
         }
-        bench.equal(tactics.resumes(crew, spare, lead), false, "the whole crowd stands: nothing has changed")
-        tactics.raze(crew, { oid = 1, id = crew.mobs[1].id, at = crew.now })
-        crew.mobs[1] = nil
-        bench.equal(tactics.resumes(crew, spare, lead), true, "one felled and the way free: again")
-        bench.mob(crew, 4, 9, 10)
-        bench.equal(tactics.resumes(crew, spare, lead), false, "a mob awake beside the owner")
-        crew.mobs[4] = nil
+        spare.worth = tactics.regains(crew, spare, lead, crew.orders.lead)
+        bench.equal(tactics.resumes(crew, spare, lead, 3), false, "nothing has changed")
+        bench.mob(crew, 4, 9, 10, { id = 1 })
+        bench.mob(crew, 5, 11, 12, { id = 1 })
+        bench.ready(crew)
+        bench.equal(tactics.regains(crew, spare, lead, crew.orders.lead) > spare.worth, true, "two more in its reach are worth more")
+        bench.equal(tactics.resumes(crew, spare, lead, 5), true, "again, though one is awake beside the owner")
+        bench.equal(tactics.resumes(crew, spare, lead, 5), false, "the same ring is weighed once")
+        spare.mark    = nil
         local saves   = tactics.saves
         tactics.saves = function()
             return true
         end
-        local few     = tactics.resumes(crew, spare, lead)
+        local few     = tactics.resumes(crew, spare, lead, 5)
         tactics.saves = saves
         bench.equal(few, false, "too few mobs are left on this floor")
     end },
