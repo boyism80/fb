@@ -253,6 +253,68 @@ return {
         end
         bench.equal(lead.x == 16 and lead.y == 10, true, "on the pile")
     end },
+    { "a member walks on to its corpse while a mob its crew leaves alone comes into sight and out", function()
+        local crew, lead, mend = trio()
+        lead.x, lead.y         = 7, 10
+        mend.x, mend.y         = 9, 10
+        crew.route             = function(map)
+            return map
+        end
+        mend.corpse            = { x = 16, y = 10 }
+        mend.lost              = mend.corpse
+        mend.piles             = { { oid = -1, x = 16, y = 10, oids = {}, price = 0, own = true } }
+        local seen             = {}
+        for beat = 1, 9 do
+            crew.mobs[7] = nil
+            if mend.x >= 12 then
+                bench.mob(crew, 7, 20, 3, { damage = 1 })
+            end
+            bench.ready(crew)
+            if mend.x == 16 and mend.y == 10 then
+                break
+            end
+            local step = legs.run(crew, mend, crew.orders.mend)
+            bench.equal(step ~= nil, true, "a step at beat " .. beat)
+            mend.x, mend.y = mend.x + field.DX[step], mend.y + field.DY[step]
+            local key      = mend.x .. "," .. mend.y
+            bench.equal(seen[key], nil, "never back on " .. key)
+            seen[key]      = true
+            crew.now       = crew.now + crew.pace
+        end
+        bench.equal(mend.x == 16 and mend.y == 10, true, "on its corpse")
+    end },
+    { "a member waits by its crew while a mob they hunt is in sight of its corpse", function()
+        local crew, lead, mend = trio()
+        lead.x, lead.y         = 7, 10
+        mend.x, mend.y         = 9, 10
+        mend.corpse            = { x = 16, y = 10 }
+        mend.lost              = mend.corpse
+        mend.piles             = { { oid = -1, x = 16, y = 10, oids = {}, price = 0, own = true } }
+        bench.mob(crew, 7, 15, 10)
+        bench.ready(crew)
+        bench.equal(crew.prey[7], true, "hunted for the corpse")
+        bench.equal(legs.gather(crew, mend, { pile = mend.piles[1] }), nil, "not yet fetched")
+    end },
+    { "a member on its way to its corpse stops for a mob that comes beside it and walks on once that mob is gone", function()
+        local crew, lead, mend = trio()
+        lead.x, lead.y         = 7, 10
+        mend.x, mend.y         = 12, 10
+        mend.corpse            = { x = 16, y = 10 }
+        mend.lost              = mend.corpse
+        mend.piles             = { { oid = -1, x = 16, y = 10, oids = {}, price = 0, own = true } }
+        bench.mob(crew, 7, 20, 3, { damage = 1 })
+        bench.ready(crew)
+        bench.equal(legs.gather(crew, mend, { pile = mend.piles[1] }) ~= nil, true, "a far mob does not stop it")
+        crew.mobs[7].x, crew.mobs[7].y = 12, 9
+        crew.now                       = crew.now + crew.pace
+        bench.ready(crew)
+        bench.equal(crew.prey[7], true, "hunted as soon as it stands beside a member")
+        bench.equal(legs.gather(crew, mend, { pile = mend.piles[1] }), nil, "stops for it")
+        crew.mobs[7] = nil
+        crew.now     = crew.now + crew.pace
+        bench.ready(crew)
+        bench.equal(legs.gather(crew, mend, { pile = mend.piles[1] }) ~= nil, true, "and walks on")
+    end },
     { "a crew walking out for supplies walks on to a pile while a mob it leaves alone comes into sight and out", function()
         local crew = bench.crew(31, 21, nil, { { 30, 10 } })
         local lead = bench.join(crew, "lead", "warrior4", 14, 10)

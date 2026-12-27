@@ -358,7 +358,7 @@ function M.gather(crew, me, order)
         me.barred[pile.oid] = true
         return nil, crew.now + crew.pace
     end
-    if next(crew.mobs) ~= nil and crew.advance ~= true and crew.leaving == nil then
+    if nearest(crew, me) ~= nil and crew.advance ~= true and crew.leaving == nil then
         return nil, nil
     end
     for direction = 1, 4 do
