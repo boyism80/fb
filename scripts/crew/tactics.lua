@@ -1813,8 +1813,12 @@ function M.stands(crew, member, order, left, face, mend, span)
     return M.lasts(crew, member, order, left, face or member.facing, mend, nil, span) == math.huge
 end
 
+local function stoked(member, order)
+    return member.mp >= order.strike.mp or order.drink ~= nil or member.dry == false or order.charge ~= nil
+end
+
 local function fueled(crew, member, order)
-    if member.mp >= order.strike.mp or order.drink ~= nil or order.charge ~= nil then
+    if stoked(member, order) then
         return true
     end
     for name, plan in pairs(crew.orders) do
@@ -1832,6 +1836,14 @@ function M.might(crew, member, order)
         M.stands(crew, member, order, member.max_hp - math.floor(member.max_hp * strike.cost), nil, M.relief(crew, member), { dire = true })
     local idle         = able and 0 or bent.burst
     return bent.power - idle, bent.whole - idle, able
+end
+
+function M.stifled(crew, member, order)
+    if order.strike == nil or order.bereft == true or stoked(member, order) then
+        return false
+    end
+    local _, _, able = M.might(crew, member, order)
+    return able
 end
 
 function M.mended(crew, member, order)

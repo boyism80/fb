@@ -2264,27 +2264,54 @@ function M.conjure(crew, me, order, spare, floor)
     end, gain, paid
 end
 
-function M.shares(crew, me, order, lead, best)
+local function ripe(crew, me, order)
+    return order.charge ~= nil and tactics.parched(me, order.charge, tactics.urge(crew, me, order.charge))
+end
+
+function M.shares(crew, me, order, lead, drink, best)
     local charge, steady, strike = order.charge, order.steady, crew.orders[lead.name].strike
+    local due                    = ripe(crew, me, order)
     if charge == nil or steady == nil or strike == nil then
+        return charge == nil or due
+    end
+    local heal    = tactics.amount(steady.hp, me)
+    local toll    = math.max(0, math.min(charge.cost, me.hp) - charge.floor)
+    local casts   = 2 + me.mp / me.max_mp * (1 / charge.chance + toll / heal)
+    local given   = math.min(me.mp, lead.max_mp - lead.mp)
+    local saved   = due and given / supplies[drink].mp * crew.beat * crew.powers[lead.name].total or 0
+    local strikes = tactics.stifled(crew, lead, crew.orders[lead.name]) and given // strike.mp or 0
+    local spent   = due and tactics.displaced(crew, me, order, best) * heal * strike.rate or math.max(heal * strike.rate, best or 0)
+    local gained  = saved + strikes * lead.max_hp * (strike.cost or 0) * strike.rate
+    return gained >= casts * spent
+end
+
+local function weathers(crew, me, order)
+    local charge, guard = order.charge, order.guard
+    if charge == nil then
         return true
     end
-    local heal  = tactics.amount(steady.hp, me)
-    local toll  = math.max(0, math.min(charge.cost, me.hp) - charge.floor)
-    local casts = 2 + me.mp / me.max_mp * (1 / charge.chance + toll / heal)
-    local given = math.min(me.mp, lead.max_mp - lead.mp) / supplies[order.drink].mp
-    return given * crew.beat * crew.powers[lead.name].total >= casts * tactics.displaced(crew, me, order, best) * heal * strike.rate
+    local toll = math.max(0, math.min(charge.cost, me.hp) - charge.floor)
+    local till = crew.now + (2 + 1 / charge.chance) * crew.beat + crew.margin
+    return (guard ~= nil and (me.buffs[guard.spell] or 0) >= till) or tactics.stands(crew, me, order, me.hp - toll, nil, nil, { ahead = till, till = till })
+end
+
+local function raises(crew, me, order)
+    local raise = order.raise
+    local body  = crew.members[crew.raises[me.name]]
+    return raise ~= nil and me.mp >= raise.mp and body ~= nil and body.elsewhere == nil and M.doomed(crew, body, M.mending(me, order), me.name) == false
+end
+
+local function gives(crew, me, order, lead, drink, best)
+    return field.sees(crew.field, me.x, me.y, lead.x, lead.y) and math.min(me.mp, (lead.max_mp or 0) - lead.mp) >= supplies[drink].mp and
+        raises(crew, me, order) == false and M.shares(crew, me, order, lead, drink, best) and weathers(crew, me, order)
 end
 
 function M.pours(crew, me, order, best)
-    local pour, drink = order.pour, order.drink
-    local lead        = crew.lead ~= nil and crew.members[crew.lead] or nil
-    local plan        = lead ~= nil and crew.orders[lead.name] or nil
-    if pour == nil or drink == nil or (me.stock[drink] or 0) <= 0 or lead == nil or lead == me or plan == nil or plan.charge ~= nil or lead.dead == true or
-        lead.elsewhere ~= nil or (plan.strike ~= nil and plan.strike.drain == true) or field.sees(crew.field, me.x, me.y, lead.x, lead.y) == false then
-        return nil
-    end
-    if math.min(me.mp, (lead.max_mp or 0) - lead.mp) < supplies[drink].mp or M.shares(crew, me, order, lead, best) == false then
+    local drink = order.drink
+    local lead  = crew.lead ~= nil and crew.members[crew.lead] or nil
+    local plan  = lead ~= nil and crew.orders[lead.name] or nil
+    if order.pour == nil or drink == nil or (me.stock[drink] or 0) <= 0 or lead == nil or lead == me or plan == nil or plan.charge ~= nil or lead.dead == true or lead.elsewhere ~= nil or
+        (plan.strike ~= nil and plan.strike.drain == true) or gives(crew, me, order, lead, drink, best) == false then
         return nil
     end
     for _, member in pairs(crew.members) do
@@ -2292,13 +2319,17 @@ function M.pours(crew, me, order, best)
             return nil
         end
     end
+    local due = ripe(crew, me, order)
     for name, other in pairs(crew.members) do
         local theirs = crew.orders[name]
         if other ~= me and state.present(other) and theirs ~= nil and theirs.pour ~= nil then
-            local keener = theirs.charge ~= nil and other.dry ~= true and tactics.parched(other, theirs.charge, tactics.urge(crew, other, theirs.charge)) and
-                field.sees(crew.field, other.x, other.y, lead.x, lead.y) and (other.mp > me.mp or (other.mp == me.mp and name < me.name)) and
-                theirs.drink ~= nil and M.shares(crew, other, theirs, lead)
-            if other.pouring == true or keener then
+            local riper  = ripe(crew, other, theirs)
+            local keener = riper and due == false
+            if riper == due then
+                keener = other.mp > me.mp or (other.mp == me.mp and name < me.name)
+            end
+            if other.pouring == true or
+                (keener and theirs.charge ~= nil and (theirs.drink ~= nil or other.dry == false) and gives(crew, other, theirs, lead, theirs.drink or drink)) then
                 return nil
             end
         end
@@ -2844,10 +2875,10 @@ function M.quench(crew, me, order)
             least = nuke.mp
         end
     end
-    local dry = least ~= nil and me.mp < least
+    local dry   = least ~= nil and me.mp < least
+    local holds = lacking and (tactics.refill(crew, me, charge, rate) < best or M.fills(crew, me, order) == false)
     if dry == false and me.bottled == nil and
-        (lacking == false or tactics.refill(crew, me, charge, rate) < best or M.fills(crew, me, order) == false or
-            (tactics.parched(me, charge, urge, tactics.displaced(crew, me, order, best)) == false and M.pours(crew, me, order, best) == nil)) then
+        (holds or ((lacking == false or tactics.parched(me, charge, urge, tactics.displaced(crew, me, order, best)) == false) and M.pours(crew, me, order, best) == nil)) then
         return nil
     end
     local toll  = math.max(0, math.min(charge.cost, me.hp) - charge.floor)

@@ -312,7 +312,7 @@ return {
         mend.mp     = mend.max_mp // 2
         warded(crew)
         tactics.review(crew)
-        lead.mp                      = 0
+        lead.mp, lead.dry            = 0, false
         crew.powers[lead.name].total = 1e12
         bench.equal(hands.pours(crew, mend, order), lead.name, "a striker whose turns are dear")
         crew.powers[lead.name].total = 0

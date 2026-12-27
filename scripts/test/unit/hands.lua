@@ -3620,6 +3620,136 @@ return {
         more.mp = 300
         bench.equal(hands.pour(crew, more, crew.orders.more), nil, "none over a pour under way")
     end },
+    { "a healer pours at any mana into a lead with nothing to fuel its strike, and into one that can drink only when it is about to charge", function()
+        local function first(share, change, setup)
+            local crew = bench.crew(21, 21)
+            local lead = bench.join(crew, "lead", "warrior4", 10, 10, { mp = 16 })
+            local mend = bench.join(crew, "mend", "poet4", 10, 13, { stock = { ["동동주"] = 5 } })
+            mend.mp    = math.floor(mend.max_mp * share)
+            for key, value in pairs(change or {}) do
+                lead[key] = value
+            end
+            for index, at in ipairs({ { 11, 10 }, { 9, 10 }, { 10, 9 }, { 15, 5 } }) do
+                bench.mob(crew, index, at[1], at[2], { damage = 100, hp = 20000000, max_hp = 20000000, cursed = true })
+            end
+            bench.ready(crew)
+            for _, boon in ipairs(crew.orders.mend.boons or {}) do
+                lead.buffs[boon.spell], mend.buffs[boon.spell] = crew.now + 1000000, crew.now + 1000000
+            end
+            if setup ~= nil then
+                setup(crew, lead, mend)
+            end
+            tactics.review(crew)
+            local action = hands.act(crew, mend, crew.orders.mend)
+            return action ~= nil and action.spell == "공력주입" and action.target == "lead"
+        end
+        for _, share in ipairs({ 1, 0.97, 0.6, 0.2 }) do
+            bench.equal(first(share), true, "nothing to drink, healer at " .. share)
+            bench.equal(first(share, { stock = { ["동동주"] = 5 } }), share < 0.9, "동동주, healer at " .. share)
+            bench.equal(first(share, { stock = { ["팔과탕"] = 5 } }), share < 0.9, "팔과탕, healer at " .. share)
+            bench.equal(first(share, { dry = false }), share < 0.9, "drinks known only as not dry, healer at " .. share)
+            bench.equal(first(share, { mp = 60 }), share < 0.9, "mana for a strike left, healer at " .. share)
+            bench.equal(first(share, nil, function(_, _, mend)
+                mend.stock = {}
+            end), false, "a healer with no drink at " .. share)
+        end
+        bench.equal(first(1, nil, function(_, lead)
+            lead.hp = 100
+        end), false, "a lead near death")
+    end },
+    { "a warrior out of mana that waits for its cone gets the mana from a full healer and fires the cone with it", function()
+        local crew = bench.crew(21, 21)
+        crew.map   = 1825
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10, { mp = 0 })
+        local mend = bench.join(crew, "mend", "poet4", 10, 13, { stock = { ["동동주"] = 5 } })
+        lead.ready["포효검황"], lead.ready["어검술"] = crew.now + 1000000, crew.now + 1000000
+        for id, tile in ipairs({ { 13, 8 }, { 13, 9 }, { 13, 10 }, { 13, 11 }, { 13, 12 }, { 12, 9 }, { 12, 11 }, { 12, 10 }, { 14, 8 }, { 14, 9 }, { 14, 10 }, { 14, 11 }, { 14, 12 }, { 15, 10 }, { 4, 4 }, { 4, 16 }, { 6, 4 }, { 6, 16 } }) do
+            bench.mob(crew, id, tile[1], tile[2], { damage = 100, cursed = true })
+        end
+        bench.ready(crew)
+        for _, boon in ipairs(crew.orders.mend.boons or {}) do
+            lead.buffs[boon.spell], mend.buffs[boon.spell] = crew.now + 1000000, crew.now + 1000000
+        end
+        tactics.review(crew)
+        local action = hands.act(crew, lead, crew.orders.lead)
+        bench.equal(lead.vow.spells["극'백호참"] ~= nil, true, "resolved")
+        bench.equal(action ~= nil and action.kind == "cast", false, "nothing to cast without mana")
+        action = hands.act(crew, mend, crew.orders.mend)
+        bench.equal(action ~= nil and action.spell, "공력주입", "the healer pours")
+        bench.equal(action.target, "lead", "into the warrior")
+        lead.mp, mend.mp = math.min(lead.max_mp, mend.mp), 0
+        bench.ready(crew)
+        action = hands.act(crew, lead, crew.orders.lead)
+        bench.equal(action ~= nil and action.spell, "극'백호참", "the cone goes out")
+    end },
+    { "a healer that could not stand through its charge pours only once it is guarded", function()
+        local crew = bench.crew(21, 21)
+        bench.join(crew, "lead", "warrior4", 10, 10, { mp = 0 })
+        local mend = bench.join(crew, "mend", "poet4", 10, 13, { stock = { ["동동주"] = 5 } })
+        bench.ready(crew)
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), "lead", "nothing near")
+        bench.mob(crew, 1, 11, 13, { damage = mend.max_hp, hp = 20000000, max_hp = 20000000, aims = "mend" })
+        bench.ready(crew)
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), nil, "a mob that fells it")
+        bench.equal(hands.quench(crew, mend, crew.orders.mend), nil, "no charge either")
+        mend.buffs[crew.orders.mend.guard.spell] = crew.now + 20000
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), "lead", "guarded")
+    end },
+    { "a healer keeps the mana of a raise while a fallen crewmate waits for one", function()
+        local crew = bench.crew(21, 21)
+        bench.join(crew, "lead", "warrior4", 10, 10, { mp = 0 })
+        local mend = bench.join(crew, "mend", "poet4", 10, 13, { stock = { ["동동주"] = 5 } })
+        local rest = bench.join(crew, "rest", "warrior4", 12, 13, { dead = true })
+        bench.ready(crew)
+        bench.equal(crew.lead, "lead", "lead")
+        bench.equal(crew.rising.rest, "mend", "raiser")
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), nil, "a body to raise")
+        mend.mp = crew.orders.mend.raise.mp - 1
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), "lead", "no mana for the raise anyway")
+        rest.dead, mend.mp = nil, mend.max_mp
+        bench.ready(crew)
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), "lead", "raised")
+    end },
+    { "a fallen crewmate this healer is not going to raise does not hold its pour back", function()
+        local crew = bench.crew(21, 21)
+        bench.join(crew, "lead", "warrior4", 10, 10, { mp = 0 })
+        local mend = bench.join(crew, "mend", "poet4", 10, 13, { stock = { ["동동주"] = 5 } })
+        local rest = bench.join(crew, "rest", "poet4", 12, 13, { dead = true })
+        bench.ready(crew)
+        bench.equal(crew.rising.rest, "rest", "raises itself")
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), "lead", "a body that raises itself")
+        rest.mp = 0
+        bench.ready(crew)
+        bench.equal(crew.rising.rest, "mend", "raiser")
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), nil, "a body to raise")
+        bench.mob(crew, 1, 13, 13, { acted = crew.now - 700 })
+        bench.ready(crew)
+        bench.equal(hands.doomed(crew, rest, hands.mending(mend, crew.orders.mend), "mend"), true, "doomed")
+        bench.equal(hands.pours(crew, mend, crew.orders.mend), "lead", "a body that would fall at once")
+    end },
+    { "of two full healers one pours, the one about to charge first, also when the other's drinks are known only as not dry", function()
+        local crew = bench.crew(21, 21)
+        bench.join(crew, "lead", "warrior4", 10, 10, { mp = 0 })
+        local mend = bench.join(crew, "mend", "poet4", 10, 13, { stock = { ["동동주"] = 3 } })
+        local more = bench.join(crew, "more", "poet4", 12, 13, { stock = { ["동동주"] = 3 } })
+        local function pourer()
+            bench.ready(crew)
+            local found = {}
+            for _, healer in ipairs({ mend, more }) do
+                found[#found + 1] = hands.pours(crew, healer, crew.orders[healer.name]) ~= nil and healer.name or nil
+            end
+            return table.concat(found, " ")
+        end
+        bench.equal(pourer(), "mend", "both full")
+        more.mp = more.max_mp // 2
+        bench.equal(pourer(), "more", "one about to charge")
+        more.mp, more.stock = more.max_mp, {}
+        bench.equal(pourer(), "mend", "one without a drink")
+        mend.stock, mend.dry, more.stock = {}, false, { ["동동주"] = 3 }
+        bench.equal(pourer(), "", "the other, not dry, comes first")
+        mend.stock, mend.dry, mend.pouring = { ["동동주"] = 3 }, nil, true
+        bench.equal(hands.pours(crew, more, crew.orders.more), nil, "a pour under way")
+    end },
     { "a healer that poured is counted on for no heal until its charge refills it", function()
         local crew = bench.crew(21, 21)
         local lead = bench.join(crew, "lead", "warrior4", 10, 10, { mp = 0 })
@@ -3639,7 +3769,7 @@ return {
         bench.equal(counted(), false, "while pouring")
         bench.equal(#tactics.relief(crew, lead), 1, "the other healer stays")
         bench.equal(hands.quench(crew, mend, crew.orders.mend).kind, "drink", "drinks toward the charge")
-        mend.mp = mend.max_mp
+        mend.mp, lead.mp = mend.max_mp, lead.max_mp
         hands.quench(crew, mend, crew.orders.mend)
         bench.equal(mend.pouring, nil, "cleared once refilled")
         mend.pouring, mend.bottled = true, nil
