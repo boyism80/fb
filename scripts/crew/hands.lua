@@ -1419,7 +1419,8 @@ end
 local function chanced(crew, body, raiser)
     local mobs, cycle, hurt = besetting(crew, body)
     body.shut               = body.shut or crew.now
-    if crew.now - body.shut < cycle then
+    local yields = crew.rising ~= nil and crew.rising[body.name] == body.name and raiser ~= body.name
+    if crew.now - body.shut < cycle + (yields and crew.beat * 2 or 0) then
         return false
     end
     local healers, mend = tending(crew, body)

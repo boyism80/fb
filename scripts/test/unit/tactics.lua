@@ -378,6 +378,39 @@ return {
         bench.ready(crew)
         bench.equal(crew.rising.mend, "mend", "raiser")
     end },
+    { "a fallen healer that is not on the hunt is raised by the living one, and by itself only when nobody else can", function()
+        local crew, _, mend, more = trio()
+        mend.dead, mend.hp        = true, 0
+        mend.idle                 = true
+        bench.ready(crew)
+        bench.equal(crew.rising.mend, "more", "raiser")
+        bench.equal(crew.raises.more, "mend", "raises")
+        more.mp, more.dry = 0, true
+        more.spells["공력증강"] = nil
+        bench.ready(crew)
+        bench.equal(crew.rising.mend, "mend", "nobody else")
+    end },
+    { "a fallen healer that does not get up is raised by the living one too, after the bodies that cannot rise", function()
+        local crew, lead, mend, more = trio()
+        mend.dead, mend.hp           = true, 0
+        bench.ready(crew)
+        bench.equal(crew.raises.more, nil, "it gets up at once")
+        crew.now = crew.now + crew.beat * 3
+        bench.ready(crew)
+        bench.equal(crew.rising.mend, "mend", "it may still rise")
+        bench.equal(crew.raises.more, "mend", "but it had its time")
+        lead.dead, lead.hp = true, 0
+        bench.ready(crew)
+        bench.equal(crew.raises.more, "lead", "the striker first")
+        lead.dead, lead.hp, mend.dead, mend.hp = false, lead.max_hp, false, mend.max_hp
+        bench.ready(crew)
+        mend.dead, mend.hp = true, 0
+        bench.ready(crew)
+        bench.equal(crew.raises.more, nil, "the time starts anew with each fall")
+        bench.mob(crew, 1, 10, 14, { acted = crew.now - 700 })
+        bench.ready(crew)
+        bench.equal(crew.raises.more, "mend", "held down by a mob")
+    end },
     { "a fallen member that left the floor is not raised and breaks the crew", function()
         local crew, lead = trio()
         lead.dead, lead.away = true, true

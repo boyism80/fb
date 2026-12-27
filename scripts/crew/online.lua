@@ -303,6 +303,7 @@ local function mate(crew, entry, now, map)
     member.swing       = own.swing or member.swing
     member.flank       = own.flank or member.flank
     member.dead        = own.ghost == true
+    member.idle        = type(profile.doing) == "table" and profile.doing.task ~= "CREW"
     member.stock       = member.stock or {}
     local world        = profile.world or {}
     member.x, member.y = world.x or member.x, world.y or member.y

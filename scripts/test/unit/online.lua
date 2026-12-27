@@ -74,6 +74,7 @@ local function world(mobs, timers, crewing)
                             corpse = own.corpse,
                             buried = own.buried,
                             dry = own.dry,
+                            doing = own.doing,
                             now = clock
                         }
                     })
@@ -448,6 +449,18 @@ return {
         told(lead, nil)
         bench.equal(reads(), nil, "a dropped plan, though another mate still tells an old one")
         online.plans.more, online.chosen.more, online.floors.more = nil, nil, nil
+    end },
+    { "a healer lying dead without a plan is raised by the living healer though it has the mana itself", function()
+        local online                   = require("crew.online")
+        local brain, bot, sent, seats  = world({})
+        local more                     = bot("more")
+        seats.mend.dead, seats.mend.hp = true, 0
+        seats.mend.doing               = { state = "PREPARE", reason = "plan" }
+        online.floors.more             = { [1494] = true }
+        online.run(brain, more)
+        bench.equal((sent.casts["부활"] or 0) > 0, true, "raised")
+        bench.equal(sent.aimed["부활"], seats.mend.oid, "the one without a plan")
+        online.floors.more = nil
     end },
     { "a corpse counts for a refill only on this floor, while it lies there and holds a drink", function()
         local online = require("crew.online")

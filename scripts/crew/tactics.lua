@@ -2737,12 +2737,38 @@ local function patient(crew, body)
     return body.patience == nil or crew.now < body.patience
 end
 
+local function overdue(crew, body)
+    local hands = require("crew.hands")
+    if hands.dooms(crew, body, hands.mending(body, crew.orders[body.name]), body.name) > 0 then
+        body.able = nil
+        return true
+    end
+    body.able = body.able or crew.now
+    return crew.now - body.able > crew.beat * 2
+end
+
+local function reviver(crew, raises, body)
+    local best, most = nil, nil
+    for other, order in pairs(crew.orders) do
+        local raiser = crew.members[other]
+        if raiser ~= body and M.recovers(raiser, order) and (raiser.dead ~= true or (raiser.idle ~= true and patient(crew, body))) and meets(crew, raiser, body) then
+            local ease = { raiser.dead ~= true and 1 or 0, raiser.elsewhere == body.elsewhere and 1 or 0, raises[other] == nil and 1 or 0, raiser.mp >= order.raise.mp and 1 or 0, raiser.peril or 0,
+                -(abs(raiser.x - body.x) + abs(raiser.y - body.y)) }
+            if best == nil or ahead(ease, most) or (ahead(most, ease) == false and other < best) then
+                best, most = other, ease
+            end
+        end
+    end
+    return best
+end
+
 function M.revival(crew)
     local fallen  = {}
     crew.raisable = false
     crew.wiped    = true
     for name, member in pairs(crew.members) do
         crew.wiped    = crew.wiped and member.dead == true
+        member.able   = member.dead == true and member.able or nil
         crew.raisable = crew.raisable or M.raisable(member, crew.orders[name]) or M.recovers(member, crew.orders[name])
         if member.dead == true and member.away ~= true and crew.orders[name] ~= nil then
             table.insert(fallen, name)
@@ -2760,26 +2786,28 @@ function M.revival(crew)
     local rising, raises = {}, {}
     for _, name in ipairs(fallen) do
         local body, own = crew.members[name], crew.orders[name].raise
-        if own ~= nil and body.mp >= own.mp and (crew.wiped == false or patient(crew, body)) then
+        local rises     = own ~= nil and body.mp >= own.mp and (crew.wiped == false or patient(crew, body))
+        if rises and body.idle ~= true then
             rising[name] = name
         else
-            local best, most = nil, nil
-            for other, order in pairs(crew.orders) do
-                local raiser = crew.members[other]
-                if other ~= name and M.recovers(raiser, order) and (raiser.dead ~= true or patient(crew, body)) and meets(crew, raiser, body) then
-                    local ease = { raiser.dead ~= true and 1 or 0, raiser.elsewhere == body.elsewhere and 1 or 0, raises[other] == nil and 1 or 0, raiser.mp >= order.raise.mp and 1 or 0, raiser.peril or 0,
-                        -(abs(raiser.x - body.x) + abs(raiser.y - body.y)) }
-                    if best == nil or ahead(ease, most) or (ahead(most, ease) == false and other < best) then
-                        best, most = other, ease
-                    end
-                end
-            end
-            if best ~= nil then
+            local best = reviver(crew, raises, body)
+            if best == nil and rises then
+                rising[name] = name
+            elseif best ~= nil then
                 local held, near = crew.members[raises[best] or ""], crew.members[best].elsewhere
                 rising[name]     = best
                 if held == nil or (held.elsewhere ~= near and body.elsewhere == near) then
                     raises[best] = name
                 end
+            end
+        end
+    end
+    for _, name in ipairs(fallen) do
+        local body = crew.members[name]
+        if rising[name] == name and overdue(crew, body) then
+            local best = reviver(crew, raises, body)
+            if best ~= nil and raises[best] == nil and crew.members[best].dead ~= true then
+                raises[best] = name
             end
         end
     end
