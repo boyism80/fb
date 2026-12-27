@@ -994,6 +994,35 @@ return {
         bench.equal(early, false, "the floor it can fight is hunted to the end")
         bench.equal(late, true, "then it turns back instead of moving on")
     end },
+    { "a member that cannot fight bare does not walk between two floors of the same mobs, and a last floor is judged alone", function()
+        local crew  = bench.crew()
+        local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
+        local swept = tactics.swept
+        bench.ready(crew)
+        lead.scrolls            = { ["노란비서"] = 1 }
+        lead.dry, lead.bare     = true, { 1143 }
+        crew.orders.lead.charge = nil
+        tactics.swept           = function()
+            return true
+        end
+        local function leaving(map, onward, gate)
+            crew.map, crew.gate, crew.parted = map, gate, nil
+            crew.onward                      = onward ~= nil and { map = onward, target = onward } or nil
+            tactics.service(crew)
+            return crew.leaving
+        end
+        local before = leaving(1583, 1584)
+        local inside = leaving(1584, 1585)
+        local gate   = leaving(0, 1584, true)
+        local ending = leaving(1593, nil)
+        local safe   = leaving(2399, nil)
+        tactics.swept = swept
+        bench.equal(before, "supply", "in front of the floor")
+        bench.equal(inside, "supply", "on the floor")
+        bench.equal(gate, "supply", "at a gate without mobs")
+        bench.equal(ending, "supply", "on a last floor it cannot fight")
+        bench.equal(safe, nil, "on a last floor it beats bare")
+    end },
     { "a floor counts as swept again only once every post is seen after the last mob whose place is lost", function()
         local crew   = bench.crew(21, 21)
         crew.entered = 100
