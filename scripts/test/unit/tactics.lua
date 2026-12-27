@@ -913,4 +913,37 @@ return {
         able, whole = might({}, 5000000)
         bench.equal(able or whole, false, "one blow after it kills: left out")
     end },
+    { "mobs on their way pay for a blast only when they make a count worth firing and add more than the wait takes", function()
+        bench.equal(tactics.pays({}, 5, 0, 10, 1000, 0), false, "none on the way")
+        bench.equal(tactics.pays({ 100, 100 }, 5, 0, 10, 1000, 0), false, "seven of the ten it takes")
+        bench.equal(tactics.pays({ 100, 100 }, 8, 0, 10, 1000, 1), true, "ten for a tenth of a second")
+        bench.equal(tactics.pays({ 100, 9000 }, 9, 9, 10, 1000, 1), true, "the first makes ten")
+        bench.equal(tactics.pays({ 3000 }, 10, 10, 10, 1000, 1), false, "one more costs three times what it adds")
+        bench.equal(tactics.pays({ 500 }, 10, 10, 10, 1000, 1), true, "one more costs half of what it adds")
+    end },
+    { "a mob is brought to the caster by a mate that it sees, not by the caster, a dead mate or one out of its sight", function()
+        local crew = bench.crew(41, 21)
+        local lead = bench.join(crew, "lead", "warrior4", 20, 10)
+        local mend = bench.join(crew, "mend", "poet4", 30, 10)
+        bench.mob(crew, 1, 21, 10, { hp = 1999999 })
+        bench.mob(crew, 2, 32, 10, { hp = 1999999 })
+        bench.equal(tactics.towed(crew, crew.mobs[2], lead), true, "beside the healer")
+        bench.equal(tactics.towed(crew, crew.mobs[2], mend), false, "the caster itself brings nothing")
+        mend.x = 1
+        bench.equal(tactics.towed(crew, crew.mobs[2], lead), false, "out of its sight")
+        mend.x, mend.dead = 30, true
+        bench.equal(tactics.towed(crew, crew.mobs[2], lead), false, "dead")
+    end },
+    { "a floor is not expected to hold more unseen mobs than its population leaves", function()
+        local crew = bench.crew(40, 40)
+        crew.map   = 1494
+        bench.join(crew, "me", "mage4", 10, 10)
+        local whole = tactics.standing(crew, crew.map).count
+        for id = 1, whole - 2 do
+            bench.mob(crew, id, 3 + id % 12, 6 + id // 12)
+        end
+        bench.equal(tactics.survey(crew).unseen <= 2, true, "all but two met")
+        crew.razed = { [crew.map] = { [1] = { id = 1143, at = crew.now - 1000000000 }, [2] = { id = 1143, at = crew.now - 1000000000 } } }
+        bench.equal(tactics.survey(crew).unseen > 2, true, "two of them fell and came back unseen")
+    end },
 }

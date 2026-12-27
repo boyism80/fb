@@ -1074,22 +1074,23 @@ return {
             bench.mob(crew, 1, 18, 10, { dealt = { lead = 1 }, hp = 100000000, period = 100 })
             bench.ready(crew)
             crew.mobs[1].still = crew.now + case[1]
-            crew.blast = { spell = "포효검황", held = 1, since = 0, floor = { time = 20000 }, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = { [1] = true } }
+            crew.blast = { spell = "포효검황", held = 1, since = 0, cost = 1000, ahead = 10000, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = { [1] = true } }
             bench.equal(herd(crew, lead, 0.06) == 4, case[2], "a mob still for " .. case[1])
         end
     end },
     { "an owner seeking for its blast leaves a paralysed follower early in the gathering, and keeps it once too little of the gathering is left", function()
-        for _, case in ipairs({ { 0, true }, { 95000, false } }) do
+        for _, case in ipairs({ { 20000, true }, { 1000, false } }) do
             local crew, lead = onward()
             bench.mob(crew, 1, 18, 10, { dealt = { lead = 1 }, hp = 100000000, period = 100 })
             bench.ready(crew)
             crew.mobs[1].still = crew.now + 6000
-            crew.blast = { spell = "포효검황", held = 1, since = crew.now - case[1], floor = { time = 100000 }, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = { [1] = true } }
-            bench.equal(herd(crew, lead, 0.06) == 4, case[2], case[1] .. " into the gathering")
+            crew.blast = { spell = "포효검황", held = 1, since = 0, cost = 1000, ahead = case[1], way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = { [1] = true } }
+            bench.equal(herd(crew, lead, 0.06) == 4, case[2], case[1] .. " of the gathering left")
         end
     end },
     { "an owner seeking for its blast does not count on a paralysed mob that never followed it", function()
-        local crew, lead = onward()
+        local crew, lead, mend, more = onward()
+        mend.x, more.x               = 9, 8
         bench.mob(crew, 1, 18, 10, { hp = 100000000, period = 100 })
         bench.ready(crew)
         crew.mobs[1].still = crew.now + 1000
@@ -1105,9 +1106,46 @@ return {
             bench.ready(crew)
             more.held = crew.now + case[1]
             crew.blast, crew.blaster =
-                { spell = "포효검황", held = 1, since = 0, floor = { time = 20000 }, fresh = 1, pace = 10000, dent = 0, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = {} },
+                { spell = "포효검황", held = 1, since = 0, cost = 1000, ahead = 0, fresh = 1, pace = 10000, dent = 0, way = field.onto(crew.field, 7), trail = field.onto(crew.field, 7), bound = {} },
                 lead.name
             bench.equal(legs.run(crew, lead, crew.orders.lead) == 4, case[2], "a mate held for " .. case[1])
+        end
+    end },
+    { "mates of a caster gathering for its blast go out to where no mob was seen yet, each its own way, and never past the caster's screen", function()
+        for _, case in ipairs({ { true, 0.05, true }, { false, 0.05, true }, { true, 0, false } }) do
+            local crew = bench.crew(61, 61)
+            local lead = bench.join(crew, "lead", "warrior4", 30, 30)
+            local mend = bench.join(crew, "mend", "poet4", 28, 30)
+            local more = bench.join(crew, "more", "poet4", 32, 30)
+            bench.join(crew, "keep", "poet4", 30, 32)
+            bench.mob(crew, 1, 31, 28, { dealt = { lead = 1 }, period = 1000 })
+            local shown, count = {}, 0
+            for _, member in pairs(crew.members) do
+                count = count + tactics.reveal(crew.field, shown, shown, member.x, member.y)
+            end
+            local far    = { mend = 0, more = 0 }
+            local apart  = 0
+            for _ = 1, 24 do
+                crew.now = crew.now + crew.pace
+                crew.blast = nil
+                bench.ready(crew)
+                crew.blaster = lead.name
+                crew.known = { shown = shown, share = 1, density = case[2] }
+                crew.blast = { spell = "포효검황", held = 1, since = 0, mana = lead.max_mp, seek = case[1], floor = { goal = 20, time = 60000, slow = 1000, life = 1000000, keen = 1 }, bound = { [1] = true } }
+                for _, me in ipairs({ mend, more }) do
+                    me.held         = 0
+                    local direction = legs.run(crew, me, crew.orders[me.name])
+                    if direction ~= nil then
+                        me.x, me.y = after(me, direction)
+                    end
+                    bench.equal(field.sees(crew.field, lead.x, lead.y, me.x, me.y), true, me.name .. " stays on the caster's screen")
+                    far[me.name] = math.max(far[me.name], math.abs(me.x - lead.x), math.abs(me.y - lead.y))
+                end
+                apart = math.max(apart, math.abs(mend.x - more.x) + math.abs(mend.y - more.y))
+            end
+            local label = "seek " .. tostring(case[1]) .. " density " .. case[2] .. " far " .. far.mend .. "/" .. far.more .. " apart " .. apart
+            bench.equal(math.min(far.mend, far.more) >= 6, case[3], label)
+            bench.equal(apart >= 10, case[3], label)
         end
     end },
     { "a striker waiting for a straggler walks on once a mob can step into its way onward", function()

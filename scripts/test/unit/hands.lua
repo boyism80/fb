@@ -45,6 +45,11 @@ local function scouted(crew)
     end
 end
 
+local function stocked(crew)
+    local known = require("crew.tactics").survey(crew)
+    known.total = math.ceil(known.density * known.count)
+end
+
 local function novice(crew, hp)
     local growth = require("crew.data.growth").MAGE[44]
     local me     = bench.join(crew, "me", "mage99", 10, 10, { hp = hp, max_hp = growth.hp, mp = growth.mp, max_mp = growth.mp, spells = {} })
@@ -1397,7 +1402,7 @@ return {
     end },
     { "a floor's mobs already killed leave the blast's goal, and a floor all but cleared keeps the blast for the next one", function()
         local function scene(killed)
-            local crew             = bench.crew(40, 21, nil, { { 0, 10, false, 1576 } })
+            local crew             = bench.crew(40, 40, nil, { { 0, 10, false, 1576 } })
             local lead             = bench.join(crew, "lead", "warrior4", 30, 10)
             local mend             = bench.join(crew, "mend", "poet4", 30, 13)
             local more             = bench.join(crew, "more", "poet4", 32, 13)
@@ -1415,6 +1420,7 @@ return {
                 tactics.raze(crew, { oid = 1000 + index, id = index <= 16 and 1143 or 1144, at = crew.now })
             end
             bench.mob(crew, 1, 31, 10, { damage = 100, period = 100000 })
+            stocked(crew)
             bench.ready(crew)
             return crew
         end
@@ -1426,6 +1432,7 @@ return {
         bench.equal(cleared.blast, nil, "four left: kept for the next floor")
         cleared.map    = 1576
         cleared.onward = nil
+        stocked(cleared)
         bench.ready(cleared)
         bench.equal(cleared.blast ~= nil and cleared.blast.spell, "포효검황", "planned again on the next floor")
         cleared.map = 1575
@@ -1606,6 +1613,7 @@ return {
         crew.harm, crew.fought              = 1000000, 100000
         bench.join(crew, "mend", "poet4", 2, 22)
         bench.mob(crew, 1, 4, 22, { damage = 100, period = 1000, dealt = { lead = 1 } })
+        stocked(crew)
         bench.ready(crew)
         local seen, turns, before = {}, 0, nil
         for _ = 1, 24 do
@@ -1718,6 +1726,33 @@ return {
         bench.equal(scene(800, 8000), true, "eight seconds for three mobs say little yet: goes on")
         bench.equal(scene(500, 20000), false, "twenty seconds: ten million of hunting lost for three mobs")
         bench.equal(scene(50, 20000), true, "a crew that hunts slowly gathers longer")
+    end },
+    { "a blast owner that gathered for long still waits for the mobs already on their way", function()
+        local function scene(count)
+            local crew = bench.crew(60, 60)
+            local lead = bench.join(crew, "lead", "warrior4", 30, 30)
+            local mend = bench.join(crew, "mend", "poet4", 31, 31)
+            roaring(crew, lead)
+            crew.map = 1578
+            lean(crew.map)
+            warded(crew, lead)
+            warded(crew, mend)
+            crew.harm, crew.fought = 500 * 100000, 100000
+            crew.toiled, crew.toil = 500 * 100000, 100000
+            for id, tile in ipairs({ { 29, 30 }, { 30, 29 }, { 32, 30 } }) do
+                bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            assert(crew.blast ~= nil, "no blast planned")
+            crew.now = crew.now + 20000
+            for id = 1, count do
+                bench.mob(crew, 10 + id, 20, 24 + id, { damage = 100, dealt = { lead = 1 } })
+            end
+            bench.ready(crew)
+            return crew.blast ~= nil and crew.blast.fire ~= true
+        end
+        bench.equal(scene(12), true, "twelve more two steps off: waits")
+        bench.equal(scene(0), false, "none on the way: done")
     end },
     { "a blast owner goes on gathering while mobs follow it out of sight, and stops when they are dead", function()
         local function scene(follow)
@@ -1852,6 +1887,23 @@ return {
         bench.equal(scene({ { 11, 10 }, { 10, 9 }, { 9, 10 } }), false, "three of ten: not even with its last breath")
         bench.equal(scene({ { 11, 10 }, { 10, 9 }, { 9, 10 }, { 10, 11 }, { 12, 10 }, { 10, 8 }, { 8, 10 }, { 12, 11 }, { 8, 9 }, { 9, 8 } }), true, "all ten: fired before it falls")
     end },
+    { "the par of a ground follows the share of its mobs met so far, on the floors not seen yet as well", function()
+        local yield  = require("crew.yield")
+        local combat = require("crew.data.combat")
+        local crew, lead = trio()
+        roaring(crew, lead)
+        local map    = crew.map
+        local mobs   = { { id = yield.site(map).mobs[1].id, count = 10 } }
+        crew.onward  = { map = 7 }
+        crew.ratios  = {}
+        yield.ground(map)
+        yield.grounds[map] = { { map = map, mobs = mobs }, { map = 7, mobs = mobs } }
+        bench.equal(tactics.par(crew, { delay = 1000 }, 0), 10 * combat.landed, "nothing met yet: the whole ground")
+        crew.ratios = { [map] = 0.5 }
+        bench.equal(tactics.par(crew, { delay = 1000 }, 0), 5 * combat.landed, "half of the mobs met here: half are expected ahead")
+        crew.ratios = { [map] = 0.5, [7] = 1 }
+        bench.equal(tactics.par(crew, { delay = 1000 }, 0), 7.5 * combat.landed, "a floor already seen counts with its own share")
+    end },
     { "a blast is never spent under the par of its ground, and is planned again once the crowd in reach meets it", function()
         local yield = require("crew.yield")
         local combat = require("crew.data.combat")
@@ -1899,7 +1951,8 @@ return {
             for id, tile in ipairs({ { 11, 10 }, { 10, 9 }, { 9, 10 }, { 10, 11 } }) do
                 bench.mob(crew, id, tile[1], tile[2], { damage = 100, dealt = { lead = 1 } })
             end
-            local life  = tactics.clearing(tactics.standing(crew, crew.map), 1)
+            local site  = tactics.standing(crew, crew.map)
+            local life  = tactics.clearing(site, 1) * tactics.present(tactics.survey(crew), site)
             crew.toiled = life * 1000
             crew.toil   = pace * 1000
             local fired = false
@@ -1912,6 +1965,15 @@ return {
         end
         bench.equal(scene(1000), false, "a floor cleared in a second: kept for the next one")
         bench.equal(scene(180000), true, "one that takes the whole cooldown to clear: fired")
+    end },
+    { "the share of the damage halted while gathering is what only a blow at close range deals", function()
+        local crew = trio()
+        crew.bents = { lead = { near = 180, power = 200 }, mend = { near = 0, power = 40 } }
+        bench.equal(tactics.halted(crew), 0.75, "a crew that mostly swings loses most of it")
+        crew.bents = { lead = { near = 2, power = 200 } }
+        bench.equal(tactics.halted(crew), 0.01, "one that casts from afar loses next to nothing")
+        crew.bents = {}
+        bench.equal(tactics.halted(crew), 1, "nothing known: all of it")
     end },
     { "with no floor left to save it for a blast is spent whatever the par", function()
         local yield = require("crew.yield")
@@ -1932,20 +1994,28 @@ return {
         end
         bench.equal(fired, true, "three of ten are still worth more than nothing")
     end },
-    { "a blast owner whose legs stand while a tile behind it is free weighs giving up as a boxed one does", function()
+    { "a blast owner whose legs stand for a moment keeps its plan, and gives it up when it goes on standing", function()
         local yield = require("crew.yield")
-        local crew, lead = trio()
+        local crew = bench.crew(40, 40)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.join(crew, "mend", "poet4", 10, 13)
         roaring(crew, lead)
         crew.onward             = { map = 7 }
         crew.route              = function(map) return map end
         yield.grounds[crew.map] = { { mobs = { { id = yield.site(crew.map).mobs[1].id, count = 30 } } } }
         bench.mob(crew, 1, 11, 10, { damage = 100, dealt = { lead = 1 } })
+        stocked(crew)
         bench.ready(crew)
         assert(crew.blast ~= nil, "no blast planned")
         crew.blast.tug = { mobs = 2, walk = 1, mates = 0, seal = 0, blow = 0, due = 0, next = 0 }
         crew.now       = crew.now + 3 * crew.blast.stride
         bench.ready(crew)
-        bench.equal(crew.blast, nil, "one mob in hand and no step on: given up")
+        bench.equal(crew.blast ~= nil, true, "a moment is no end")
+        for _ = 1, 240 do
+            crew.now = crew.now + crew.pace
+            bench.ready(crew)
+        end
+        bench.equal(crew.blast, nil, "one mob in hand and no step on for a minute: given up")
     end },
     { "a blast owner swings at the mob its blow takes least from the blast, so the held mobs live to be struck", function()
         local crew, lead = trio()
@@ -2044,14 +2114,18 @@ return {
         bench.equal(crew.blast.fire, true, "blows that outrun the healing leave nothing to wait for")
     end },
     { "a plan keeps its goal while ground is left to scout, is dropped once every post is scouted with no mob met, and the map keeps that share for the next plan", function()
-        local crew, lead, mend, more = trio()
+        local crew = bench.crew(40, 40)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 13)
+        local more = bench.join(crew, "more", "poet4", 12, 13)
         roaring(crew, lead)
         for _, member in ipairs({ lead, mend, more }) do
             warded(crew, member)
         end
         lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
+        stocked(crew)
         bench.ready(crew)
-        bench.equal(crew.blast ~= nil and crew.blast.spell, "포효검황", "planned from the floor's table with no mob in sight")
+        bench.equal(crew.blast ~= nil and crew.blast.spell, "포효검황", "planned on a floor taken for full")
         local posts    = require("crew.field").posts(crew.field)
         local post     = posts[1]
         lead.x, lead.y = post.x, post.y
@@ -2060,15 +2134,51 @@ return {
         bench.equal(crew.blast ~= nil and crew.blast.goal > 0, #posts > 1, "a post reached with ground left: the goal stands")
         crew.now = crew.now + 1
         scouted(crew)
-        crew.now = crew.now + 1
+        crew.known.total = 0
+        crew.now         = crew.now + 1
         bench.ready(crew)
         bench.equal(crew.blast, nil, "every post scouted with no mob met: dropped")
-        bench.equal(crew.ratios[crew.map], 0, "the share met is kept for the map")
+        bench.equal(crew.ratios[crew.map] < 0.1, true, "the share met is kept for the map")
         bench.ready(crew)
         bench.equal(crew.blast, nil, "and no plan stands on it again")
     end },
+    { "a gathering striker looks for more mobs only on ground nobody has seen, and a floor found thin stays thin for the next plan", function()
+        local tactics    = require("crew.tactics")
+        local crew       = bench.crew(40, 40)
+        local lead       = bench.join(crew, "lead", "warrior4", 13, 13)
+        bench.join(crew, "mend", "poet4", 14, 14)
+        roaring(crew, lead)
+        crew.map, crew.entered = 1576, 0
+        for id = 1, 12 do
+            bench.mob(crew, id, 8 + id % 8, 8 + id // 2, { damage = 100, dealt = { lead = 1 } })
+        end
+        bench.ready(crew)
+        assert(crew.blast ~= nil and crew.blast.post ~= nil, "no plan with ground to see")
+        local known       = crew.known
+        local near, whole = nil, known.unseen
+        for x = 13, 1, -1 do
+            lead.x, crew.now = x, crew.now + crew.pace
+            bench.ready(crew)
+            near = math.max(near or 0, crew.blast ~= nil and crew.blast.fresh or 0)
+        end
+        bench.equal(near < 1, true, "a step is worth the ground it shows, not the whole floor shared over the steps left: " .. near)
+        for y = 0, 39, 7 do
+            for x = 0, 39, 8 do
+                tactics.reveal(crew.field, known.shown, known.shown, x, y)
+            end
+        end
+        known.count = 40 * 40
+        crew.now    = crew.now + crew.pace
+        bench.ready(crew)
+        bench.equal(known.unseen < whole, true, "less ahead once seen")
+        bench.equal(crew.blast == nil or crew.blast.seek == false, true, "nothing left to look for")
+        crew.blast, crew.spared = nil, {}
+        crew.now                = crew.now + crew.pace
+        bench.ready(crew)
+        bench.equal(crew.blast == nil or crew.blast.seek == false, true, "a plan begun again does not take the floor for full")
+    end },
     { "a gathering striker whose legs keep choosing to stand over walking on stops seeking", function()
-        local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
+        local crew  = bench.crew(40, 40, nil, { { 0, 10, false, 7 }, { 20, 10 } })
         local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
         local mend  = bench.join(crew, "mend", "poet4", 10, 13)
         local more  = bench.join(crew, "more", "poet4", 12, 13)
@@ -2082,6 +2192,7 @@ return {
         end
         lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
         bench.mob(crew, 1, 11, 10, { dealt = { lead = 1 } })
+        stocked(crew)
         bench.ready(crew)
         bench.equal(crew.blast ~= nil and crew.blast.seek, true, "seeking")
         crew.blast.tug = { mobs = 1, walk = 2, mates = 0, seal = 0, blow = 0, due = 0, next = 0 }
@@ -2090,15 +2201,20 @@ return {
         bench.equal(crew.blast.seek, true, "stands though walking on gains more: still seeking")
         crew.blast.tug.mobs = 3
         bench.ready(crew)
-        bench.equal(crew.blast ~= nil and crew.blast.seek == true, false, "stands since walking on loses more than it finds: done seeking")
+        bench.equal(crew.blast.seek, true, "stands for a moment though walking on loses more: still seeking")
+        for _ = 1, 240 do
+            crew.now = crew.now + crew.pace
+            bench.ready(crew)
+        end
+        bench.equal(crew.blast ~= nil and crew.blast.seek == true, false, "no nearer for a minute: done seeking")
     end },
     { "a gathering striker that stands goes on for the mobs on their way, and not for one that steps in and out at the edge", function()
         local tactics = require("crew.tactics")
-        bench.equal(tactics.worthwhile({ 1000, 2000 }, 0, 100, 0.09), true, "two mobs worth their two seconds")
-        bench.equal(tactics.worthwhile({ 1000, 2000 }, 0, 100, 0.2), false, "the wait costs more than they add")
-        bench.equal(tactics.worthwhile({ 1000 }, 1, 100, 0.01), false, "one coming back only makes up for the one that left")
-        bench.equal(tactics.worthwhile({ 5000, 1000 }, 1, 100, 0.01), true, "one more than ever held")
-        bench.equal(tactics.worthwhile({}, 0, 100, 0), false, "none on its way")
+        bench.equal(tactics.surplus({ 1000, 2000 }, 0, 100, 0.09) > 0, true, "two mobs worth their two seconds")
+        bench.equal(tactics.surplus({ 1000, 2000 }, 0, 100, 0.2) > 0, false, "the wait costs more than they add")
+        bench.equal(tactics.surplus({ 1000 }, 1, 100, 0.01) > 0, false, "one coming back only makes up for the one that left")
+        bench.equal(tactics.surplus({ 5000, 1000 }, 1, 100, 0.01) > 0, true, "one more than ever held")
+        bench.equal(tactics.surplus({}, 0, 100, 0) > 0, false, "none on its way")
     end },
     { "a mob that follows a gathering striker is due by the steps it has left, and late once it has not come nearer in that time", function()
         local tactics    = require("crew.tactics")
@@ -2149,7 +2265,7 @@ return {
         bench.equal(crew.blast ~= nil and crew.blast.stride, crew.mobs[1].period, "stood two of the owner's own steps: the plan stands")
     end },
     { "a gathering striker walks to the door onward, and once there to a post not visited since it entered, not standing boxed at the door", function()
-        local crew  = bench.crew(21, 21, nil, { { 0, 10, false, 7 }, { 20, 10 } })
+        local crew  = bench.crew(40, 40, nil, { { 39, 10, false, 7 }, { 20, 10 } })
         local lead  = bench.join(crew, "lead", "warrior4", 10, 10)
         local mend  = bench.join(crew, "mend", "poet4", 10, 13)
         local more  = bench.join(crew, "more", "poet4", 12, 13)
@@ -2163,9 +2279,11 @@ return {
         end
         lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
         bench.mob(crew, 1, 11, 10, { dealt = { lead = 1 } })
+        stocked(crew)
         bench.ready(crew)
-        bench.equal(crew.blast ~= nil and crew.blast.way ~= nil and crew.blast.post == nil and crew.blast.trail.steps[10 * 21 + 1], 0, "the door first")
-        lead.x, crew.mobs[1].x = 1, 2
+        bench.equal(crew.blast ~= nil and crew.blast.way ~= nil and crew.blast.post == nil and crew.blast.trail.steps[10 * 40 + 38], 0, "the door first")
+        lead.x, crew.mobs[1].x = 38, 37
+        mend.x, more.x         = 36, 37
         crew.now               = crew.now + 1
         bench.ready(crew)
         bench.equal(crew.blast ~= nil and crew.blast.post ~= nil and crew.blast.boxed == nil, true, "at the door: a post, not boxed")
@@ -2195,10 +2313,14 @@ return {
         bench.mob(crew, 3, 10 + reach + 1, 14, { hp = 1999999 })
         crew.now = crew.now + 1
         bench.ready(crew)
-        bench.equal(crew.blast.trail.oid, 3, "walks for the mob out of reach")
+        bench.equal(crew.blast.trail.oid, nil, "one a mate sees is left for that mate to bring")
+        mend.x, more.x = 9, 9
+        crew.now       = crew.now + 1
+        bench.ready(crew)
+        bench.equal(crew.blast.trail.oid, 3, "walks for the mob out of reach that no mate sees")
         bench.mob(crew, 4, 1, 3, { hp = 1999999 })
-        lead.x, mend.x, more.x = 11, 13, 14
-        crew.now               = crew.now + 1
+        lead.x   = 11
+        crew.now = crew.now + 1
         bench.ready(crew)
         bench.equal(crew.blast.trail.oid, 3, "in reach but not following: still its target")
         crew.mobs[3].dealt = { lead = 1 }
