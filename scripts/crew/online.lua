@@ -192,6 +192,18 @@ local function drinks(bot, member)
     end
 end
 
+function M.buried(death, map)
+    if death == nil or (death.left or 0) <= 0 or death.map ~= map then
+        return nil
+    end
+    for _, name in ipairs(potions) do
+        if ((death.items or {})[name] or 0) > 0 then
+            return { x = death.x, y = death.y }
+        end
+    end
+    return nil
+end
+
 local function escape(member)
     member.reserve, member.passage = nil, 0
     local spell = nil
@@ -301,6 +313,7 @@ local function mate(crew, entry, now, map)
     end
     member.short   = profile.short == true
     member.dry     = profile.dry == true
+    member.buried  = type(profile.buried) == "table" and profile.buried or nil
     member.scrolls = type(profile.scrolls) == "table" and profile.scrolls or member.scrolls
     member.reserve = type(profile.reserve) == "string" and profile.reserve or nil
     member.stash   = type(profile.stash) == "number" and profile.stash or 0
@@ -365,6 +378,7 @@ local function course(brain, bot, crew, map)
     crew.pass                                     = false
     crew.map                                      = map
     crew.trek                                     = plan ~= nil and plan.trek ~= nil and plan.trek * crew.pace or nil
+    crew.afar                                     = crew.trek or (plan ~= nil and plan.afar ~= nil and plan.afar * crew.pace) or nil
     crew.last                                     = plan ~= nil and M.owns(brain, bot) == false
     if plan == nil or M.owns(brain, bot) then
         return {}
@@ -744,6 +758,7 @@ local function muster(brain, bot, crew, me, seen, map, now)
     if death ~= nil and me.dead == false and (death.left or 0) > 0 then
         me.lost = { map = death.map, x = death.x, y = death.y, fell = death.fell }
     end
+    me.buried = M.buried(death, map)
     me.corpse = me.lost ~= nil and me.lost.map == map and me.lost or nil
     if fallen ~= nil and me.corpse ~= nil then
         local seen_own = false
@@ -777,6 +792,10 @@ local function muster(brain, bot, crew, me, seen, map, now)
     local missing              = {}
     local changed              = crew.orders[me.name] == nil
     local inside               = course(brain, bot, crew, map)
+    me.patience = nil
+    if death ~= nil and me.dead == true and death.fell ~= nil then
+        me.patience = math.min(death.fell * 1000 + (crew.afar or math.huge), now + (death.left or 0) * 1000)
+    end
     crew.self                  = me.name
     crew.chief                 = head(seen.group)
     crew.heard                 = {}
@@ -1269,6 +1288,7 @@ local function announce(brain, bot, crew, me, seen, now)
         doing = brain:recall(bot, "doing"),
         short = me.short,
         dry = me.dry,
+        buried = me.buried,
         scrolls = me.scrolls,
         reserve = me.reserve,
         stash = me.stash,
@@ -1467,6 +1487,7 @@ local function declare(brain, bot, crew, me, now)
     last.flight                   = brain:recall(bot, "flight")
     last.lead                     = crew.lead
     last.pouring                  = pour
+    last.buried                   = me.buried
     last.now                      = now
     brain:post(bot, last)
 end
@@ -1746,6 +1767,7 @@ local function publish(brain, bot, crew, me, seen, now)
     last.task                  = "CREW"
     last.short                 = me.short
     last.corpse                = me.lost
+    last.buried                = me.buried
     last.want                  = me.want
     last.eased                 = me.eased
     last.urge                  = crew.lead == me.name and crew.urge == true

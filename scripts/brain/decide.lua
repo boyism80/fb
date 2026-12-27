@@ -1068,6 +1068,7 @@ local function decided(brain, bot)
     local death         = brain:death(bot)
     local mine          = post.build(seen, owner, bot:int(), { map = here, x = spot[1], y = spot[2] }, brain:worn(bot), others > 0, {
         corpse    = seen.ghost ~= true and death ~= nil and death.left > 0 and { map = death.map, x = death.x, y = death.y, fell = death.fell } or nil,
+        buried    = online.buried(death, here),
         servicing = brain:recall(bot, "servicing"),
         course    = brain:recall(bot, "course"),
         looted    = brain:recall(bot, "looted"),
@@ -1278,7 +1279,7 @@ local function decided(brain, bot)
         end
         local kept = brain:recall(bot, "course")
         if plan == nil and kept ~= nil then
-            plan = { name = kept.name, floors = kept.floors, team = others + 1, gate = kept.gate }
+            plan = { name = kept.name, floors = kept.floors, team = others + 1, gate = kept.gate, afar = kept.afar }
         end
         if plan == nil and #mates >= others and seen.ghost ~= true then
             local team = { mine }

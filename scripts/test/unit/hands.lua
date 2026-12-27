@@ -1,6 +1,7 @@
 local bench    = require("test.bench")
 local combat   = require("crew.data.combat")
 local field    = require("crew.field")
+local magic    = require("crew.data.spells")
 local hands    = require("crew.hands")
 local legs     = require("crew.legs")
 local tactics  = require("crew.tactics")
@@ -2748,6 +2749,31 @@ return {
         mob.acted         = crew.now - 1
         bench.equal(hands.doomed(crew, lead, crew.orders.mend.steady.hp, "mend"), true, "the time its last raise took to stand")
         hands.raised.mend = nil
+    end },
+    { "a healer of a crew lying dead whole that has one raise left weighs the time to its first heal, not a time without end", function()
+        local crew, lead, mend, more           = trio()
+        mend.spells["부활"], more.spells["부활"] = true, nil
+        local raise                            = magic.spells["부활"].mp
+        for _, member in pairs(crew.members) do
+            member.dead, member.hp, member.dry = true, 0, true
+        end
+        mend.mp, more.mp = raise, 0
+        mend.buried      = { x = mend.x, y = mend.y }
+        local mob        = bench.mob(crew, 1, mend.x + 7, mend.y)
+        bench.ready(crew)
+        hands.raised.mend = nil
+        bench.equal(crew.rising.mend, "mend", "it raises itself")
+        bench.equal((hands.run(crew, mend, crew.orders.mend) or {}).spell, "부활", "a mob too far to reach it before the heals does not hold it")
+        mob.x = mend.x + 2
+        bench.equal(hands.run(crew, mend, crew.orders.mend), nil, "one that reaches it does")
+        mob.x, mend.buried = mend.x + 7, { x = mend.x, y = mend.y - 9 }
+        bench.equal(hands.run(crew, mend, crew.orders.mend), nil, "and so does a long walk to the corpse")
+        mend.buried = nil
+        bench.equal(hands.run(crew, mend, crew.orders.mend), nil, "with nothing to refill by it waits for an empty view")
+        mend.buried, more.dead, more.hp = { x = mend.x, y = mend.y }, false, more.max_hp
+        more.x, more.y                  = mend.x - 9, mend.y
+        bench.ready(crew)
+        bench.equal(hands.dooms(crew, mend, 0, "mend"), 1, "with a member alive nothing changes")
     end },
     { "a fallen member whose raise a mob beside it holds walks to where its raiser can raise it at once", function()
         local crew, lead, mend = trio()

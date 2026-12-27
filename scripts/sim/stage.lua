@@ -404,6 +404,32 @@ function Stage:picture()
     return picture
 end
 
+function Stage:bury(bot)
+    local life, member = bot.life, bot.member
+    if member.dead then
+        if bot.lain ~= true then
+            bot.lain = true
+            if next(member.stock) ~= nil then
+                bot.grave    = { x = life.x, y = life.y, stock = member.stock, map = self.crew.map, own = true, oid = -1, oids = {}, price = 0, since = self.world.now }
+                member.stock = {}
+                member.dry   = true
+            end
+        end
+    else
+        bot.lain = nil
+        if bot.grave ~= nil and life.x == bot.grave.x and life.y == bot.grave.y then
+            member.stock = bot.grave.stock
+            member.dry   = false
+            bot.grave    = nil
+            self:note("bury", bot.name, life.x .. "," .. life.y)
+        end
+    end
+    member.buried = bot.grave
+    member.lost   = member.dead ~= true and bot.grave or nil
+    member.corpse = member.lost
+    member.piles  = member.lost ~= nil and { bot.grave } or nil
+end
+
 function Stage:observe()
     local crew, world = self.crew, self.world
     local picture     = self:picture()
@@ -482,6 +508,7 @@ function Stage:observe()
             self.bots[name].falls = (self.bots[name].falls or 0) + 1
         end
         member.hp, member.mp, member.dead = seen.hp, seen.mp, seen.dead
+        self:bury(self.bots[name])
         member.buffs                      = seen.buffs
         for spell, at in pairs(seen.delays) do
             member.ready[spell] = at
@@ -746,6 +773,7 @@ function Stage:run()
             if world.now >= at and bot.dropped ~= true then
                 bot.dropped                = true
                 bot.life.hp, bot.life.dead = 0, true
+                bot.life.mp                = (self.scene.drain or {})[name] or bot.life.mp
                 bot.life.died              = world.now
                 world.map:leave(bot.life)
             end
@@ -760,6 +788,8 @@ function Stage:run()
             end
         end
         for _, name in ipairs(self.order) do
+            local bot = self.bots[name]
+            bot.down  = (bot.down or 0) + ((bot.life.dead or (bot.left ~= nil and bot.crossed == nil and bot.out == nil)) and TICK or 0)
             self:quit(self.bots[name])
             self:pulse(self.bots[name])
         end
@@ -848,6 +878,7 @@ function Stage:report()
             died = life.died,
             fate = bot.fate,
             falls = bot.falls or 0,
+            down = (bot.down or 0) / 1000,
             apart = (bot.apart or 0) * 100 / math.max(bot.watched or 0, 1)
         }
     end

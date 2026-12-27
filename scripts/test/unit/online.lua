@@ -69,6 +69,7 @@ local function world(mobs, timers, crewing)
                             buff_left = timers.left,
                             world = { map = 1494, x = own.x, y = own.y },
                             corpse = own.corpse,
+                            buried = own.buried,
                             dry = own.dry,
                             now = clock
                         }
@@ -371,6 +372,46 @@ return {
         bench.equal(online.rejoin(brain, lead, floors), false, "nobody can raise it")
         bench.equal(online.floors.lead, nil, "so it goes to the shrine")
         online.floors.mend = nil
+    end },
+    { "a striker of a crew lying dead whole keeps the floor while a dead healer can still raise it, and gives it up when its patience is over", function()
+        local online               = require("crew.online")
+        local brain, bot, _, seats = world({})
+        local lead                 = bot("lead")
+        local fell                 = brain:observe(lead).now
+        function brain:death()
+            return { map = 1494, x = 9, y = 20, left = 60, fell = fell / 1000, items = {} }
+        end
+        for _, own in pairs(seats) do
+            own.dead, own.hp, own.mp, own.dry = true, 0, 0, true
+        end
+        online.floors.lead = { [1494] = true }
+        bench.equal(online.ready(brain, lead), false, "no healer has the mana")
+        seats.mend.mp      = 600
+        online.floors.lead = { [1494] = true }
+        bench.equal(online.ready(brain, lead), true, "the healer can raise itself and it")
+        seats.mend.mp      = 300
+        online.floors.lead = { [1494] = true }
+        bench.equal(online.ready(brain, lead), false, "one raise and nothing to refill by")
+        seats.mend.buried  = { x = 9, y = 23 }
+        online.floors.lead = { [1494] = true }
+        bench.equal(online.ready(brain, lead), true, "its drinks lie in its corpse")
+        online.plans.lead  = { name = "ground", floors = { 1494 }, afar = 40 }
+        lead:sleep(9000)
+        online.floors.lead = { [1494] = true }
+        bench.equal(online.ready(brain, lead), true, "the walk back from town takes longer")
+        lead:sleep(2000)
+        online.floors.lead = { [1494] = true }
+        bench.equal(online.ready(brain, lead), false, "it walks back sooner than it is raised")
+        online.floors.lead, online.plans.lead = nil, nil
+    end },
+    { "a corpse counts for a refill only on this floor, while it lies there and holds a drink", function()
+        local online = require("crew.online")
+        local death  = { map = 7, x = 3, y = 4, left = 10, items = { ["동동주"] = 2 } }
+        bench.equal(online.buried(death, 7).x, 3, "drinks in reach")
+        bench.equal(online.buried(death, 8), nil, "another floor")
+        bench.equal(online.buried({ map = 7, x = 3, y = 4, left = 0, items = death.items }, 7), nil, "decayed")
+        bench.equal(online.buried({ map = 7, x = 3, y = 4, left = 10, items = { ["노란비서"] = 2 } }, 7), nil, "no drink")
+        bench.equal(online.buried(nil, 7), nil, "no death")
     end },
     { "a mob counts as dead only when the server says so, wherever it fell and whoever saw it", function()
         local online           = require("crew.online")

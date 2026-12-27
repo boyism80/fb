@@ -91,6 +91,16 @@ return {
         { "warrior4.dead", "==", 0, "goal" },
         { "poet4.dead", "==", 0, "goal" },
     }),
+    scene("wiped300", 2, 60, 8, { drop = { warrior4 = 10000, poet4 = 10000, poet4b = 10000 }, drain = { poet4 = 300, poet4b = 0 }, exits = { { 2, 1 }, { 4, 28 } } }, {
+        { "warrior4.dead", "==", 0, "goal" },
+        { "poet4.dead", "==", 0, "goal" },
+        { "poet4b.dead", "==", 0, "goal" },
+    }),
+    scene("wiped0", 2, 60, 4, { drop = { warrior4 = 10000, poet4 = 10000, poet4b = 10000 }, drain = { poet4 = 0, poet4b = 0 }, exits = { { 2, 1 }, { 4, 28 } } }, {
+        { "warrior4.left", "==", 1 },
+        { "poet4.left", "==", 1 },
+        { "poet4b.left", "==", 1 },
+    }),
     scene("onward", 2, 60, 4, { scatter = { { 1144, 3 } }, exits = { { 2, 1 }, { 4, 28, 9 } }, onward = 9 }, {
         { "warrior4.crossed", "==", 1 },
         { "poet4.crossed", "==", 1 },

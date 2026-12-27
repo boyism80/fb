@@ -1239,6 +1239,21 @@ end
 
 M.raised = {}
 
+function M.refuel(crew, body)
+    local me, order            = crew.members[body.name], crew.orders[body.name]
+    local raise, steady, charge = order.raise, order.steady, order.charge
+    if crew.wiped ~= true or raise == nil or steady == nil or charge == nil or me.mp - raise.mp < 0 then
+        return math.huge
+    end
+    local left, tries = me.mp - raise.mp, 1 / charge.chance
+    if left >= tries * charge.mp then
+        return tries * crew.beat
+    elseif me.buried == nil then
+        return math.huge
+    end
+    return (abs(body.x - me.buried.x) + abs(body.y - me.buried.y)) * crew.pace + tries * 2 * crew.beat
+end
+
 function M.dooms(crew, body, mend, raiser)
     local need = crew.orders[body.name].blow - combat.penalty.revive_hp
     if need < 0 then
@@ -1247,7 +1262,14 @@ function M.dooms(crew, body, mend, raiser)
     local now   = crew.now
     local known = M.raised[raiser or body.name] or {}
     local lands = known.lands or crew.beat
-    local span  = mend > 0 and math.max(lands + crew.beat + math.ceil(need / mend) * crew.beat + crew.margin, known.stands or 0) or math.huge
+    local lull  = 0
+    if mend <= 0 and (raiser or body.name) == body.name then
+        local fuel = M.refuel(crew, body)
+        if fuel < math.huge then
+            mend, lull = crew.orders[body.name].steady.hp, fuel
+        end
+    end
+    local span = mend > 0 and math.max(lands + lull + crew.beat + math.ceil(need / mend) * crew.beat + crew.margin, known.stands or 0) or math.huge
     local blows = 0
     for _, mob in pairs(crew.mobs) do
         local gap    = abs(mob.x - body.x) + abs(mob.y - body.y)

@@ -1014,6 +1014,121 @@ function M.arena(ctx, names, hub, mob, count, watch, crewing, ground, fall, onwa
     return passed
 end
 
+function M.wiped(ctx, names, ground, hub, post, watch)
+    for index, name in ipairs(names) do
+        local slot = index - 1
+        if stage(ctx, slot) == nil then
+            log("fatal", string.format("[crew:wiped] %s FAILED stage", name))
+            return false
+        end
+        dress(ctx, slot, profiled(name))
+        local seen = brain.new():observe(ctx:bot(slot))
+        ctx:bot(slot):set_current_hp_mp(seen.max_hp, seen.max_mp)
+        option.set_option(ctx:bot(slot), "GROUP", true, "그룹허가")
+    end
+    for index = 2, #names do
+        if ctx:bot(0):invite_group(ctx:bot(index - 1)) == false then
+            log("fatal", string.format("[crew:wiped] FAILED invite %s", names[index]))
+            return false
+        end
+    end
+    local probe = brain.new()
+    local facts = bind(probe, ctx:bot(0))
+    local keeper = #names
+    if stage(ctx, keeper) == nil then
+        log("fatal", "[crew:wiped] FAILED keeper")
+        return false
+    end
+    dress(ctx, keeper, profiled(names[2]))
+    if place_map(ctx, keeper, facts, post) == false then
+        log("fatal", "[crew:wiped] FAILED keeper post")
+        return false
+    end
+    local unit  = live.open(ctx, 0, names, 0)
+    local minds = {}
+    local mates = {}
+    for index = 1, #names do
+        mates[ctx:bot(index - 1):name()] = true
+        if place_map(ctx, index - 1, facts, hub) == false then
+            log("fatal", string.format("[crew:wiped] FAILED place on %s", tostring(hub)))
+            return false
+        end
+        minds[index] = brain.new()
+    end
+    ctx:bot(0):chat("/리스폰")
+    for index = 1, #names do
+        ctx:bot(index - 1):brain(minds[index], {
+            seed = index,
+            persona = { hunt = 1 },
+            memory = { crew = mates, ground = ground, commit = ground, solo = ground, traced = true, ledger = { since = unit.since } }
+        })
+    end
+    local bundle = bundle_named(ground)
+    ctx:sleep(20000)
+    local floor = ctx:bot(0):map()
+    local once  = {}
+    local wiped = expect.within(ctx, 20000, function()
+        local fallen = 0
+        for index = 1, #names do
+            once[index] = once[index] or minds[index]:observe(ctx:bot(index - 1)).ghost == true
+            fallen      = fallen + (once[index] and 1 or 0)
+        end
+        for index = 1, #names do
+            if once[index] == false then
+                ctx:bot(keeper):chat("/죽이기 " .. ctx:bot(index - 1):name())
+            end
+        end
+        return fallen == #names
+    end)
+    local down, falls, dead, left, line = {}, {}, {}, {}, nil
+    local watched, whole = 0, 0
+    for index = 1, #names do
+        down[index], falls[index], dead[index] = 0, 0, false
+    end
+    while watched < watch and whole < 10 do
+        local states, up = {}, 0
+        for index = 1, #names do
+            local bot      = ctx:bot(index - 1)
+            local ok, seen = pcall(function()
+                return minds[index]:observe(bot)
+            end)
+            if ok and seen ~= nil then
+                local ghost  = seen.ghost == true
+                falls[index] = falls[index] + (ghost and dead[index] == false and 1 or 0)
+                dead[index]  = ghost
+                down[index]  = down[index] + (ghost and 1 or 0)
+                if bot:map() ~= floor and left[index] == nil then
+                    left[index] = watched // 1000
+                end
+                up = up + (ghost == false and bot:map() == ctx:bot(0):map() and on_bundle(bot, bundle) and 1 or 0)
+                states[index] = string.format("%s[%s hp%d mp%d map%d]", names[index], ghost and "dead" or "up", seen.hp or 0, seen.mp or 0, bot:map())
+            else
+                states[index] = names[index] .. "[?]"
+            end
+        end
+        local now = table.concat(states, " ")
+        if now ~= line then
+            log("debug", string.format("[crew:wiped] t=%d %s", watched // 1000, now))
+            line = now
+        end
+        whole = up == #names and whole + 1 or 0
+        live.sample(unit, minds)
+        ctx:sleep(1000)
+        watched = watched + 1000
+    end
+    local ends = {}
+    for index = 1, #names do
+        ends[index] = string.format("%s down=%d falls=%d left=%s", names[index], down[index], falls[index], tostring(left[index]))
+    end
+    local passed = whole >= 10
+    live.close(unit, minds, passed)
+    for index = 1, #names do
+        expect.release(ctx, index - 1, minds[index], TIMEOUT)
+    end
+    log("debug", string.format("[crew:wiped] %s wiped=%s floor=%s watched=%d %s", passed and "WHOLE" or "BROKEN", tostring(wiped), tostring(floor), watched // 1000, table.concat(ends, " | ")))
+    return true
+end
+
 function M.gathering(ctx, names, floor, ground, watch, town)
     for index, name in ipairs(names) do
         local slot = index - 1

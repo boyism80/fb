@@ -3,6 +3,7 @@ local tactics  = require("crew.tactics")
 local hands    = require("crew.hands")
 local legs     = require("crew.legs")
 local field    = require("crew.field")
+local magic    = require("crew.data.spells")
 local supplies = require("crew.data.items")
 
 local function trio()
@@ -548,6 +549,79 @@ return {
         bench.ready(crew)
         bench.equal(crew.raisable, false, "nothing to refill by")
         bench.equal(crew.orders.more.retreat, true, "the crew leaves")
+    end },
+    { "a crew lying dead whole waits for the healer that can raise itself and then the others, and for no other", function()
+        local function wiped(mana, change)
+            local crew, lead, mend, more = trio()
+            local raise                  = magic.spells["부활"].mp
+            mend.spells["부활"]          = true
+            for _, member in ipairs({ lead, mend, more }) do
+                member.dead, member.hp, member.dry = true, 0, true
+            end
+            mend.mp, more.mp = mana * raise, 0
+            for key, value in pairs(change or {}) do
+                mend[key] = value
+            end
+            bench.ready(crew)
+            return crew, lead, mend
+        end
+        local crew = wiped(2)
+        bench.equal(crew.rising.mend, "mend", "the healer raises itself")
+        bench.equal(crew.rising.lead, "mend", "and the striker waits for it")
+        bench.equal(crew.rising.more, "mend", "and the other healer too")
+        bench.equal(crew.orders.lead.retreat, false, "nobody leaves")
+        crew = wiped(1)
+        bench.equal(crew.rising.mend, "mend", "one raise is enough for itself")
+        bench.equal(crew.rising.lead, nil, "but with nothing to refill by the striker goes to the shrine")
+        crew = wiped(1, { buried = { x = 9, y = 9 } })
+        bench.equal(crew.rising.lead, "mend", "drinks in the corpse refill it")
+        crew = wiped(0, { buried = { x = 9, y = 9 } })
+        bench.equal(crew.rising.mend, nil, "no mana, no raise")
+        bench.equal(crew.rising.lead, nil, "and nobody waits")
+        crew = wiped(2, { away = true })
+        bench.equal(crew.rising.lead, nil, "a healer that is gone is not waited for")
+        crew = wiped(2, { parted = true })
+        bench.equal(crew.rising.lead, nil, "nor one that left the group")
+        crew = wiped(2, { elsewhere = 245 })
+        bench.equal(crew.rising.lead, "mend", "one on a floor of the hunt is")
+    end },
+    { "a ghost waits for a ghost no longer than its own patience, and for a living healer without end", function()
+        local crew, lead, mend = trio()
+        local raise            = magic.spells["부활"].mp
+        mend.spells["부활"]    = true
+        for _, member in pairs(crew.members) do
+            member.dead, member.hp, member.dry = true, 0, true
+        end
+        mend.mp       = 2 * raise
+        lead.patience = crew.now + 1000
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, "mend", "still waits")
+        crew.now = crew.now + 1000
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, nil, "goes to the shrine")
+        bench.equal(crew.rising.mend, "mend", "the healer has its own patience")
+        mend.patience = crew.now
+        bench.ready(crew)
+        bench.equal(crew.rising.mend, nil, "and goes too when it is over")
+        mend.dead, mend.hp = false, 50
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, "mend", "a healer on its feet is waited for")
+    end },
+    { "a living healer raises before a ghost does, and one just risen without mana is given the time to reach its corpse", function()
+        local crew, lead, mend, more           = trio()
+        mend.spells["부활"], more.spells["부활"] = true, true
+        lead.dead, mend.dead                   = true, true
+        lead.hp, mend.hp                       = 0, 0
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, "more", "the living one")
+        more.dead, more.hp, more.mp, more.dry = true, 0, 0, true
+        mend.dead, mend.hp, mend.mp, mend.dry = false, 50, 0, true
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, nil, "nothing left to refill by")
+        mend.buried, crew.fled = { x = 10, y = 9 }, nil
+        bench.ready(crew)
+        bench.equal(crew.rising.lead, "mend", "its drinks lie in reach")
+        bench.equal(crew.orders.mend.retreat, false, "so it does not leave")
     end },
     { "of the healers that can raise, the one with mana at hand and the most room does it, and two bodies go to two healers", function()
         local crew, lead, mend, more = trio()

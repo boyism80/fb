@@ -89,6 +89,7 @@ function M.build(seen, name, int, place, gear, grouped, memory)
         course    = memory.course,
         looted    = memory.looted or 0,
         corpse    = memory.corpse,
+        buried    = memory.buried,
         shared    = memory.shared,
         gift      = memory.gift,
         doing     = memory.doing,
