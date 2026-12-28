@@ -119,6 +119,7 @@ function M.volley(casters, from, till)
 end
 
 function M.turns(caster, from, till)
+    till       = math.min(till, (caster.ends or math.huge) - 1)
     local turn = caster.acts + math.max(0, math.ceil((from - caster.acts) / caster.speed)) * caster.speed
     return turn <= till and (till - turn) // caster.speed + 1 or 0
 end

@@ -1526,11 +1526,14 @@ function M.armed(crew, member)
     for _, mob in pairs(crew.mobs) do
         local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
         if kind ~= nil and kind.skills ~= nil and mob.aims ~= false then
+            local kept = mob.kept ~= nil and mob.kept.name == member.name and mob.kept or nil
             for _, skill in ipairs(kind.skills) do
-                local part = rain.reaches(skill) and M.portion(skill, function() return M.eyed(crew, mob, member) end) or 0
+                local part = rain.reaches(skill) and M.portion(skill, function() return kept ~= nil and 1 or M.eyed(crew, mob, member) end) or 0
                 local odds = part > 0 and mob.period / rain.interval(skill, mob.period) * part or 0
                 if odds > 0 then
-                    list[#list + 1] = { mob = mob, skill = skill, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, odds = odds, chance = skill.chance * part, damage = skill.damage }
+                    local acts      = math.max(mob.acted + mob.period, crew.now, mob.still or 0)
+                    local ends      = kept ~= nil and kept.once and skill.shape ~= "around" and acts + mob.period or nil
+                    list[#list + 1] = { mob = mob, skill = skill, acts = acts, ends = ends, speed = mob.period, odds = odds, chance = skill.chance * part, damage = skill.damage }
                 end
             end
         end
@@ -1633,7 +1636,7 @@ local function outlasts(crew, member, heal, hp, at, timed, here, close, blind, s
         local bare  = math.max(from, math.min(till, shut))
         for _, caster in ipairs(bare < till and here or {}) do
             local still  = math.max(bare, caster.mob.still or 0, M.rested(caster.mob, caster.skill) - 2 * (caster.mob.lag or 0), caster.nears or 0)
-            local turns  = timed and (still < till and rain.turns(caster, still, till - 1) or 0) or math.max(0, till - still) / caster.speed
+            local turns  = timed and (still < till and rain.turns(caster, still, till - 1) or 0) or math.max(0, math.min(till, caster.ends or till) - still) / caster.speed
             local odds   = (idle[caster] or 1) * (1 - (1 - caster.chance) ^ turns)
             idle[caster] = (idle[caster] or 1) - odds
             add(odds, caster.damage * share)
@@ -3332,7 +3335,8 @@ function M.steep(crew, me)
         dose.ends = mob ~= nil and (mob.marks or {})[dose.spell] or dose.ends
         if dose.ends ~= nil and mob ~= nil then
             local began = dose.ends - magic.spells[dose.spell].buff_time * 1000
-            local ticks = math.max(0, (math.min(crew.now, dose.ends) - began) // combat.buff_tick)
+            local whole = magic.spells[dose.spell].buff_time * 1000 // combat.buff_tick
+            local ticks = crew.now >= began and math.min(whole, (crew.now - began) // combat.buff_tick + 1) or 0
             if ticks > dose.ticks then
                 M.deal(crew, oid, me, (ticks - dose.ticks) * M.dose(crew, mob, dose.spell))
                 dose.ticks = ticks
@@ -3353,6 +3357,32 @@ local function watched(crew, mob, names)
         end
     end
     return #seen > 0 and seen or names
+end
+
+local function settle(crew, mob, top)
+    local kept  = mob.kept
+    local dealt = mob.dealt or {}
+    local name  = kept ~= nil and kept.name or nil
+    local held  = crew.members[name or false]
+    local lead  = crew.members[top or false]
+    if held == nil or state.present(held) == false or field.sees(crew.field, mob.x, mob.y, held.x, held.y) == false then
+        held = nil
+    end
+    if lead == nil or field.sees(crew.field, mob.x, mob.y, lead.x, lead.y) == false then
+        top, lead = nil, nil
+    end
+    local taken = held == nil
+    if lead ~= nil and held ~= nil and lead ~= held then
+        local rate = field.beside(mob, lead) and combat.switch.melee or combat.switch.ranged
+        taken      = dealt[top] > (dealt[name] or 0) * rate
+    end
+    if name == nil or mob.acted ~= kept.acted then
+        if taken then
+            name = top
+        end
+        taken = false
+    end
+    mob.kept = { name = name, acted = mob.acted, once = taken }
 end
 
 function M.aim(crew)
@@ -3380,6 +3410,7 @@ function M.aim(crew)
                 end
             end
         end
+        settle(crew, mob, top)
         local odds, total = nil, 0
         local rivals      = 0
         if top ~= nil then

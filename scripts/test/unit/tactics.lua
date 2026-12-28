@@ -5,6 +5,7 @@ local legs     = require("crew.legs")
 local field    = require("crew.field")
 local magic    = require("crew.data.spells")
 local supplies = require("crew.data.items")
+local rain     = require("crew.rain")
 
 local function trio()
     local crew = bench.crew()
@@ -887,9 +888,9 @@ return {
         tactics.steep(crew, lead)
         local dose = tactics.dose(crew, mob, "중독")
         bench.equal(dose > 0, true, "a tick deals something")
-        bench.equal(mob.dealt.lead, 2 * dose, "two ticks landed")
+        bench.equal(mob.dealt.lead, 3 * dose, "two ticks landed and the third may have")
         tactics.steep(crew, lead)
-        bench.equal(mob.dealt.lead, 2 * dose, "a tick counts once")
+        bench.equal(mob.dealt.lead, 3 * dose, "a tick counts once")
         mob.marks = {}
         crew.now  = now + 40000
         tactics.steep(crew, lead)
@@ -900,6 +901,69 @@ return {
         tactics.steep(crew, lead)
         bench.equal(mob.dealt.lead, 30 * dose, "a poison that never took deals nothing")
         bench.equal(next(lead.doses), nil, "and is forgotten")
+    end },
+    { "a poison may land its first tick the moment it takes", function()
+        local crew, lead = trio()
+        local mob        = bench.mob(crew, 1, 10, 6, { hp = 1000, max_hp = 1000, dealt = { mend = 1 } })
+        bench.ready(crew)
+        tactics.poisoning(crew, lead, mob, "중독")
+        mob.marks = { ["중독"] = crew.now + 30000 }
+        tactics.steep(crew, lead)
+        bench.equal(mob.dealt.lead, tactics.dose(crew, mob, "중독"), "the first tick")
+        bench.ready(crew)
+        bench.equal(mob.aims, "lead", "the mob may have turned already")
+    end },
+    { "a mob casts at the member it held once more after another takes it over", function()
+        local crew, lead, mend = trio()
+        local mob              = bench.mob(crew, 1, 10, 6, { id = 1037, hp = 700000, max_hp = 700000, period = 900, acted = 0, dealt = { mend = 100 } })
+        mob.acted              = crew.now - 100
+        bench.ready(crew)
+        local function turns(member, till)
+            local count = 0
+            for _, caster in ipairs(tactics.armed(crew, member)) do
+                count = count + rain.turns(caster, crew.now, crew.now + till)
+            end
+            return count
+        end
+        bench.equal(turns(mend, 5000) > 1, true, "the one it holds")
+        bench.equal(turns(lead, 5000), 0, "nobody else")
+        mob.dealt = { mend = 100, lead = 100000 }
+        crew.rev  = (crew.rev or 0) + 1
+        bench.ready(crew)
+        bench.equal(mob.aims, "lead", "it will chase the other")
+        bench.equal(turns(mend, 5000), 1, "the next cast still goes to the one it held")
+        bench.equal(turns(lead, 5000) > 1, true, "the casts after go to the other")
+        mob.acted = crew.now
+        crew.rev  = crew.rev + 1
+        bench.ready(crew)
+        bench.equal(turns(mend, 5000), 0, "it turned after its act")
+    end },
+    { "a mob that acts with nobody on its screen holds the first one it sees", function()
+        local crew, lead, mend = trio()
+        local mob              = bench.mob(crew, 1, 10, 6, { id = 1037, hp = 700000, max_hp = 700000, period = 900, dealt = { lead = 1, mend = 1000 } })
+        mob.acted              = crew.now - 100
+        lead.x, lead.y         = 10, 16
+        mend.x, mend.y         = 10, 17
+        bench.ready(crew)
+        lead.x, lead.y = 10, 12
+        bench.ready(crew)
+        mend.x, mend.y = 10, 12
+        lead.x, lead.y = 11, 12
+        bench.ready(crew)
+        bench.equal(mob.aims, "mend", "the other dealt more")
+        bench.equal(#tactics.armed(crew, lead) > 0, true, "the next cast still goes to the first one seen")
+    end },
+    { "a mob that lost its target from sight and sees it again still holds it until it acts", function()
+        local crew, lead, mend = trio()
+        local mob              = bench.mob(crew, 1, 10, 6, { id = 1037, hp = 700000, max_hp = 700000, period = 900, dealt = { lead = 1, mend = 1000 } })
+        mob.acted              = crew.now - 100
+        mend.x, mend.y         = 10, 16
+        bench.ready(crew)
+        bench.equal(mob.aims, "lead", "the other stands off its screen")
+        mend.x, mend.y = 10, 12
+        bench.ready(crew)
+        bench.equal(mob.aims, "mend", "the other is back")
+        bench.equal(#tactics.armed(crew, lead) > 0, true, "the next cast still goes to the one it held")
     end },
     { "a mob nobody hit aims at nobody when it only retaliates, at an unknown member when it seeks", function()
         local crew, lead = trio()
