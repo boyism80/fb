@@ -535,6 +535,9 @@ struct ListingBuilder;
 struct SearchResult;
 struct SearchResultBuilder;
 
+struct Merchant;
+struct MerchantBuilder;
+
 }  // namespace raw
 
 namespace request {
@@ -563,6 +566,27 @@ struct GetListingsBuilder;
 
 struct ClearListings;
 struct ClearListingsBuilder;
+
+struct HireMerchant;
+struct HireMerchantBuilder;
+
+struct AbortHireMerchant;
+struct AbortHireMerchantBuilder;
+
+struct GetMerchants;
+struct GetMerchantsBuilder;
+
+struct OpenMerchant;
+struct OpenMerchantBuilder;
+
+struct PriceMerchantItem;
+struct PriceMerchantItemBuilder;
+
+struct WithdrawMerchant;
+struct WithdrawMerchantBuilder;
+
+struct DismissMerchant;
+struct DismissMerchantBuilder;
 
 }  // namespace raw
 }  // namespace request
@@ -593,6 +617,21 @@ struct GetListingsBuilder;
 
 struct ClearListings;
 struct ClearListingsBuilder;
+
+struct HireMerchant;
+struct HireMerchantBuilder;
+
+struct AbortHireMerchant;
+struct AbortHireMerchantBuilder;
+
+struct GetMerchants;
+struct GetMerchantsBuilder;
+
+struct OpenMerchant;
+struct OpenMerchantBuilder;
+
+struct ManageMerchant;
+struct ManageMerchantBuilder;
 
 }  // namespace raw
 }  // namespace response
@@ -15490,6 +15529,165 @@ inline ::flatbuffers::Offset<SearchResult> CreateSearchResultDirect(
       page);
 }
 
+struct Merchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef MerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ID = 4,
+    VT_OWNER_ID = 6,
+    VT_OWNER_NAME = 8,
+    VT_MAP = 10,
+    VT_X = 12,
+    VT_Y = 14,
+    VT_DIRECTION = 16,
+    VT_MONEY = 18,
+    VT_LOCKED = 20,
+    VT_EXPIRE_SECONDS = 22
+  };
+  uint64_t id() const {
+    return GetField<uint64_t>(VT_ID, 0);
+  }
+  uint32_t owner_id() const {
+    return GetField<uint32_t>(VT_OWNER_ID, 0);
+  }
+  const ::flatbuffers::String *owner_name() const {
+    return GetPointer<const ::flatbuffers::String *>(VT_OWNER_NAME);
+  }
+  uint32_t map() const {
+    return GetField<uint32_t>(VT_MAP, 0);
+  }
+  uint16_t x() const {
+    return GetField<uint16_t>(VT_X, 0);
+  }
+  uint16_t y() const {
+    return GetField<uint16_t>(VT_Y, 0);
+  }
+  uint8_t direction() const {
+    return GetField<uint8_t>(VT_DIRECTION, 0);
+  }
+  uint64_t money() const {
+    return GetField<uint64_t>(VT_MONEY, 0);
+  }
+  bool locked() const {
+    return GetField<uint8_t>(VT_LOCKED, 0) != 0;
+  }
+  uint32_t expire_seconds() const {
+    return GetField<uint32_t>(VT_EXPIRE_SECONDS, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint64_t>(verifier, VT_ID, 8) &&
+           VerifyField<uint32_t>(verifier, VT_OWNER_ID, 4) &&
+           VerifyOffset(verifier, VT_OWNER_NAME) &&
+           verifier.VerifyString(owner_name()) &&
+           VerifyField<uint32_t>(verifier, VT_MAP, 4) &&
+           VerifyField<uint16_t>(verifier, VT_X, 2) &&
+           VerifyField<uint16_t>(verifier, VT_Y, 2) &&
+           VerifyField<uint8_t>(verifier, VT_DIRECTION, 1) &&
+           VerifyField<uint64_t>(verifier, VT_MONEY, 8) &&
+           VerifyField<uint8_t>(verifier, VT_LOCKED, 1) &&
+           VerifyField<uint32_t>(verifier, VT_EXPIRE_SECONDS, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct MerchantBuilder {
+  typedef Merchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_id(uint64_t id) {
+    fbb_.AddElement<uint64_t>(Merchant::VT_ID, id, 0);
+  }
+  void add_owner_id(uint32_t owner_id) {
+    fbb_.AddElement<uint32_t>(Merchant::VT_OWNER_ID, owner_id, 0);
+  }
+  void add_owner_name(::flatbuffers::Offset<::flatbuffers::String> owner_name) {
+    fbb_.AddOffset(Merchant::VT_OWNER_NAME, owner_name);
+  }
+  void add_map(uint32_t map) {
+    fbb_.AddElement<uint32_t>(Merchant::VT_MAP, map, 0);
+  }
+  void add_x(uint16_t x) {
+    fbb_.AddElement<uint16_t>(Merchant::VT_X, x, 0);
+  }
+  void add_y(uint16_t y) {
+    fbb_.AddElement<uint16_t>(Merchant::VT_Y, y, 0);
+  }
+  void add_direction(uint8_t direction) {
+    fbb_.AddElement<uint8_t>(Merchant::VT_DIRECTION, direction, 0);
+  }
+  void add_money(uint64_t money) {
+    fbb_.AddElement<uint64_t>(Merchant::VT_MONEY, money, 0);
+  }
+  void add_locked(bool locked) {
+    fbb_.AddElement<uint8_t>(Merchant::VT_LOCKED, static_cast<uint8_t>(locked), 0);
+  }
+  void add_expire_seconds(uint32_t expire_seconds) {
+    fbb_.AddElement<uint32_t>(Merchant::VT_EXPIRE_SECONDS, expire_seconds, 0);
+  }
+  explicit MerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<Merchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<Merchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<Merchant> CreateMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint64_t id = 0,
+    uint32_t owner_id = 0,
+    ::flatbuffers::Offset<::flatbuffers::String> owner_name = 0,
+    uint32_t map = 0,
+    uint16_t x = 0,
+    uint16_t y = 0,
+    uint8_t direction = 0,
+    uint64_t money = 0,
+    bool locked = false,
+    uint32_t expire_seconds = 0) {
+  MerchantBuilder builder_(_fbb);
+  builder_.add_money(money);
+  builder_.add_id(id);
+  builder_.add_expire_seconds(expire_seconds);
+  builder_.add_map(map);
+  builder_.add_owner_name(owner_name);
+  builder_.add_owner_id(owner_id);
+  builder_.add_y(y);
+  builder_.add_x(x);
+  builder_.add_locked(locked);
+  builder_.add_direction(direction);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<Merchant> CreateMerchantDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint64_t id = 0,
+    uint32_t owner_id = 0,
+    const char *owner_name = nullptr,
+    uint32_t map = 0,
+    uint16_t x = 0,
+    uint16_t y = 0,
+    uint8_t direction = 0,
+    uint64_t money = 0,
+    bool locked = false,
+    uint32_t expire_seconds = 0) {
+  auto owner_name__ = owner_name ? _fbb.CreateString(owner_name) : 0;
+  return fb::protocol::marketplace::raw::CreateMerchant(
+      _fbb,
+      id,
+      owner_id,
+      owner_name__,
+      map,
+      x,
+      y,
+      direction,
+      money,
+      locked,
+      expire_seconds);
+}
+
 }  // namespace raw
 
 namespace request {
@@ -15503,7 +15701,8 @@ struct List FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
     VT_LISTING_ID = 8,
     VT_ITEM = 10,
     VT_PRICE = 12,
-    VT_DEADLINE = 14
+    VT_DEADLINE = 14,
+    VT_MERCHANT_ID = 16
   };
   uint32_t world() const {
     return GetField<uint32_t>(VT_WORLD, 0);
@@ -15523,6 +15722,9 @@ struct List FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
   int64_t deadline() const {
     return GetField<int64_t>(VT_DEADLINE, 0);
   }
+  const nullable::nullable_ulong *merchant_id() const {
+    return GetPointer<const nullable::nullable_ulong *>(VT_MERCHANT_ID);
+  }
   bool Verify(::flatbuffers::Verifier &verifier) const {
     return VerifyTableStart(verifier) &&
            VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
@@ -15532,6 +15734,8 @@ struct List FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
            verifier.VerifyTable(item()) &&
            VerifyField<uint64_t>(verifier, VT_PRICE, 8) &&
            VerifyField<int64_t>(verifier, VT_DEADLINE, 8) &&
+           VerifyOffset(verifier, VT_MERCHANT_ID) &&
+           verifier.VerifyTable(merchant_id()) &&
            verifier.EndTable();
   }
 };
@@ -15558,6 +15762,9 @@ struct ListBuilder {
   void add_deadline(int64_t deadline) {
     fbb_.AddElement<int64_t>(List::VT_DEADLINE, deadline, 0);
   }
+  void add_merchant_id(::flatbuffers::Offset<nullable::nullable_ulong> merchant_id) {
+    fbb_.AddOffset(List::VT_MERCHANT_ID, merchant_id);
+  }
   explicit ListBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
         : fbb_(_fbb) {
     start_ = fbb_.StartTable();
@@ -15576,11 +15783,13 @@ inline ::flatbuffers::Offset<List> CreateList(
     uint64_t listing_id = 0,
     ::flatbuffers::Offset<fb::protocol::marketplace::raw::Item> item = 0,
     uint64_t price = 0,
-    int64_t deadline = 0) {
+    int64_t deadline = 0,
+    ::flatbuffers::Offset<nullable::nullable_ulong> merchant_id = 0) {
   ListBuilder builder_(_fbb);
   builder_.add_deadline(deadline);
   builder_.add_price(price);
   builder_.add_listing_id(listing_id);
+  builder_.add_merchant_id(merchant_id);
   builder_.add_item(item);
   builder_.add_character_id(character_id);
   builder_.add_world(world);
@@ -16113,6 +16322,395 @@ inline ::flatbuffers::Offset<ClearListings> CreateClearListings(
   return builder_.Finish();
 }
 
+struct HireMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef HireMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_MERCHANT = 6,
+    VT_DEADLINE = 8
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  const fb::protocol::marketplace::raw::Merchant *merchant() const {
+    return GetPointer<const fb::protocol::marketplace::raw::Merchant *>(VT_MERCHANT);
+  }
+  int64_t deadline() const {
+    return GetField<int64_t>(VT_DEADLINE, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyOffset(verifier, VT_MERCHANT) &&
+           verifier.VerifyTable(merchant()) &&
+           VerifyField<int64_t>(verifier, VT_DEADLINE, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct HireMerchantBuilder {
+  typedef HireMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(HireMerchant::VT_WORLD, world, 0);
+  }
+  void add_merchant(::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant> merchant) {
+    fbb_.AddOffset(HireMerchant::VT_MERCHANT, merchant);
+  }
+  void add_deadline(int64_t deadline) {
+    fbb_.AddElement<int64_t>(HireMerchant::VT_DEADLINE, deadline, 0);
+  }
+  explicit HireMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<HireMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<HireMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<HireMerchant> CreateHireMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    ::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant> merchant = 0,
+    int64_t deadline = 0) {
+  HireMerchantBuilder builder_(_fbb);
+  builder_.add_deadline(deadline);
+  builder_.add_merchant(merchant);
+  builder_.add_world(world);
+  return builder_.Finish();
+}
+
+struct AbortHireMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef AbortHireMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4,
+    VT_MERCHANT = 6
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  const fb::protocol::marketplace::raw::Merchant *merchant() const {
+    return GetPointer<const fb::protocol::marketplace::raw::Merchant *>(VT_MERCHANT);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           VerifyOffset(verifier, VT_MERCHANT) &&
+           verifier.VerifyTable(merchant()) &&
+           verifier.EndTable();
+  }
+};
+
+struct AbortHireMerchantBuilder {
+  typedef AbortHireMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(AbortHireMerchant::VT_WORLD, world, 0);
+  }
+  void add_merchant(::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant> merchant) {
+    fbb_.AddOffset(AbortHireMerchant::VT_MERCHANT, merchant);
+  }
+  explicit AbortHireMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<AbortHireMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<AbortHireMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<AbortHireMerchant> CreateAbortHireMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0,
+    ::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant> merchant = 0) {
+  AbortHireMerchantBuilder builder_(_fbb);
+  builder_.add_merchant(merchant);
+  builder_.add_world(world);
+  return builder_.Finish();
+}
+
+struct GetMerchants FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef GetMerchantsBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_WORLD = 4
+  };
+  uint32_t world() const {
+    return GetField<uint32_t>(VT_WORLD, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_WORLD, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct GetMerchantsBuilder {
+  typedef GetMerchants Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_world(uint32_t world) {
+    fbb_.AddElement<uint32_t>(GetMerchants::VT_WORLD, world, 0);
+  }
+  explicit GetMerchantsBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<GetMerchants> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<GetMerchants>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<GetMerchants> CreateGetMerchants(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t world = 0) {
+  GetMerchantsBuilder builder_(_fbb);
+  builder_.add_world(world);
+  return builder_.Finish();
+}
+
+struct OpenMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef OpenMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_CHARACTER_ID = 4,
+    VT_MERCHANT_ID = 6
+  };
+  uint32_t character_id() const {
+    return GetField<uint32_t>(VT_CHARACTER_ID, 0);
+  }
+  uint64_t merchant_id() const {
+    return GetField<uint64_t>(VT_MERCHANT_ID, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_CHARACTER_ID, 4) &&
+           VerifyField<uint64_t>(verifier, VT_MERCHANT_ID, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct OpenMerchantBuilder {
+  typedef OpenMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_character_id(uint32_t character_id) {
+    fbb_.AddElement<uint32_t>(OpenMerchant::VT_CHARACTER_ID, character_id, 0);
+  }
+  void add_merchant_id(uint64_t merchant_id) {
+    fbb_.AddElement<uint64_t>(OpenMerchant::VT_MERCHANT_ID, merchant_id, 0);
+  }
+  explicit OpenMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<OpenMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<OpenMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<OpenMerchant> CreateOpenMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t character_id = 0,
+    uint64_t merchant_id = 0) {
+  OpenMerchantBuilder builder_(_fbb);
+  builder_.add_merchant_id(merchant_id);
+  builder_.add_character_id(character_id);
+  return builder_.Finish();
+}
+
+struct PriceMerchantItem FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef PriceMerchantItemBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_CHARACTER_ID = 4,
+    VT_LISTING_ID = 6,
+    VT_NEW_LISTING_ID = 8,
+    VT_PRICE = 10
+  };
+  uint32_t character_id() const {
+    return GetField<uint32_t>(VT_CHARACTER_ID, 0);
+  }
+  uint64_t listing_id() const {
+    return GetField<uint64_t>(VT_LISTING_ID, 0);
+  }
+  uint64_t new_listing_id() const {
+    return GetField<uint64_t>(VT_NEW_LISTING_ID, 0);
+  }
+  uint64_t price() const {
+    return GetField<uint64_t>(VT_PRICE, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_CHARACTER_ID, 4) &&
+           VerifyField<uint64_t>(verifier, VT_LISTING_ID, 8) &&
+           VerifyField<uint64_t>(verifier, VT_NEW_LISTING_ID, 8) &&
+           VerifyField<uint64_t>(verifier, VT_PRICE, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct PriceMerchantItemBuilder {
+  typedef PriceMerchantItem Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_character_id(uint32_t character_id) {
+    fbb_.AddElement<uint32_t>(PriceMerchantItem::VT_CHARACTER_ID, character_id, 0);
+  }
+  void add_listing_id(uint64_t listing_id) {
+    fbb_.AddElement<uint64_t>(PriceMerchantItem::VT_LISTING_ID, listing_id, 0);
+  }
+  void add_new_listing_id(uint64_t new_listing_id) {
+    fbb_.AddElement<uint64_t>(PriceMerchantItem::VT_NEW_LISTING_ID, new_listing_id, 0);
+  }
+  void add_price(uint64_t price) {
+    fbb_.AddElement<uint64_t>(PriceMerchantItem::VT_PRICE, price, 0);
+  }
+  explicit PriceMerchantItemBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<PriceMerchantItem> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<PriceMerchantItem>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<PriceMerchantItem> CreatePriceMerchantItem(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t character_id = 0,
+    uint64_t listing_id = 0,
+    uint64_t new_listing_id = 0,
+    uint64_t price = 0) {
+  PriceMerchantItemBuilder builder_(_fbb);
+  builder_.add_price(price);
+  builder_.add_new_listing_id(new_listing_id);
+  builder_.add_listing_id(listing_id);
+  builder_.add_character_id(character_id);
+  return builder_.Finish();
+}
+
+struct WithdrawMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef WithdrawMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_CHARACTER_ID = 4,
+    VT_MERCHANT_ID = 6,
+    VT_MONEY = 8
+  };
+  uint32_t character_id() const {
+    return GetField<uint32_t>(VT_CHARACTER_ID, 0);
+  }
+  uint64_t merchant_id() const {
+    return GetField<uint64_t>(VT_MERCHANT_ID, 0);
+  }
+  uint64_t money() const {
+    return GetField<uint64_t>(VT_MONEY, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_CHARACTER_ID, 4) &&
+           VerifyField<uint64_t>(verifier, VT_MERCHANT_ID, 8) &&
+           VerifyField<uint64_t>(verifier, VT_MONEY, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct WithdrawMerchantBuilder {
+  typedef WithdrawMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_character_id(uint32_t character_id) {
+    fbb_.AddElement<uint32_t>(WithdrawMerchant::VT_CHARACTER_ID, character_id, 0);
+  }
+  void add_merchant_id(uint64_t merchant_id) {
+    fbb_.AddElement<uint64_t>(WithdrawMerchant::VT_MERCHANT_ID, merchant_id, 0);
+  }
+  void add_money(uint64_t money) {
+    fbb_.AddElement<uint64_t>(WithdrawMerchant::VT_MONEY, money, 0);
+  }
+  explicit WithdrawMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<WithdrawMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<WithdrawMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<WithdrawMerchant> CreateWithdrawMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t character_id = 0,
+    uint64_t merchant_id = 0,
+    uint64_t money = 0) {
+  WithdrawMerchantBuilder builder_(_fbb);
+  builder_.add_money(money);
+  builder_.add_merchant_id(merchant_id);
+  builder_.add_character_id(character_id);
+  return builder_.Finish();
+}
+
+struct DismissMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef DismissMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_CHARACTER_ID = 4,
+    VT_MERCHANT_ID = 6
+  };
+  uint32_t character_id() const {
+    return GetField<uint32_t>(VT_CHARACTER_ID, 0);
+  }
+  uint64_t merchant_id() const {
+    return GetField<uint64_t>(VT_MERCHANT_ID, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_CHARACTER_ID, 4) &&
+           VerifyField<uint64_t>(verifier, VT_MERCHANT_ID, 8) &&
+           verifier.EndTable();
+  }
+};
+
+struct DismissMerchantBuilder {
+  typedef DismissMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_character_id(uint32_t character_id) {
+    fbb_.AddElement<uint32_t>(DismissMerchant::VT_CHARACTER_ID, character_id, 0);
+  }
+  void add_merchant_id(uint64_t merchant_id) {
+    fbb_.AddElement<uint64_t>(DismissMerchant::VT_MERCHANT_ID, merchant_id, 0);
+  }
+  explicit DismissMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<DismissMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<DismissMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<DismissMerchant> CreateDismissMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t character_id = 0,
+    uint64_t merchant_id = 0) {
+  DismissMerchantBuilder builder_(_fbb);
+  builder_.add_merchant_id(merchant_id);
+  builder_.add_character_id(character_id);
+  return builder_.Finish();
+}
+
 }  // namespace raw
 }  // namespace request
 
@@ -16549,6 +17147,280 @@ inline ::flatbuffers::Offset<ClearListings> CreateClearListings(
   ClearListingsBuilder builder_(_fbb);
   builder_.add_error(error);
   builder_.add_count(count);
+  return builder_.Finish();
+}
+
+struct HireMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef HireMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ERROR = 4
+  };
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct HireMerchantBuilder {
+  typedef HireMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(HireMerchant::VT_ERROR, error, 0);
+  }
+  explicit HireMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<HireMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<HireMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<HireMerchant> CreateHireMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0) {
+  HireMerchantBuilder builder_(_fbb);
+  builder_.add_error(error);
+  return builder_.Finish();
+}
+
+struct AbortHireMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef AbortHireMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_CREATED = 4,
+    VT_ERROR = 6
+  };
+  bool created() const {
+    return GetField<uint8_t>(VT_CREATED, 0) != 0;
+  }
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint8_t>(verifier, VT_CREATED, 1) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct AbortHireMerchantBuilder {
+  typedef AbortHireMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_created(bool created) {
+    fbb_.AddElement<uint8_t>(AbortHireMerchant::VT_CREATED, static_cast<uint8_t>(created), 0);
+  }
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(AbortHireMerchant::VT_ERROR, error, 0);
+  }
+  explicit AbortHireMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<AbortHireMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<AbortHireMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<AbortHireMerchant> CreateAbortHireMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    bool created = false,
+    uint32_t error = 0) {
+  AbortHireMerchantBuilder builder_(_fbb);
+  builder_.add_error(error);
+  builder_.add_created(created);
+  return builder_.Finish();
+}
+
+struct GetMerchants FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef GetMerchantsBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_MERCHANTS = 4,
+    VT_ERROR = 6
+  };
+  const ::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant>> *merchants() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant>> *>(VT_MERCHANTS);
+  }
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_MERCHANTS) &&
+           verifier.VerifyVector(merchants()) &&
+           verifier.VerifyVectorOfTables(merchants()) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct GetMerchantsBuilder {
+  typedef GetMerchants Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_merchants(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant>>> merchants) {
+    fbb_.AddOffset(GetMerchants::VT_MERCHANTS, merchants);
+  }
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(GetMerchants::VT_ERROR, error, 0);
+  }
+  explicit GetMerchantsBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<GetMerchants> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<GetMerchants>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<GetMerchants> CreateGetMerchants(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant>>> merchants = 0,
+    uint32_t error = 0) {
+  GetMerchantsBuilder builder_(_fbb);
+  builder_.add_error(error);
+  builder_.add_merchants(merchants);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<GetMerchants> CreateGetMerchantsDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    const std::vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant>> *merchants = nullptr,
+    uint32_t error = 0) {
+  auto merchants__ = merchants ? _fbb.CreateVector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant>>(*merchants) : 0;
+  return fb::protocol::marketplace::response::raw::CreateGetMerchants(
+      _fbb,
+      merchants__,
+      error);
+}
+
+struct OpenMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef OpenMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_MERCHANT = 4,
+    VT_LISTINGS = 6,
+    VT_ERROR = 8
+  };
+  const fb::protocol::marketplace::raw::Merchant *merchant() const {
+    return GetPointer<const fb::protocol::marketplace::raw::Merchant *>(VT_MERCHANT);
+  }
+  const ::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Listing>> *listings() const {
+    return GetPointer<const ::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Listing>> *>(VT_LISTINGS);
+  }
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyOffset(verifier, VT_MERCHANT) &&
+           verifier.VerifyTable(merchant()) &&
+           VerifyOffset(verifier, VT_LISTINGS) &&
+           verifier.VerifyVector(listings()) &&
+           verifier.VerifyVectorOfTables(listings()) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct OpenMerchantBuilder {
+  typedef OpenMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_merchant(::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant> merchant) {
+    fbb_.AddOffset(OpenMerchant::VT_MERCHANT, merchant);
+  }
+  void add_listings(::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Listing>>> listings) {
+    fbb_.AddOffset(OpenMerchant::VT_LISTINGS, listings);
+  }
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(OpenMerchant::VT_ERROR, error, 0);
+  }
+  explicit OpenMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<OpenMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<OpenMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<OpenMerchant> CreateOpenMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant> merchant = 0,
+    ::flatbuffers::Offset<::flatbuffers::Vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Listing>>> listings = 0,
+    uint32_t error = 0) {
+  OpenMerchantBuilder builder_(_fbb);
+  builder_.add_error(error);
+  builder_.add_listings(listings);
+  builder_.add_merchant(merchant);
+  return builder_.Finish();
+}
+
+inline ::flatbuffers::Offset<OpenMerchant> CreateOpenMerchantDirect(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    ::flatbuffers::Offset<fb::protocol::marketplace::raw::Merchant> merchant = 0,
+    const std::vector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Listing>> *listings = nullptr,
+    uint32_t error = 0) {
+  auto listings__ = listings ? _fbb.CreateVector<::flatbuffers::Offset<fb::protocol::marketplace::raw::Listing>>(*listings) : 0;
+  return fb::protocol::marketplace::response::raw::CreateOpenMerchant(
+      _fbb,
+      merchant,
+      listings__,
+      error);
+}
+
+struct ManageMerchant FLATBUFFERS_FINAL_CLASS : private ::flatbuffers::Table {
+  typedef ManageMerchantBuilder Builder;
+  enum FlatBuffersVTableOffset FLATBUFFERS_VTABLE_UNDERLYING_TYPE {
+    VT_ERROR = 4
+  };
+  uint32_t error() const {
+    return GetField<uint32_t>(VT_ERROR, 0);
+  }
+  bool Verify(::flatbuffers::Verifier &verifier) const {
+    return VerifyTableStart(verifier) &&
+           VerifyField<uint32_t>(verifier, VT_ERROR, 4) &&
+           verifier.EndTable();
+  }
+};
+
+struct ManageMerchantBuilder {
+  typedef ManageMerchant Table;
+  ::flatbuffers::FlatBufferBuilder &fbb_;
+  ::flatbuffers::uoffset_t start_;
+  void add_error(uint32_t error) {
+    fbb_.AddElement<uint32_t>(ManageMerchant::VT_ERROR, error, 0);
+  }
+  explicit ManageMerchantBuilder(::flatbuffers::FlatBufferBuilder &_fbb)
+        : fbb_(_fbb) {
+    start_ = fbb_.StartTable();
+  }
+  ::flatbuffers::Offset<ManageMerchant> Finish() {
+    const auto end = fbb_.EndTable(start_);
+    auto o = ::flatbuffers::Offset<ManageMerchant>(end);
+    return o;
+  }
+};
+
+inline ::flatbuffers::Offset<ManageMerchant> CreateManageMerchant(
+    ::flatbuffers::FlatBufferBuilder &_fbb,
+    uint32_t error = 0) {
+  ManageMerchantBuilder builder_(_fbb);
+  builder_.add_error(error);
   return builder_.Finish();
 }
 

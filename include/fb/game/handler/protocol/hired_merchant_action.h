@@ -10,7 +10,6 @@ namespace game_reqs = fb::protocol::game::request;
 
 /**
  * Handler for C2S hired_merchant_action (0x54), sent by the window that S2C hired_merchant (0x4F) opens.
- * No server side behaviour yet.
  */
 template <fb::protocol::CLIENT_VERSION V>
 class hired_merchant_action : public fb::handler::protocol<fb::game::server, game_reqs::hired_merchant_action<V>>

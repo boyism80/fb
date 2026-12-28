@@ -169,6 +169,10 @@ async::task<void> unsettled_requests::settle()
                 co_await this->_owner.clan.settle_fee(id);
                 break;
 
+            case UNSETTLED_TYPE::HIRE_MERCHANT:
+                co_await this->_owner.marketplace.settle_hire(id);
+                break;
+
             default:
                 fb::logger::warn("unsettled.settle unknown type user={} request={} type={}", owner_id, id, static_cast<int>(type));
                 break;

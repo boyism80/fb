@@ -14,6 +14,7 @@ public class MarketplaceListing : BaseModel
     public string ItemCustomName { get; set; }
     public ulong? ItemUid { get; set; }
     public ulong Price { get; set; } // Per unit price
+    public ulong? MerchantId { get; set; } // Hired merchant that holds the item, null for the marketplace
     public ListingState Status { get; set; }
     public DateTime ExpireDate { get; set; }
     public new DateTime CreatedDate { get; set; }

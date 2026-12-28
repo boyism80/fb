@@ -40,3 +40,15 @@ table SearchResult {
     page: uint;
 }
 
+table Merchant {
+    id: ulong;
+    owner_id: uint;
+    owner_name: string;
+    map: uint;
+    x: ushort;
+    y: ushort;
+    direction: ubyte;
+    money: ulong;
+    locked: bool;
+    expire_seconds: uint;
+}
