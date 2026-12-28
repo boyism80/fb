@@ -1501,6 +1501,42 @@ return {
         end
         bench.equal(noted, 3, "every mob in reach is noted as struck by the caster")
     end },
+    { "a blast about to be fired is taken back once nobody is left in its reach", function()
+        local crew, lead, mend, more = trio()
+        roaring(crew, lead)
+        crew.ratios = { [crew.map] = 0.1 }
+        for _, member in ipairs({ lead, mend, more }) do
+            warded(crew, member)
+        end
+        lead.spells["진백호령"], lead.spells["백열장"], mend.spells["파력무참"] = true, true, true
+        scouted(crew)
+        mend.buffs["파력무참"], mend.ready["파력무참"] = crew.now + 45000, crew.now + 120000
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.fire, false, "nothing in reach yet")
+        for id = 1, 3 do
+            bench.mob(crew, id, 12, 8 + id, { damage = 100, dealt = { lead = 1 } })
+        end
+        bench.ready(crew)
+        bench.equal(crew.blast.fire, false, "mobs came into reach: waits")
+        crew.now = crew.blast.grew + crew.blast.stride
+        bench.ready(crew)
+        bench.equal(crew.blast.fire, true, "fires once no more came for a step")
+        lead.buffs["진백호령"], lead.ready["진백호령"] = crew.now + 10000, crew.now + 60000
+        lead.buffs["파력무참진"] = crew.now + 2000
+        bench.ready(crew)
+        bench.equal(hands.act(crew, lead, crew.orders.lead).spell, "포효검황", "cast where it stands")
+        local noted = 0
+        for _, mob in pairs(crew.mobs) do
+            noted = noted + ((mob.dealt or {}).lead ~= nil and 1 or 0)
+        end
+        bench.equal(noted, 3, "every mob in reach is noted as struck by the caster")
+        for oid in pairs(crew.mobs) do
+            crew.mobs[oid] = nil
+        end
+        crew.now = crew.now + crew.beat
+        bench.ready(crew)
+        bench.equal(crew.blast ~= nil and crew.blast.fire == true, false, "nothing to hit")
+    end },
     { "with new mobs expected onward the blast is held and the striker walks on, and on a floor found sparse it fires where it stands", function()
         local function scene(map, ratio)
             local crew  = bench.crew(40, 21, nil, { { 0, 10, false, 7 } })

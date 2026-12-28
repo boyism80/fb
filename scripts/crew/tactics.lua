@@ -4224,6 +4224,7 @@ function M.blast(crew)
             lost  = lost + math.min(M.amount(plan.damage, top, mob), mob.hp) - math.min(M.amount(plan.damage, body, mob), mob.hp)
         end
     end
+    kept.fire = held > 0 and kept.fire or nil
     local behind = 0
     for oid in pairs(kept.first) do
         met    = met + 1
