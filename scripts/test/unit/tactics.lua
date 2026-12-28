@@ -1208,4 +1208,20 @@ return {
         bench.ready(crew)
         bench.equal(tactics.blocked(crew, crew.mobs[1], me), 1, "the tile is taken already")
     end },
+    { "a mob that walked up and then stands still is expected to stand as long again before its next step", function()
+        local crew = bench.crew(21, 21)
+        local lead = bench.join(crew, "lead", "warrior4", 10, 10)
+        bench.mob(crew, 1, 10, 0, { period = 1000 })
+        bench.ready(crew)
+        local mob, kept = crew.mobs[1], {}
+        tactics.closing(crew, kept, mob, lead)
+        for step = 1, 7 do
+            crew.now, mob.y = crew.now + 1000, step
+            bench.equal(tactics.closing(crew, kept, mob, lead).pace, 1000, "keeps its pace while it walks")
+        end
+        crew.now = crew.now + 5000
+        bench.equal(tactics.closing(crew, kept, mob, lead).pace, 5000, "stood for five seconds")
+        crew.now, mob.y = crew.now + 1000, 8
+        bench.equal(tactics.closing(crew, kept, mob, lead).pace < 2000, true, "walks again")
+    end },
 }

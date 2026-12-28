@@ -3804,12 +3804,12 @@ function M.closing(crew, kept, mob, lead)
     kept.dues   = kept.dues or {}
     local due   = kept.dues[mob.oid]
     if due == nil or due.near ~= kept.near then
-        due                = { near = kept.near, from = steps, at = since, steps = steps, by = since + steps * mob.period }
+        due                = { near = kept.near, from = steps, at = since, seen = since, steps = steps, by = since + steps * mob.period }
         kept.dues[mob.oid] = due
     elseif steps < due.steps then
-        due.steps, due.by = steps, since + steps * mob.period
+        due.seen, due.steps, due.by = since, steps, since + steps * mob.period
     end
-    return { mob = mob, steps = steps, since = since, by = due.by, pace = math.max(mob.period, (since - due.at + mob.period) / (due.from - due.steps + 1)) }
+    return { mob = mob, steps = steps, since = since, by = due.by, pace = math.max(mob.period, since - due.seen, (since - due.at + mob.period) / (due.from - due.steps + 1)) }
 end
 
 function M.awaited(crew, kept, mob, lead, reach)
