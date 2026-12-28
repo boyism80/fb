@@ -69,6 +69,22 @@ local function hunt(hp, mp, mobs, change)
 end
 
 return {
+    { "a volley in which every blow differs is summed without trying every case", function()
+        local rain  = require("crew.rain")
+        local shots = {}
+        for index = 1, 60 do
+            shots[index] = { odds = 0.5, damage = 1000 + index * 7 }
+        end
+        local spent = os.clock()
+        local odds  = rain.sink(shots, 35798)
+        assert(os.clock() - spent < 0.5, "took " .. os.clock() - spent)
+        assert(math.abs(odds - 0.55) < 0.06, "odds " .. odds)
+        local same = {}
+        for index = 1, 60 do
+            same[index] = { odds = 0.5, damage = 1213.5 }
+        end
+        assert(math.abs(odds - rain.sink(same, 35798)) < 0.02, "against alike blows " .. rain.sink(same, 35798))
+    end },
     { "a skill comes back after its cooldown and the actions its chance takes", function()
         near(rain.interval({ chance = 0.3, delay = 0 }, 750), 2500, "no cooldown")
         near(rain.interval({ chance = 0.3, delay = 4000 }, 750), 6250, "four seconds")

@@ -167,6 +167,25 @@ local function spread(sums, kind, need)
     return after
 end
 
+local function graded(shots, need)
+    local cells, sums = #shots * #shots, { [0] = 1 }
+    for cell = 1, cells do
+        sums[cell] = 0
+    end
+    for _, shot in ipairs(shots) do
+        local step = math.min(cells, (shot.damage * cells / need + 0.5) // 1)
+        if step > 0 then
+            for cell = cells, 0, -1 do
+                local share = sums[cell] * shot.odds
+                local to    = math.min(cells, cell + step)
+                sums[cell]  = sums[cell] - share
+                sums[to]    = sums[to] + share
+            end
+        end
+    end
+    return sums[cells]
+end
+
 function M.sink(shots, hp)
     local whole = 0
     for _, shot in ipairs(shots) do
@@ -176,8 +195,13 @@ function M.sink(shots, hp)
         return 0
     end
     local kinds, least = bundled(shots), math.huge
+    local cases        = 1
     for _, kind in ipairs(kinds) do
         least = math.min(least, kind.damage)
+        cases = cases * (kind.count + 1)
+    end
+    if math.sqrt(cases) > #shots * #shots then
+        return graded(shots, math.max(hp, least))
     end
     local left, right, need = { { sum = 0, share = 1 } }, { { sum = 0, share = 1 } }, math.max(hp, least)
     for _, kind in ipairs(kinds) do
