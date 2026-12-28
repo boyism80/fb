@@ -2338,11 +2338,12 @@ function M.conjure(crew, me, order, spare, floor)
         end
     end
     return function()
-        if aim ~= nil then
-            tactics.deal(crew, aim.oid, me, M.hits(crew, me, best, aim))
-            return { kind = "cast", spell = best.spell, prey = aim.oid }
+        for _, mob in pairs(best.shape == "one" and { aim } or crew.mobs) do
+            if covers(me, best, aim, mob) and (best.limit == nil or (mob.max_hp or mob.hp) <= best.limit) then
+                tactics.deal(crew, mob.oid, me, math.min(tactics.harm(crew, mob, tactics.power(crew, me, best.damage, mob), best.spell), mob.hp))
+            end
         end
-        return { kind = "cast", spell = best.spell }
+        return { kind = "cast", spell = best.spell, prey = aim ~= nil and aim.oid or nil }
     end, gain, paid
 end
 

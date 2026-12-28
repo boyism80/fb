@@ -4643,6 +4643,27 @@ return {
         bench.equal(ok, true, "weighed")
         bench.equal(#yield.ground(crew.map) > 900 and calls <= count + 1, true, "one for each kind of floor: " .. calls)
     end },
+    { "a spell that strikes every mob beside its caster is credited on each of them", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "mage4", 10, 10)
+        for oid, tile in ipairs({ { 10, 9 }, { 11, 10 }, { 14, 10 } }) do
+            bench.mob(crew, oid, tile[1], tile[2], { damage = 100, hp = 10000000, max_hp = 10000000 })
+        end
+        bench.ready(crew)
+        local order = crew.orders.lead
+        local cross = nil
+        for _, nuke in ipairs(order.casts) do
+            cross = nuke.shape == "cross" and nuke.delay == nil and nuke or cross
+        end
+        crew.orders.lead = setmetatable({ casts = { cross }, poisons = {} }, { __index = order })
+        local cast   = hands.conjure(crew, lead, crew.orders.lead, 0, 0)
+        local action = cast()
+        bench.equal(action.spell, cross.spell, "the spell around it")
+        for oid = 1, 2 do
+            bench.equal(((crew.mobs[oid].dealt or {}).lead or 0) > 0, true, "credited on mob " .. oid)
+        end
+        bench.equal((crew.mobs[3].dealt or {}).lead, nil, "not on the one it does not reach")
+    end },
     { "a blast is saved on a thin floor for fuller ones ahead, not on a full floor nor with no floor ahead", function()
         local tactics    = require("crew.tactics")
         local crew, lead = trio()
