@@ -482,6 +482,12 @@ int builtin::brain::builtin_observe(lua_State* L)
         lua->pushinteger(refused->count());
         lua->settable(-3);
     }
+    if (auto ineffective = bot->ineffective(); ineffective.has_value())
+    {
+        lua->pushstring("ineffective_ago");
+        lua->pushinteger(ineffective->count());
+        lua->settable(-3);
+    }
     lua->pushstring("cast_ago");
     lua->new_table();
     for (auto& [name, ago] : bot->casts())

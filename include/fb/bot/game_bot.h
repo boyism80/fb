@@ -229,6 +229,7 @@ private:
     countdowns                                                    _countdowns;
     countdowns                                                    _casts;
     std::optional<std::chrono::steady_clock::time_point>          _refused;
+    std::optional<std::chrono::steady_clock::time_point>          _ineffective;
     std::map<std::string, uint8_t>                                _wear;
     std::map<uint8_t, simple_item>                                _items;
     std::unordered_map<std::string, uint64_t>                     _shed;
@@ -334,6 +335,7 @@ public:
     void                                             hear(std::string_view text);
     std::map<std::string, std::chrono::milliseconds> casts() const;
     std::optional<std::chrono::milliseconds>         refused() const;
+    std::optional<std::chrono::milliseconds>         ineffective() const;
     const std::map<std::string, uint8_t>&            wear() const;
     void                                             mend();
     std::map<std::string, std::chrono::milliseconds> left() const;

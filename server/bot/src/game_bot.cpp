@@ -276,6 +276,8 @@ void game_bot::hear(std::string_view text)
 {
     if (text == _TEXT(MESSAGE_SPELL_ALREADY_APPLIED))
         this->_refused = std::chrono::steady_clock::now();
+    else if (text == _TEXT(SCRIPT_LIB_SPELL_E0AA2446))
+        this->_ineffective = std::chrono::steady_clock::now();
 
     for (auto& [slot, spell] : this->_spells)
     {
@@ -340,6 +342,14 @@ std::optional<std::chrono::milliseconds> game_bot::refused() const
         return std::nullopt;
 
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - this->_refused.value());
+}
+
+std::optional<std::chrono::milliseconds> game_bot::ineffective() const
+{
+    if (this->_ineffective.has_value() == false)
+        return std::nullopt;
+
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - this->_ineffective.value());
 }
 
 std::map<std::string, std::chrono::milliseconds> game_bot::casts() const

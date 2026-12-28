@@ -50,6 +50,7 @@ local function world(mobs, timers, crewing)
             buff_left = timers.left,
             cast_ago = timers.cast,
             refused_ago = timers.refused,
+            ineffective_ago = timers.ineffective,
             spells = own.spells,
             grouping = true,
             group = group
@@ -775,6 +776,59 @@ return {
         online.ready(brain, mend)
         bench.equal(hex(), nil, "worn off")
         online.floors.mend = nil
+    end },
+    { "a sweep the server calls ineffective means every mob it was cast on already bears it, not one that came later", function()
+        local online           = require("crew.online")
+        local spells           = require("crew.data.spells").spells
+        local timers           = { names = {}, left = {} }
+        local mobs             = {}
+        local brain, bot, sent = world(mobs, timers)
+        local mend             = bot("mend")
+        local function sight(oid)
+            mobs[#mobs + 1] = { oid = oid, id = 1143, x = 8 + oid, y = 20, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        end
+        local function clock()
+            return brain:observe(mend).now
+        end
+        local function laid(oid, name)
+            local hex = sent.herd[oid].hexes[name]
+            return hex ~= nil and hex.laid
+        end
+        online.floors.mend = { [1494] = true }
+        sight(1)
+        sight(2)
+        for _, case in ipairs({ { spell = "귀염추혼소", span = spells["저주"].buff_time }, { spell = "만파지독", span = spells["만파지독"].buff_time } }) do
+            local name                       = case.spell
+            timers.ineffective, timers.refused = nil, nil
+            sent.herd                        = {}
+            mobs[3]                          = nil
+            assert(online.ready(brain, mend) == true)
+            brain:casting(mend, 1, name, clock())
+            brain:casting(mend, 2, name, clock())
+            online.last.mend = { spell = name, at = clock() }
+            mend:sleep(100)
+            timers.refused = 50
+            online.ready(brain, mend)
+            bench.equal(laid(1, name), false, name .. ": an answer to a single curse says nothing about the sweep")
+            timers.refused, timers.ineffective = nil, 150
+            online.ready(brain, mend)
+            bench.equal(laid(1, name), false, name .. ": an answer from before the cast")
+            timers.ineffective = 50
+            sight(3)
+            online.ready(brain, mend)
+            bench.equal(laid(1, name) and laid(2, name), true, name .. ": both bear it")
+            bench.equal(sent.herd[1].hexes[name].ends, clock() + case.span * 1000, name .. ": as long as the shortest of its kind")
+            bench.equal(laid(3, name), false, name .. ": the one that came later is still open")
+        end
+        sent.herd = {}
+        online.ready(brain, mend)
+        brain:casting(mend, 1, "혼마술", clock())
+        online.last.mend = { spell = "혼마술", at = clock(), oid = 1 }
+        mend:sleep(100)
+        timers.ineffective = 50
+        online.ready(brain, mend)
+        bench.equal(laid(1, "혼마술"), false, "a single curse is not judged by it")
+        online.floors.mend, online.last.mend = nil, nil
     end },
     { "a cleanse that one bot saw later than the curse laid after it does not clear that curse, one that shows after the curse does", function()
         local online           = require("crew.online")

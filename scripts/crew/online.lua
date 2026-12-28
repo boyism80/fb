@@ -1040,8 +1040,9 @@ function M.look(brain, bot, crew)
         mob.defense                                 = sight.defense or 0
         mob.resists                                 = sight.resists
         mob.spell_resists                           = sight.spell_resists
-        local refused                               = seen.refused_ago ~= nil and now - seen.refused_ago or nil
         local last                                  = M.last[me.name]
+        local answer                                = last ~= nil and (last.oid == nil and seen.ineffective_ago or last.oid == oid and seen.refused_ago) or nil
+        local refused                               = answer ~= nil and now - answer or nil
         mob.cursed, mob.marks, mob.casts, mob.dealt = false, {}, {}, {}
         for name, hex in pairs(sight.hexes) do
             local spell  = magic.spells[name] or {}
@@ -1051,7 +1052,7 @@ function M.look(brain, bot, crew)
             if hex.laid ~= true then
                 if effect ~= nil and effect >= hex.at then
                     ends = effect + span
-                elseif refused ~= nil and last ~= nil and last.spell == name and last.oid == oid and refused >= last.at and hex.at <= last.at then
+                elseif refused ~= nil and last.spell == name and refused >= last.at and hex.at <= last.at then
                     local brief = span
                     for other, known in pairs(magic.spells) do
                         if known.role == "DEBUFF" and tactics.kin(name, other) then
