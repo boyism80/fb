@@ -1,5 +1,5 @@
 local field    = require("crew.field")
-local profiles = require("sim.profiles")
+local profiles = require("test.profiles")
 local state    = require("crew.state")
 local tactics  = require("crew.tactics")
 

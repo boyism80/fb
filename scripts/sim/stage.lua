@@ -229,7 +229,10 @@ function Stage:join(entry)
             mp = profile.mp,
             max_mp = profile.mp,
             defense = profile.defense or 0,
-            hit = profile.hit
+            hit = profile.hit,
+            dam = profile.dam,
+            regen = profile.regen,
+            promotion = profile.promotion
         },
         gear = {}
     }
@@ -254,11 +257,12 @@ function Stage:join(entry)
     member.dry     = next(member.stock) == nil
     member.scrolls = entry.scrolls or { ["노란비서"] = 200 }
     member.defense = profile.defense or 0
+    member.weapon  = profile.weapon ~= nil and profile.weapon.name or nil
     local learned  = {}
     for _, spell in ipairs(profile.spells) do
         table.insert(learned, { name = spell })
     end
-    member.swing = body.swing({ spells = learned, self = { hit = profile.hit or 0 } }, profile.weapon)
+    member.swing = body.swing({ spells = learned, self = { hit = profile.hit or 0, dam = profile.dam or 0 } }, profile.weapon)
     self.bots[name] = {
         name = name,
         life = life,

@@ -32,7 +32,7 @@ local function weapon(item, enums)
     end
     local kinds = { [0] = "NORMAL", [1] = "SPEAR", [2] = "BOW", [3] = "FAN" }
     local kind  = kinds[(item.dress or 0) // 10000] or "UNKNOWN"
-    return { weapon = enums.WEAPON_TYPE[kind], small = item.small, large = item.large, sound = item.sound or 0 }
+    return { id = item.id, name = item.name, weapon = enums.WEAPON_TYPE[kind], small = item.small, large = item.large, sound = item.sound or 0 }
 end
 
 function M.new(options)

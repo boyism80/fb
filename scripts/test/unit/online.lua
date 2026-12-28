@@ -1,6 +1,6 @@
 local bench    = require("test.bench")
 local grids    = require("sim.grid")
-local profiles = require("sim.profiles")
+local profiles = require("test.profiles")
 
 local function world(mobs, timers, crewing)
     timers      = timers or { names = {}, left = {} }

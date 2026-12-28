@@ -1,7 +1,7 @@
 local bench    = require("test.bench")
 local ground   = require("crew.ground")
 local hunting  = require("crew.data.hunting")
-local profiles = require("sim.profiles")
+local profiles = require("test.profiles")
 local supplies = require("crew.data.items")
 local yield    = require("crew.yield")
 

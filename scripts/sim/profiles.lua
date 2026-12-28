@@ -1,212 +1,67 @@
-return {
-    warrior4 = {
-        class = "WARRIOR",
-        level = 99,
-        hp = 1400000,
-        mp = 1516,
-        defense = -85,
-        str = 100,
-        int = 37,
-        dex = 52,
-        spells = { "백호참", "어검술", "초혼비무", "쇄혼비무", "포효검황", "극'백호참" }
-    },
-    poet4 = {
-        class = "POET",
-        level = 99,
-        hp = 750000,
-        mp = 1000000,
-        defense = -72,
-        str = 41,
-        int = 99,
-        dex = 41,
-        spells = { "공력증강", "혼마술", "공력주입", "금강불체", "백호의희원", "봉황의기원", "차폐", "부활", "무장", "보호", "귀염추혼소", "해독", "퇴마주", "활력", "파혼술", "시력회복" }
-    },
-    mage3 = {
-        class = "MAGE",
-        level = 99,
-        hp = 650000,
-        mp = 900000,
-        defense = -72,
-        str = 37,
-        int = 99,
-        dex = 52,
-        spells = { "헬파이어", "삼매진화", "지폭지술", "공력증강", "마비", "저주", "보호", "무장", "해독", "퇴마주", "활력" }
-    },
-    mage4 = {
-        class = "MAGE",
-        level = 99,
-        hp = 812500,
-        mp = 1200000,
-        defense = -72,
-        str = 37,
-        int = 99,
-        dex = 52,
-        spells = { "헬파이어", "삼매진화", "지폭지술", "폭류유성", "공력증강", "마비", "저주", "중독", "노도성황", "극진화열참주", "극진화열참주'첨", "현자의기원", "보호", "무장", "만파지독", "탈명사식'지", "해독", "퇴마주", "활력" }
-    },
-    warrior35 = {
-        class = "WARRIOR",
-        level = 35,
-        hp = 2483,
-        mp = 588,
-        str = 35,
-        int = 15,
-        dex = 20,
-        weapon = { small = { min = 55, max = 90 }, large = { min = 55, max = 90 } },
-        spells = { "이중공격", "삼중공격", "신의축복", "측면공격", "후면공격", "백열장" }
-    },
-    warrior63 = {
-        class = "WARRIOR",
-        level = 63,
-        hp = 4569,
-        mp = 994,
-        str = 63,
-        int = 25,
-        dex = 34,
-        weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
-        spells = { "이중공격", "삼중공격", "사중공격", "신의축복", "측면공격", "후면공격", "백열장", "건곤대나이" }
-    },
-    warrior63pre = {
-        class = "WARRIOR",
-        level = 63,
-        hp = 4769,
-        mp = 994,
-        str = 63,
-        int = 25,
-        dex = 34,
-        defense = -44,
-        hit = 1,
-        weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
-        spells = { "이중공격", "삼중공격", "사중공격", "신의축복", "측면공격", "후면공격", "백열장", "선풍각", "대지의기원", "하늘의기원" }
-    },
-    poet63 = {
-        class = "POET",
-        level = 63,
-        hp = 3119,
-        mp = 2154,
-        str = 27,
-        int = 63,
-        dex = 27,
-        weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
-        spells = { "화염주", "백열장", "공력증강", "천공의기원", "구름의기원", "천공의희원", "구름의희원", "태양의기원", "혼마술", "차폐", "무장", "보호" }
-    },
-    poet35 = {
-        class = "POET",
-        level = 35,
-        hp = 1733,
-        mp = 1188,
-        str = 17,
-        weapon = { small = { min = 50, max = 85 }, large = { min = 50, max = 85 } },
-        int = 35,
-        dex = 17,
-        spells = { "화염주", "공력증강", "천공의기원", "구름의기원", "천공의희원", "무장", "보호" }
-    },
-    rogue35 = {
-        class = "ROGUE",
-        level = 35,
-        hp = 2033,
-        mp = 888,
-        str = 17,
-        int = 17,
-        dex = 35,
-        weapon = { small = { min = 50, max = 75 }, large = { min = 50, max = 75 } },
-        spells = { "이중공격", "투명", "백열장" }
-    },
-    rogue63 = {
-        class = "ROGUE",
-        level = 63,
-        hp = 3699,
-        mp = 1574,
-        str = 28,
-        int = 28,
-        dex = 63,
-        weapon = { small = { min = 80, max = 100 }, large = { min = 80, max = 100 } },
-        spells = { "이중공격", "삼중공격", "투명", "비영승보", "필살검무", "백열장" }
-    },
-    rogue99 = {
-        class = "ROGUE",
-        level = 99,
-        hp = 15691,
-        mp = 2456,
-        str = 42,
-        int = 42,
-        dex = 99,
-        weapon = { small = { min = 120, max = 160 }, large = { min = 120, max = 160 } },
-        spells = { "삼중공격", "투명", "비영승보", "필살검무", "노획", "흡성대법", "분신" }
-    },
-    rogue4 = {
-        class = "ROGUE",
-        level = 99,
-        hp = 1400000,
-        mp = 2456,
-        defense = -85,
-        str = 42,
-        int = 42,
-        dex = 99,
-        spells = { "삼중공격", "투명", "비영승보", "백호검무", "이기어검", "무형검", "분혼경천", "파천검무", "노획", "분신" }
-    },
-    mage99 = {
-        class = "MAGE",
-        level = 99,
-        hp = 6611,
-        mp = 9941,
-        str = 37,
-        int = 99,
-        dex = 52,
-        spells = { "화염주", "화염주'첨", "화영열주", "화영열주'첨", "화열참주", "화열참주'첨", "진화열참주", "진화열참주'첨", "극진화열참주", "극진화열참주'첨", "백열장", "선풍각", "천공의기원", "구름의기원", "공력증강", "중독", "저주", "마비", "헬파이어", "보호", "무장", "해독", "퇴마주", "활력" }
-    },
-    knight = {
-        class = "WARRIOR",
-        level = 99,
-        hp = 1400000,
-        mp = 200000,
-        defense = -85,
-        str = 100,
-        int = 60,
-        dex = 52,
-        spells = { "백호참", "초혼비무", "봉황의기원", "혼마술", "공력증강" }
-    },
-    bard = {
-        class = "POET",
-        level = 99,
-        hp = 750000,
-        mp = 1000000,
-        defense = -72,
-        str = 41,
-        int = 99,
-        dex = 41,
-        spells = { "공력증강", "혼마술", "금강불체", "봉황의기원", "부활", "무장", "보호", "백호참" }
-    },
-    monk = {
-        class = "WARRIOR",
-        level = 99,
-        hp = 1400000,
-        mp = 400000,
-        defense = -85,
-        str = 100,
-        int = 80,
-        dex = 52,
-        spells = { "봉황의기원", "혼마술", "무장", "보호" }
-    },
-    duelist = {
-        class = "ROGUE",
-        level = 99,
-        hp = 1400000,
-        mp = 300000,
-        defense = -85,
-        str = 42,
-        int = 70,
-        dex = 99,
-        spells = { "삼중공격", "투명", "비영승보", "백호검무", "봉황의기원", "공력증강" }
-    },
-    warlock = {
-        class = "MAGE",
-        level = 99,
-        hp = 812500,
-        mp = 1200000,
-        defense = -72,
-        str = 37,
-        int = 99,
-        dex = 52,
-        spells = { "헬파이어", "삼매진화", "지폭지술", "폭류유성", "공력증강", "마비", "저주", "중독", "노도성황", "극진화열참주", "극진화열참주'첨", "현자의기원", "보호", "무장", "만파지독", "탈명사식'지", "백호참" }
-    },
+local sheet  = require("crew.sheet")
+local online = require("integration.scenarios.brain.state.profiles")
+
+local RANKS = {
+    WARRIOR = { "전사", "검객", "검제", "검황", "검성" },
+    MAGE = { "주술사", "술사", "현사", "현인", "현자" },
+    ROGUE = { "도적", "자객", "진검", "귀검", "태성" },
+    POET = { "도사", "도인", "명인", "진인", "진선" }
 }
+
+local classes = {}
+for class, names in pairs(RANKS) do
+    for rank, name in ipairs(names) do
+        classes[name] = { class = class, promotion = rank - 1 }
+    end
+end
+
+local items = {}
+for _, item in pairs(sheet.read("item")) do
+    items[item.name] = item
+end
+
+local function dressed(source)
+    local rank    = assert(classes[source.class], "unknown class " .. source.class)
+    local profile = {
+        class = rank.class,
+        promotion = rank.promotion,
+        level = source.level,
+        hp = source.hp,
+        mp = source.mp,
+        str = source.str,
+        int = source.int,
+        dex = source.dex,
+        defense = 0,
+        hit = 0,
+        dam = 0,
+        regen = 0,
+        spells = source.spells
+    }
+    local hp, mp  = 0, 0
+    for slot, name in pairs(source.gear or {}) do
+        local item      = assert(items[name], "unknown item " .. name)
+        profile.hp      = profile.hp + (item.base_hp or 0)
+        profile.mp      = profile.mp + (item.base_mp or 0)
+        profile.str     = profile.str + (item.strength or 0)
+        profile.int     = profile.int + (item.intelligence or 0)
+        profile.dex     = profile.dex + (item.dexterity or 0)
+        profile.defense = profile.defense - (item.defense or 0)
+        profile.hit     = profile.hit + (item.hit or 0)
+        profile.dam     = profile.dam + (item.damage or 0)
+        profile.regen   = profile.regen + (item.healing_cycle or 0)
+        hp, mp          = hp + (item.hp_percentage or 0), mp + (item.mp_percentage or 0)
+        if slot == "WEAPON" then
+            profile.weapon = { id = item.id, name = item.name, dress = item.dress, sound = item.sound, small = item.damage_small, large = item.damage_large }
+        end
+    end
+    profile.hp = math.floor(profile.hp * (100 + hp) / 100)
+    profile.mp = math.floor(profile.mp * (100 + mp) / 100)
+    return profile
+end
+
+local profiles = {}
+for _, source in ipairs(online) do
+    profiles[source.name] = dressed(source)
+end
+
+return profiles
