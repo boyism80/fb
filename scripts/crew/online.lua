@@ -1549,7 +1549,11 @@ function M.yield(crew, me)
     if crew.fled ~= nil then
         return nil
     end
-    if ((crew.absent or 0) > 0 and M.rescues(crew) == false) or (crew.gate == true and crew.advance ~= true and fighting == false) then
+    local pressed = false
+    for _, member in pairs(crew.gate ~= true and crew.members or {}) do
+        pressed = pressed or (state.present(member) and (member.verge ~= nil or (member.fend or {}).act ~= nil))
+    end
+    if ((crew.absent or 0) > 0 and M.rescues(crew) == false and pressed == false) or (crew.gate == true and crew.advance ~= true and fighting == false) then
         return "APART"
     end
     if me.short == true and tactics.bound(crew) then

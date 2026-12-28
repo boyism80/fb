@@ -945,6 +945,47 @@ return {
         crew.absent = 0
         bench.equal(online.yield(crew, lead), nil, "everyone back")
     end },
+    { "a member alone on a floor waits for its mates only while nothing threatens it", function()
+        local online = require("crew.online")
+        for _, profile in ipairs({ "warrior4", "poet4", "mage4" }) do
+            local crew  = bench.crew(21, 21, nil, { { 0, 10, false }, { 20, 10 } })
+            local alone = bench.join(crew, "alone", profile, 10, 10)
+            bench.ready(crew)
+            crew.absent, crew.missing = 1, { "more" }
+            bench.equal(online.yield(crew, alone), "APART", profile .. " with nothing near waits")
+            bench.mob(crew, 1, 10, 9)
+            bench.ready(crew)
+            crew.absent, crew.missing = 1, { "more" }
+            bench.equal(online.yield(crew, alone), nil, profile .. " with a mob on it does not stand still")
+        end
+    end },
+    { "a member shut in by mobs fights on with a mate off the floor", function()
+        local online = require("crew.online")
+        local crew   = bench.crew()
+        local lead   = bench.join(crew, "lead", "mage4", 10, 10)
+        for oid, at in ipairs({ { 9, 10 }, { 11, 10 }, { 10, 9 }, { 10, 11 } }) do
+            bench.mob(crew, oid, at[1], at[2])
+        end
+        bench.ready(crew)
+        crew.absent = 1
+        bench.equal(online.yield(crew, lead), nil, "no tile to walk to")
+    end },
+    { "a healer does not stop beside a striker that is being struck though another mate is missing", function()
+        local online = require("crew.online")
+        local crew   = bench.crew(21, 21, nil, { { 0, 10, false }, { 20, 10 } })
+        local lead   = bench.join(crew, "lead", "warrior4", 10, 10)
+        local mend   = bench.join(crew, "mend", "poet4", 10, 14)
+        bench.mob(crew, 1, 10, 9)
+        bench.ready(crew)
+        crew.absent, crew.missing = 1, { "more" }
+        bench.equal(mend.verge, nil, "nothing strikes the healer")
+        bench.equal(online.yield(crew, lead), nil, "the striker fights on")
+        bench.equal(online.yield(crew, mend), nil, "and the healer with it")
+        crew.mobs = {}
+        bench.ready(crew)
+        crew.absent, crew.missing = 1, { "more" }
+        bench.equal(online.yield(crew, mend), "APART", "with it quiet they wait for the other")
+    end },
     { "lead walks off to gather for its blast and the healer wards it", function()
         local online               = require("crew.online")
         local brain, bot, sent, at = world({ { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 } })
