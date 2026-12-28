@@ -769,6 +769,27 @@ return {
         bench.equal(crew.orders.lead.bereft, true, "bereft")
         bench.equal(hands.act(crew, lead, crew.orders.lead).kind, "swing", "kind")
     end },
+    { "a member that heals itself fights on when the only other healer falls", function()
+        for _, profile in ipairs({ "mage4", "poet4" }) do
+            local crew = bench.crew()
+            local me   = bench.join(crew, "me", profile, 10, 10)
+            local mate = bench.join(crew, "mate", profile, 12, 10)
+            mate.dead  = true
+            bench.mob(crew, 1, 11, 10)
+            bench.ready(crew)
+            bench.equal(crew.orders.me.bereft, false, profile .. " keeps its own heal")
+        end
+    end },
+    { "a member that heals itself picks its strike on the next floor before its mate comes through", function()
+        local crew     = bench.crew()
+        local me       = bench.join(crew, "me", "mage4", 10, 10)
+        local mate     = bench.join(crew, "mate", "mage4", 12, 10)
+        mate.elsewhere = 245
+        bench.mob(crew, 1, 11, 10)
+        bench.ready(crew)
+        bench.equal(crew.orders.me.bereft, false, "bereft")
+        bench.equal(hands.conjure(crew, me, crew.orders.me, 0, 0) ~= nil, true, "strike")
+    end },
     { "a striker that never had a healer still strikes", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "warrior4", 10, 10)

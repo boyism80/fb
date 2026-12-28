@@ -5081,8 +5081,10 @@ function M.measure(crew)
         local mend                   = 0
         local most                   = 0
         local living                 = 0
+        local mends                  = false
         for _, other in ipairs(crew.menders) do
             local healer, plan = crew.members[other], crew.orders[other]
+            mends              = mends or other == name
             if other ~= name and healer.elsewhere == nil and healer.dead ~= true then
                 living = living + 1
             end
@@ -5095,7 +5097,7 @@ function M.measure(crew)
         order.mend                   = mend - most
         order.cure                   = mend
         order.sustain                = -1
-        order.bereft                 = living == 0 and M.backed(crew, name)
+        order.bereft                 = living == 0 and mends == false and M.backed(crew, name)
         local pressed, awake, period = engine.beside(crew.pressing.native, member.x, member.y, crew.now)
         if period ~= nil and order.blow > 0 then
             order.sustain = math.floor(mend * period / order.blow) - 1
