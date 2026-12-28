@@ -1129,6 +1129,159 @@ function M.wiped(ctx, names, ground, hub, post, watch)
     return true
 end
 
+function M.fetched(ctx, names, hub, mob, count, reach, rounds, watch)
+    for index, name in ipairs(names) do
+        local slot = index - 1
+        if stage(ctx, slot) == nil then
+            log("fatal", string.format("[crew:fetched] %s FAILED stage", name))
+            return false
+        end
+        dress(ctx, slot, profiled(name))
+        local seen = brain.new():observe(ctx:bot(slot))
+        ctx:bot(slot):set_current_hp_mp(seen.max_hp, seen.max_mp)
+        option.set_option(ctx:bot(slot), "GROUP", true, "그룹허가")
+    end
+    for index = 2, #names do
+        if ctx:bot(0):invite_group(ctx:bot(index - 1)) == false then
+            log("fatal", string.format("[crew:fetched] FAILED invite %s", names[index]))
+            return false
+        end
+    end
+    local probe  = brain.new()
+    local facts  = bind(probe, ctx:bot(0))
+    local keeper = #names
+    if stage(ctx, keeper) == nil or place_map(ctx, keeper, facts, hub) == false then
+        log("fatal", "[crew:fetched] FAILED keeper")
+        return false
+    end
+    ctx:bot(keeper):chat("/몬스터제거")
+    ctx:bot(keeper):chat(string.format("/레벨바꾸기 %d", profiled(names[1]).level))
+    ctx:bot(keeper):set_max_hp_mp(10000, 10000)
+    ctx:bot(keeper):set_current_hp_mp(10000, 10000)
+    ctx:bot(keeper):learn_spells({ "소환" })
+    local unit  = live.open(ctx, 0, names, 0)
+    local minds = {}
+    for index = 1, #names do
+        if place_map(ctx, index - 1, facts, hub) == false then
+            log("fatal", string.format("[crew:fetched] FAILED place on %s", tostring(hub)))
+            return false
+        end
+        minds[index] = brain.new()
+        ctx:bot(index - 1):brain(minds[index], {
+            seed = index,
+            persona = { hunt = 1 },
+            memory = { crewing = "always", traced = true, ledger = { since = unit.since } },
+        })
+    end
+    ctx:sleep(WARMUP)
+    local grid = probe:grid(hub)
+    local sort = nil
+    for id, kind in pairs(hunting.mobs) do
+        sort = kind.name == mob and id or sort
+    end
+    local function trails(x, y)
+        local steps, queue = { [y * grid.width + x] = 0 }, { { x, y } }
+        for _, at in ipairs(queue) do
+            for _, side in ipairs({ { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) do
+                local nx, ny = at[1] + side[1], at[2] + side[2]
+                local key    = ny * grid.width + nx
+                if steps[key] == nil and facts.floor(hub, nx, ny) and facts.warp(hub, nx, ny) ~= true then
+                    steps[key]        = steps[at[2] * grid.width + at[1]] + 1
+                    queue[#queue + 1] = { nx, ny }
+                end
+            end
+        end
+        return steps, queue
+    end
+    local passed = 0
+    for round = 1, rounds do
+        ctx:bot(keeper):chat("/몬스터제거")
+        local at           = ctx:bot(0):position()
+        local steps, tiles = trails(at[1], at[2])
+        local far          = nil
+        for _, tile in ipairs(tiles) do
+            far = far or (steps[tile[2] * grid.width + tile[1]] == reach and tile or nil)
+        end
+        if far == nil then
+            log("fatal", string.format("[crew:fetched] FAILED room around %d,%d", at[1], at[2]))
+            return false
+        end
+        local back   = trails(far[1], far[2])
+        local stands = {}
+        for _, tile in ipairs(tiles) do
+            local key    = tile[2] * grid.width + tile[1]
+            local detour = steps[key] + (back[key] or math.huge) - reach
+            if detour >= 4 and detour <= 8 and math.abs(steps[key] - back[key]) <= reach // 2 then
+                stands[#stands + 1] = tile
+            end
+        end
+        if place_at(ctx, keeper, hub, { x = far[1], y = far[2] }) == false then
+            log("fatal", string.format("[crew:fetched] FAILED keeper to %d,%d", far[1], far[2]))
+            return false
+        end
+        ctx:bot(keeper):chat("/죽이기 " .. ctx:bot(0):name())
+        local waited = 0
+        while minds[1]:observe(ctx:bot(0)).ghost ~= true and waited < 5000 do
+            ctx:sleep(50)
+            waited = waited + 50
+        end
+        ctx:bot(keeper):send(protocol.spell_cast("INPUT", ctx:bot(keeper):spell_slot("소환"), ctx:bot(0):name(), 0, { 0, 0 }))
+        local called = expect.within(ctx, 3000, function()
+            local here = ctx:bot(0):position()
+            return math.abs(here[1] - far[1]) + math.abs(here[2] - far[2]) <= 2
+        end)
+        if called == false then
+            log("fatal", string.format("[crew:fetched] FAILED summon to %d,%d", far[1], far[2]))
+            return false
+        end
+        for index = 1, math.min(count, #stands) do
+            local tile = stands[1 + (index - 1) * #stands // count]
+            ctx:bot(keeper):chat(string.format("/몬스터생성 %s %d %d", mob, tile[1], tile[2]))
+        end
+        local watched, risen, taken = 0, nil, nil
+        local still, longest, spot  = 0, 0, nil
+        local apart, sighted        = 0, 0
+        local death                 = nil
+        while watched < watch and taken == nil do
+            local seen = minds[1]:observe(ctx:bot(0))
+            local here = ctx:bot(0):position()
+            death      = minds[1]:death(ctx:bot(0)) or death
+            if seen.ghost ~= true and death ~= nil then
+                risen       = risen or watched
+                local gap   = math.abs(here[1] - death.x) + math.abs(here[2] - death.y)
+                apart       = math.max(apart, gap)
+                still       = spot ~= nil and spot[1] == here[1] and spot[2] == here[2] and still + 250 or 0
+                spot        = here
+                longest     = math.max(longest, still)
+                local beside = 0
+                for _, other in ipairs(minds[1]:mobs(ctx:bot(0)) or {}) do
+                    beside = beside + (other.id == sort and 1 or 0)
+                end
+                sighted = math.max(sighted, beside)
+                log("debug", string.format("[crew:fetched] round=%d t=%d at=%d,%d gap=%d left=%s passive=%d", round, watched, here[1], here[2], gap, tostring(death.left), beside))
+                local now = minds[1]:death(ctx:bot(0))
+                if now == nil or (now.left or 0) <= 0 then
+                    taken = watched
+                end
+            end
+            ctx:sleep(250)
+            watched = watched + 250
+        end
+        local scene = apart >= reach // 2 and sighted > 0
+        local good  = scene and taken ~= nil
+        passed      = passed + (good and 1 or 0)
+        log("debug", string.format("[crew:fetched] round=%d %s bot=%s risen=%s taken=%s apart=%d still=%d passive=%d", round, scene == false and "NOSCENE" or good and "TAKEN" or "STUCK",
+            ctx:bot(0):name(), tostring(risen), tostring(taken), apart, longest, sighted))
+        ctx:sleep(WARMUP)
+    end
+    live.close(unit, minds, passed == rounds)
+    for index = 1, #names do
+        expect.release(ctx, index - 1, minds[index], TIMEOUT)
+    end
+    log(passed == rounds and "debug" or "fatal", string.format("[crew:fetched] %s taken=%d of %d", passed == rounds and "SUCCESS" or "FAILED", passed, rounds))
+    return passed == rounds
+end
+
 function M.gathering(ctx, names, floor, ground, watch, town)
     for index, name in ipairs(names) do
         local slot = index - 1
