@@ -2448,6 +2448,13 @@ local function waning(crew, me, spell)
     end
 end
 
+local function retry(crew, member, spell)
+    if lifted(crew, member, spell) then
+        return crew.now + crew.pace * crew.horizon
+    end
+    return math.max(member.wanes[spell] + combat.expiry, crew.now + 2 * crew.beat)
+end
+
 function M.earning(crew, me, order)
     local kept = me.earning
     if kept ~= nil and kept.at == crew.now then
@@ -3013,6 +3020,11 @@ function M.duty(crew, me, order)
     if guard ~= nil then
         waning(crew, me, guard.spell)
     end
+    for _, boon in ipairs(order.boons or {}) do
+        for _, name in ipairs(order.wards) do
+            waning(crew, crew.members[name], boon.spell)
+        end
+    end
     for _, member in pairs(steady ~= nil and me.mp >= steady.mp and tactics.dying(crew, me) == false and crew.members or {}) do
         owing = owing or (member ~= me and state.present(member) and member.hp < member.max_hp and tactics.dying(crew, member) and
             field.sees(crew.field, me.x, me.y, member.x, member.y))
@@ -3088,7 +3100,7 @@ function M.duty(crew, me, order)
                 if state.present(member) and (member.buffs[boon.spell] or 0) <= now and (member.booning[boon.spell] or 0) <= now and
                     M.warden(crew, boon, name) == me.name and field.sees(crew.field, me.x, me.y, member.x, member.y) and
                     (owing == false or M.renews(crew, me, boon, name)) then
-                    member.booning[boon.spell] = now + crew.pace * crew.horizon
+                    member.booning[boon.spell] = retry(crew, member, boon.spell)
                     return { kind = "cast", spell = boon.spell, target = name }, true
                 end
             end

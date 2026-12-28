@@ -847,6 +847,31 @@ return {
         bench.equal(action.target, "lead", "target")
         bench.equal(lead.booning[action.spell] > crew.now, true, "claim")
     end },
+    { "a ward the server still held when it was renewed is laid again as soon as the server has let it go", function()
+        local function again(left, after, wait)
+            local crew, lead, mend = trio()
+            bench.ready(crew)
+            for _, member in pairs(crew.members) do
+                warded(crew, member)
+            end
+            lead.buffs["보호"] = crew.now + left
+            local function laid()
+                local action = hands.act(crew, mend, crew.orders.mend)
+                return action ~= nil and action.spell == "보호" and action.target == "lead"
+            end
+            bench.equal(laid(), false, "still on")
+            crew.now           = crew.now + after
+            lead.buffs["보호"] = nil
+            bench.equal(laid(), true, "laid as it ends")
+            crew.now = crew.now + wait
+            return laid()
+        end
+        bench.equal(again(100, 100, 999), false, "the server may still hold it")
+        bench.equal(again(100, 100, 1000), true, "let go")
+        bench.equal(again(100, 1000, 100), false, "the last cast is still on its way")
+        bench.equal(again(100, 1100, 1000), false, "a cast after the server let go is not doubted")
+        bench.equal(again(100000, 100, 1000), false, "one lost to a fall is not doubted either")
+    end },
     { "a lead boxed in without its ward gets the ward back between heals, unless the next heal must come first", function()
         local function laid(hp)
             local crew = bench.crew()
