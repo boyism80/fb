@@ -5398,6 +5398,30 @@ return {
         crew.members.mate1.ready["지폭지술"] = nil
         bench.equal(hands.rents(crew, lead.max_mp), nil, "the mate's blast fells what is left sooner")
     end },
+    { "mana is topped up before a drain blast only by what it adds to the blast, though nothing strikes the caster", function()
+        local function scene(mana, y)
+            local crew = bench.crew()
+            local lead = bench.join(crew, "lead", "mage4", 10, 10)
+            for index = 1, 4 do
+                bench.mob(crew, index, 6 + index, y, { damage = 10, hp = 5000000, max_hp = 5000000 })
+            end
+            bench.ready(crew)
+            warded(crew, lead)
+            for _, mob in pairs(crew.mobs) do
+                mob.cursed = true
+            end
+            lead.mp      = mana(lead.max_mp)
+            crew.blast   = { spell = "지폭지술", mp = 30, reach = { x = 8, y = 7 }, fire = true, drain = true, mana = lead.max_mp, held = y > 2 and 4 or 0 }
+            crew.blaster = "lead"
+            crew.firing  = true
+            return hands.burst(crew, lead, crew.orders.lead) or {}
+        end
+        local function spent(most) return most - 30 end
+        local function half(most) return most // 2 end
+        bench.equal(scene(spent, 6).spell, "지폭지술", "what a charge leaves short adds nothing: it goes out")
+        bench.equal(scene(half, 6).spell, "공력증강", "half the mana is worth a charge")
+        bench.equal(scene(half, 1).spell, nil, "no mob in reach is worth none")
+    end },
     { "the curses before a strike blast are counted by the same damage, its buffs included", function()
         local function pack(hp)
             local crew = bench.crew()

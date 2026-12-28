@@ -2603,8 +2603,6 @@ function M.tops(crew, me, order)
     local blast, charge = crew.blast, order.charge
     if tactics.refills(crew, me, order) == false then
         return false
-    elseif tactics.harried(crew, me) == false then
-        return true
     end
     local full = setmetatable({ mp = me.max_mp }, { __index = me })
     local out  = magic.spells[blast.spell].damage
