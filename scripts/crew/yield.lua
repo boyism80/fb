@@ -704,6 +704,20 @@ function M.site(map)
     return M.maps[map]
 end
 
+function M.kind(floor)
+    M.kinds    = M.kinds or setmetatable({}, { __mode = "k" })
+    local kind = M.kinds[floor]
+    if kind == nil then
+        local parts = { tostring(floor.density) }
+        for _, entry in ipairs(floor.mobs or {}) do
+            parts[#parts + 1] = entry.id .. "x" .. entry.count
+        end
+        kind           = table.concat(parts, " ")
+        M.kinds[floor] = kind
+    end
+    return kind
+end
+
 function M.ground(map)
     if M.grounds == nil then
         M.grounds = {}

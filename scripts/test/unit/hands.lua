@@ -4614,6 +4614,35 @@ return {
         local action = hands.act(crew, lead, crew.orders.lead) or {}
         bench.equal(action.spell == "마비" and action.prey, 2, "and it is cast at once")
     end },
+    { "floors alike in mobs and density are weighed once when a blast is saved for the floors ahead", function()
+        local tactics    = require("crew.tactics")
+        local yield      = require("crew.yield")
+        local crew, lead = trio()
+        roaring(crew, lead)
+        crew.map    = 1289
+        crew.onward = { map = 1290 }
+        crew.ratios = { [1290] = 0.5 }
+        bench.ready(crew)
+        local order  = crew.orders[lead.name]
+        local kinds  = {}
+        local count  = 1
+        for _, floor in ipairs(yield.ground(crew.map)) do
+            local kind = yield.kind(floor)
+            if floor.map ~= crew.map and kinds[kind] == nil then
+                kinds[kind], count = true, count + 1
+            end
+        end
+        local margin = tactics.margin
+        local calls  = 0
+        tactics.margin = function(...)
+            calls = calls + 1
+            return margin(...)
+        end
+        local ok = pcall(tactics.saves, crew, order.blasts[1], tactics.standing(crew, crew.map), 0.3, lead, order, 0)
+        tactics.margin = margin
+        bench.equal(ok, true, "weighed")
+        bench.equal(#yield.ground(crew.map) > 900 and calls <= count + 1, true, "one for each kind of floor: " .. calls)
+    end },
     { "a blast is saved on a thin floor for fuller ones ahead, not on a full floor nor with no floor ahead", function()
         local tactics    = require("crew.tactics")
         local crew, lead = trio()

@@ -3397,11 +3397,18 @@ function M.saves(crew, plan, here, present, lead, order, spent)
     if here == nil or crew.onward == nil then
         return false
     end
-    local ground, ratios     = require("crew.yield").ground(crew.map) or {}, crew.ratios or {}
+    local yield              = require("crew.yield")
+    local ground, ratios     = yield.ground(crew.map) or {}, crew.ratios or {}
     local usual, total, seen = density(crew, ground), 0, 0
+    local margins            = {}
     for _, floor in ipairs(ground) do
         if floor.map ~= crew.map then
-            total, seen = total + M.margin(crew, plan, lead, order, ratios[floor.map] or usual, floor), seen + 1
+            local ratio     = ratios[floor.map] or usual
+            local alike     = margins[ratio] or {}
+            local kind      = yield.kind(floor)
+            alike[kind]     = alike[kind] or M.margin(crew, plan, lead, order, ratio, floor)
+            margins[ratio]  = alike
+            total, seen     = total + alike[kind], seen + 1
         end
     end
     local wait = M.clearing(here, M.plain(crew)) * present
