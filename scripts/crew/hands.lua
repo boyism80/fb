@@ -1709,11 +1709,7 @@ end
 
 function M.finish(crew, me, mob, holder, stake)
     if holder ~= nil then
-        local pace = 0
-        for _, power in pairs(crew.powers) do
-            pace = pace + power.total
-        end
-        return tactics.harm(crew, mob, crew.powers[holder.name].total * crew.beat), mob.hp / pace
+        return tactics.harm(crew, mob, crew.powers[holder.name].total * crew.beat), mob.hp / tactics.force(crew)
     end
     local order = crew.orders[me.name]
     if order.charge == nil then

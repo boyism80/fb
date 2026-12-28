@@ -70,10 +70,7 @@ function M.worth(crew, member, name, left)
     elseif spell.paralysis == true then
         local bent  = crew.bents[member.name] or { melee = 0 }
         local power = crew.powers[member.name] or { total = 0 }
-        local total = 0
-        for _, other in pairs(crew.powers) do
-            total = total + other.total
-        end
+        local total = tactics.force(crew)
         lost = left * rate * tactics.bear(crew, member, brunt) * (1 - bent.melee)
         idle = (member.pressed or 0) == 0 and total > 0 and left * bent.melee * power.total / total or 0
     end

@@ -2034,6 +2034,19 @@ return {
         local late = tactics.plain(crew)
         bench.equal(late > 400 and late < 440, true, "a minute at 400 says 400: " .. late)
     end },
+    { "a member on another floor adds nothing to the pace of this one", function()
+        local crew, _, mend = trio()
+        crew.map            = 1578
+        crew.powers         = { lead = { total = 700 }, mend = { total = 500 }, more = { total = 300 } }
+        bench.equal(tactics.pace(crew), 1500, "all here: pace")
+        bench.equal(tactics.plain(crew), 1500, "all here: plain")
+        mend.elsewhere = crew.map + 1
+        bench.equal(tactics.pace(crew), 1000, "one on another floor: pace")
+        bench.equal(tactics.plain(crew), 1000, "one on another floor: plain")
+        local mob    = { hp = 3000 }
+        local _, one = hands.finish(crew, crew.members.more, mob, crew.members.lead, {})
+        bench.equal(one, 3, "one on another floor: finish")
+    end },
     { "a blast owner about to die gives up a blast under the par of its ground and fires one that meets it", function()
         local yield = require("crew.yield")
         local function scene(tiles)

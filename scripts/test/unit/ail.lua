@@ -104,6 +104,21 @@ return {
         bench.equal(ail.outlasts(crew, mend, crew.orders.mend, job), false, "only the heal saves it now")
         bench.equal(lead.buffs["혼마술"], crew.now + 60000, "the judgement leaves the curse where it was")
     end },
+    { "the paralysis of a member is weighed against the members on this floor only", function()
+        local crew, lead, mend = trio()
+        crew.map               = 1578
+        crew.powers            = { lead = { total = 600 }, mend = { total = 600 }, more = { total = 0 } }
+        crew.bents.lead.melee  = 1
+        crew.bents.mend.melee  = 1
+        crew.mobs              = {}
+        bench.equal(ail.worth(crew, lead, "마비", 6000), 3000, "half the crew is held")
+        mend.elsewhere = crew.map + 1
+        bench.equal(ail.worth(crew, lead, "마비", 6000), 6000, "all that fight here are held")
+        lead.elsewhere       = crew.map + 1
+        lead.buffs["마비"] = crew.now + 6000
+        bench.equal(ail.worth(crew, lead, "마비", 6000), 0, "nobody here is held up by one away")
+        bench.equal(#ail.jobs(crew), 0, "and it asks for no cure")
+    end },
     { "a held healer frees itself and its hands do not sleep through the paralysis", function()
         local crew = bench.crew()
         local mend = bench.join(crew, "mend", "poet4", 10, 10)

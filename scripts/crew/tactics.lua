@@ -254,22 +254,24 @@ end
 
 M.kit = kit
 
+function M.force(crew)
+    local force = 0
+    for name, power in pairs(crew.powers or {}) do
+        local member = crew.members[name]
+        force        = force + (member ~= nil and member.elsewhere ~= nil and 0 or power.total)
+    end
+    return force
+end
+
 function M.pace(crew)
     if (crew.harm or 0) > 0 then
         return crew.harm / math.max(crew.fought or 0, crew.pace)
     end
-    local pace = 0
-    for _, power in pairs(crew.powers or {}) do
-        pace = pace + power.total
-    end
-    return pace
+    return M.force(crew)
 end
 
 function M.plain(crew)
-    local pace = 0
-    for _, power in pairs(crew.powers or {}) do
-        pace = pace + power.total
-    end
+    local pace         = M.force(crew)
     local toil, toiled = crew.toil or 0, crew.toiled or 0
     if pace <= 0 then
         return toil > 0 and toiled / math.max(toil, crew.pace) or 0
