@@ -382,6 +382,9 @@ function M.weigh(crew, lead, order, trail, view)
             firsts[trial.first] = (firsts[trial.first] or 0) + 1
             best                = (best == nil or firsts[trial.first] > firsts[best]) and trial.first or best
         end
+        if scene.still then
+            break
+        end
         if count > 1 then
             local mean  = sum / count
             local error = math.sqrt(math.max(0, square / count - mean * mean) / (count - 1))
