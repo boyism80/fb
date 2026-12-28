@@ -1,5 +1,6 @@
 local combat   = require("crew.data.combat")
 local magic    = require("crew.data.spells")
+local hunting  = require("crew.data.hunting")
 local supplies = require("crew.data.items")
 local ail      = require("crew.ail")
 local danger   = require("crew.danger")
@@ -1359,16 +1360,63 @@ local function busy(crew, mob, body)
     return false
 end
 
-local function coming(crew, mob, body, gap)
-    if abs(mob.x - body.x) > combat.sight.x or abs(mob.y - body.y) > combat.sight.y then
-        return false
-    end
+local function chased(crew, mob, body, gap)
+    local found = nil
     for name, member in pairs(crew.members) do
-        if member ~= body and member.dead ~= true and (mob.aims == name or (mob.aims == nil and abs(member.x - mob.x) + abs(member.y - mob.y) < gap)) then
-            return false
+        if member ~= body and member.dead ~= true then
+            local apart = abs(member.x - mob.x) + abs(member.y - mob.y)
+            if mob.aims == name then
+                return member
+            elseif mob.aims == nil and apart < gap then
+                found, gap = member, apart
+            end
         end
     end
-    return true
+    return found
+end
+
+local function strays(crew, mob, body, target, span)
+    local kind = hunting.mobs[mob.id]
+    if kind ~= nil and kind.attack ~= "AGGRESSIVE" then
+        return 0
+    end
+    local width, map = crew.field.width, crew.field
+    local ends       = {}
+    local function from(x, y, spent)
+        local apart = abs(x - target.x) + abs(y - target.y)
+        if apart <= 1 or spent >= span then
+            return 0
+        end
+        local key = y * width + x
+        if ends[key] == nil then
+            local ways, odds = 0, 0
+            for direction = 1, #field.DX do
+                local tx, ty, to = field.walk(map, x, y, direction)
+                if tx ~= nil and crew.taken[to] == nil and (tx ~= body.x or ty ~= body.y) and abs(tx - target.x) + abs(ty - target.y) < apart then
+                    ways, odds = ways + 1, odds + from(tx, ty, spent + mob.period)
+                end
+            end
+            ends[key] = ways > 0 and odds / ways or (abs(x - body.x) + abs(y - body.y) <= 1 and 1 or 0)
+        end
+        return ends[key]
+    end
+    return from(mob.x, mob.y, 0)
+end
+
+local function arriving(crew, body, span)
+    local count = 0
+    for _, mob in pairs(crew.mobs) do
+        local gap = abs(mob.x - body.x) + abs(mob.y - body.y)
+        if gap > 1 and abs(mob.x - body.x) <= combat.sight.x and abs(mob.y - body.y) <= combat.sight.y then
+            local target = chased(crew, mob, body, gap)
+            if target ~= nil then
+                count = count + strays(crew, mob, body, target, span)
+            elseif (gap - 1) * mob.period < span then
+                count = count + 1
+            end
+        end
+    end
+    return count
 end
 
 M.raised = {}
@@ -1416,11 +1464,9 @@ function M.dooms(crew, body, mend, raiser)
             if busy(crew, mob, body) == false and strike < now + span then
                 blows = blows + 1
             end
-        elseif (gap - 1) * mob.period < span and coming(crew, mob, body, gap) then
-            blows = blows + 1
         end
     end
-    return blows
+    return blows + arriving(crew, body, span)
 end
 
 local function besetting(crew, body)
@@ -1488,13 +1534,7 @@ local function risked(crew, body, raiser, healers, mobs, at)
             blows = blows + 1 + (stands - strike) // mob.period
         end
     end
-    for _, mob in pairs(crew.mobs) do
-        local gap = abs(mob.x - body.x) + abs(mob.y - body.y)
-        if gap > 1 and (gap - 1) * mob.period < stands - at and coming(crew, mob, body, gap) then
-            blows = blows + 1
-        end
-    end
-    return blows
+    return blows + arriving(crew, body, stands - at)
 end
 
 local function chanced(crew, body, raiser)

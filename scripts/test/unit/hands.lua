@@ -3235,6 +3235,26 @@ return {
         assert(first >= start + cycle, "raised before a round of blows was seen")
         assert((first + crew.margin - crew.mobs[1].acted) % cycle + crew.beat <= cycle, "raised with a blow due before the heals")
     end },
+    { "a mob after a healer that is shut out beside the body counts against the raise, one that gets to the healer does not", function()
+        local crew, lead, mend = trio()
+        lead.dead              = true
+        mend.x, mend.y         = 10, 12
+        bench.mob(crew, 1, 10, 7)
+        bench.ready(crew)
+        local mob  = crew.mobs[1]
+        local heal = crew.orders.mend.steady.hp
+        mob.aims   = "mend"
+        mob.acted  = crew.now - mob.period + 1
+        hands.raised.mend = { lands = crew.beat, stands = mob.period * 4 }
+        bench.equal(hands.dooms(crew, lead, heal, "mend"), 1, "it stops above the body, in line with the healer")
+        mob.x = 11
+        bench.equal(hands.dooms(crew, lead, heal, "mend") < 1, true, "it may slip past")
+        mob.x = 12
+        crew.taken = { [12 * crew.field.width + 9] = mob, [12 * crew.field.width + 11] = mob, [13 * crew.field.width + 10] = mob, [11 * crew.field.width + 10] = mob,
+            [10 * crew.field.width + 12] = mob, [9 * crew.field.width + 11] = mob, [11 * crew.field.width + 11] = mob }
+        bench.equal(hands.dooms(crew, lead, heal, "mend"), 0, "shut out away from the body")
+        hands.raised.mend = nil
+    end },
     { "a ghost shut in stays down while the heals in sight do not outpace the blows round it", function()
         local crew, lead, mend, more = trio()
         more.mp, more.dead           = 0, true
