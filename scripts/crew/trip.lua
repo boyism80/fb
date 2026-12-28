@@ -652,6 +652,26 @@ local function report(brain, bot)
     brain:post(bot, last)
 end
 
+function M.trails(at, mate, gate)
+    local nears = gate ~= nil and math.abs(gate.x - at[1]) + math.abs(gate.y - at[2]) <= 1
+    return nears == false and math.abs(mate.x - at[1]) < combat.sight.x and math.abs(mate.y - at[2]) < combat.sight.y
+end
+
+local function stride(brain, bot, destination, detour, seen, cure, mate)
+    local at    = bot:position()
+    local route = detour.leap == nil and brain:route(bot, destination, detour) or nil
+    if route == nil or M.trails(at, mate, (route.path or {})[1]) == false then
+        return false
+    end
+    detour.menaces    = M.menaces(detour.threatens, seen, cure)
+    detour.fatal      = M.fatal(brain, bot, destination, detour)
+    destination.steps = 1
+    brain:walk(bot, destination, detour)
+    destination.steps = nil
+    local now         = bot:position()
+    return now[1] ~= at[1] or now[2] ~= at[2]
+end
+
 local function tend(brain, bot, destination, detour, cure, hurt)
     while brain:active(bot) do
         local seen = brain:observe(bot)
@@ -695,7 +715,9 @@ local function tend(brain, bot, destination, detour, cure, hurt)
         else
             brain:use(bot, act.item)
         end
-        bot:sleep(M.pace)
+        if act.mate == nil or stride(brain, bot, destination, detour, seen, cure, act.mate) == false then
+            bot:sleep(M.pace)
+        end
         local after = brain:observe(bot)
         if act.nurse ~= nil then
             detour.absent[act.nurse] = after.hp <= seen.hp or nil

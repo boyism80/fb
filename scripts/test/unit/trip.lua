@@ -79,7 +79,7 @@ local function town(walks)
     end
     function brain:route(_, _, detour)
         sent.shunned = #detour.shunned
-        return sent.cut ~= true and {} or nil
+        return sent.cut ~= true and { path = sent.path } or nil
     end
     function brain:mobs()
         return sent.mobs or {}
@@ -117,6 +117,11 @@ local function town(walks)
         return found
     end
     function brain:walk(_, destination, detour)
+        if destination.steps == 1 then
+            sent.strides = (sent.strides or 0) + 1
+            at.x         = at.x + (sent.stride or 0)
+            return { type = sent.stride and "ARRIVED" or "OCCUPIED", map = at.map, x = at.x, y = at.y }
+        end
         sent.walked[#sent.walked + 1]   = destination
         sent.detours                    = sent.detours or {}
         sent.detours[#sent.detours + 1] = { leap = detour.leap, side = detour.side, fatal = detour.fatal, wards = detour.wards, wound = detour.wound }
@@ -156,11 +161,12 @@ local function town(walks)
 end
 
 local function stroll(walks, body, mobs, toll)
-    local brain, bot, sent = town(walks)
-    local names            = { "현자의기원", "해독", body.spells ~= nil and "공력증강" or "귀환" }
-    local seen             = { hp = 400000, max_hp = 812500, mp = 100000, max_mp = 100000, defense = -72, now = 0, buffs = {}, buff_left = {}, spells = {}, pace = { step = 20 } }
-    sent.casts, sent.mobs  = {}, mobs
-    sent.cut               = body.cut
+    local brain, bot, sent  = town(walks)
+    local names             = { "현자의기원", "해독", body.spells ~= nil and "공력증강" or "귀환" }
+    local seen              = { hp = 400000, max_hp = 812500, mp = 100000, max_mp = 100000, defense = -72, now = 0, buffs = {}, buff_left = {}, spells = {}, pace = { step = 20 } }
+    sent.casts, sent.mobs   = {}, mobs
+    sent.cut, sent.path     = body.cut, body.path
+    sent.stride, sent.leaps = body.stride, body.leaps
     for slot, name in ipairs(names) do
         seen.spells[slot] = { name = name, slot = slot }
     end
@@ -362,6 +368,34 @@ return {
         posted["buyer"] = nil
         bench.equal(#sent.casts, 1, "one heal")
         bench.equal(table.concat(sent.told, " "), "99970", "told at once")
+    end },
+    { "a healer walks on a step with every heal, as long as the crewmate stays in sight", function()
+        local function run(change, x)
+            local body = {
+                group = "crew\n  striker",
+                hp = 812500,
+                stride = 1,
+                roster = { crewmate("striker", {}, 1000, 10000, 0) },
+                allies = { striker = { oid = 9, x = x or 6, y = 5, percent = 10 } }
+            }
+            for key, value in pairs(change) do
+                body[key] = value
+            end
+            return stroll({ { type = "ARRIVED" } }, body, {}, 0)
+        end
+        local function told(sent)
+            return string.format("%d heals %d steps %d stands", #sent.casts, sent.strides or 0, sent.slept)
+        end
+        bench.equal(told(run({})), "3 heals 3 steps 0 stands", "beside it")
+        bench.equal(told(run({ roster = { crewmate("striker", {}, 2000, 20000, 0) } }, 0)), "4 heals 3 steps 1 stands", "left behind, it is not walked out of sight of")
+        bench.equal(told(run({ path = { { map = 1, x = 7, y = 5 } } })), "3 heals 1 steps 2 stands", "a door next is not taken before the crewmate is mended")
+        bench.equal(told(run({ path = { { map = 1, x = 15, y = 5 } } })), "3 heals 3 steps 0 stands", "a door far away")
+        bench.equal(told(run({ cut = true })), "3 heals 0 steps 3 stands", "no road")
+        bench.equal(told(run({ leaps = { options = { { index = 1, cost = 30, side = 1 } } } })), "3 heals 0 steps 3 stands", "a jump waits until the crewmate is mended")
+        bench.equal(told(run({ heals = false })), "1 heals 1 steps 0 stands", "a heal that does nothing is given up after the step")
+        bench.equal(told(run({ stride = false })), "3 heals 3 steps 3 stands", "nobody lets it by, it mends on and still waits between heals")
+        local own = stroll({ { type = "ARRIVED" } }, { stride = 1 }, weasels(1, 3), 20)
+        bench.equal(own.strides, nil, "its own heal is cast standing")
     end },
     { "the bank's own window tells what was left there, a window that never came tells nothing", function()
         bench.equal(counter.balance("UNANSWERED", { message = "제가 1500전을 보관하고 있습니다. 얼마나 돌려드릴까요?" }), 1500, "the amount asked back")
