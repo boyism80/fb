@@ -1784,6 +1784,13 @@ function M.follow(crew, me, order)
             return raised(plain(x, y, weight, vaulted, math.min(safe, cap), hits), reward(y * map.width + x, level, weight * worthy))
         end
     end
+    local exposure = require("crew.hands").jeopardy(crew, me, order)
+    if exposure ~= nil then
+        local plain, window = worth, crew.horizon * crew.pace
+        worth               = function(x, y, weight, ...)
+            return raised(-weight * exposure(y * crew.field.width + x) / window, plain(x, y, weight, ...))
+        end
+    end
     local direction, blows = M.plan(crew, view, me, worth, order.exposed, order, rate, fight)
     me.cornered            = (blows or 0) > 0 and danger.threat(view, me.x, me.y, 2) or nil
     if direction == nil then
@@ -1913,9 +1920,10 @@ function M.run(crew, me, order)
     elseif view[here] ~= nil and view[here] ~= me then
         local wanter, top = view[here], nil
         local risk        = danger.view(crew, me.name)
+        local exposure    = require("crew.hands").jeopardy(crew, me, order)
         for side = 1, 4 do
             local tx, ty, key = walk(map, me.x, me.y, side)
-            if tx ~= nil and view[key] == nil then
+            if tx ~= nil and view[key] == nil and (exposure == nil or exposure(key) - exposure(here) <= crew.pace) then
                 local rank = { opening(crew, risk, tx, ty, crew.now), abs(tx - wanter.x) + abs(ty - wanter.y) }
                 if top == nil or rank[1] > top[1] or (rank[1] == top[1] and rank[2] > top[2]) then
                     direction, top = side, rank

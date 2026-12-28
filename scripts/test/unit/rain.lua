@@ -270,27 +270,24 @@ return {
             end)
         end)
     end },
-    { "a healer not about to die heals the striker that needs it before itself however dear falling is", function()
-        local kept  = hands.dread
-        hands.dread = function()
-            return 1000000000000
-        end
-        local function healed(hp)
+    { "a healer not about to die heals the striker first however dear falling is, and itself first when a blow would fell it", function()
+        local function healed(hp, own)
             local crew                                        = bench.crew(21, 21)
             bench.join(crew, "striker", "warrior4", 10, 8).hp = hp
-            bench.join(crew, "healer", "poet4", 10, 10).hp    = 500000
+            bench.join(crew, "healer", "poet4", 10, 10).hp    = own
             bench.mob(crew, 1, 15, 5, { id = 1021, acted = crew.now, aims = "striker", dealt = { striker = 1 } })
+            bench.mob(crew, 2, 10, 13, { id = 1021, acted = crew.now, aims = "healer", dealt = { healer = 1 } })
             bench.ready(crew)
             local act = hands.salve(crew, crew.members.healer, crew.orders.healer)
             return act ~= nil and act.target or nil
         end
-        local ok, wounded, full = pcall(function()
-            return healed(700000), healed(1400000)
+        casting(function()
+            hunting.mobs[1021].skills = { { id = 0, name = "arrow", chance = 0.3, least = 5000, damage = 70000, delay = 4000, shape = "target" } }
+            absent(1000000000000, function()
+                bench.equal(healed(700000, 500000), "striker", "the striker first")
+            end)
+            bench.equal(healed(700000, 100), "healer", "itself when several heals are needed to stand one blow")
         end)
-        hands.dread = kept
-        bench.equal(ok, true, tostring(wounded))
-        bench.equal(wounded, "striker", "the striker first")
-        bench.equal(full, "healer", "itself once the striker is full")
     end },
     { "a charge waits for the skill about to come and is cast at once after it", function()
         casting(function()
@@ -315,8 +312,9 @@ return {
             local one = { { x = 11, y = 9, ago = 0 } }
             local two = { { x = 11, y = 9, ago = 0 }, { x = 12, y = 9, ago = 0 } }
             bench.equal(braced(200000, one, {}), "마비", "one that yields")
-            bench.equal(braced(200000, one, { PARALYSIS = 1 }), true, "one that never does")
-            bench.equal(braced(20000, one, { PARALYSIS = 0.5 }), false, "half the chance is not worth the turn")
+            bench.equal(braced(200000, one, { PARALYSIS = 1 }), false, "one that never does is stepped away from")
+            bench.equal(braced(200000, { { x = 11, y = 9, ago = 300 } }, { PARALYSIS = 1 }), true, "charged beside it at once after the step")
+            bench.equal(braced(20000, one, { PARALYSIS = 0.5 }), "마비", "half the chance is worth the turn")
             bench.equal(braced(200000, two, {}), "만파지독", "two that yield")
             bench.equal(braced(200000, two, { PARALYSIS = 1 }), false, "two that never do")
         end)

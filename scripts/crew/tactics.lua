@@ -623,6 +623,17 @@ end
 
 local landings = nil
 
+function M.odds(map, name)
+    local count, sum = 0, 0
+    for _, spawn in ipairs((require("crew.yield").site(map) or {}).mobs or {}) do
+        local mob = hunting.mobs[spawn.id]
+        if mob ~= nil and (combat.attacks[mob.attack] or combat.attacks.NONE).seeks then
+            count, sum = count + spawn.count, sum + spawn.count * M.yields(mob, name)
+        end
+    end
+    return count > 0 and sum / count or 1
+end
+
 function M.landing(map)
     if landings == nil then
         landings = {}
@@ -1516,9 +1527,10 @@ function M.armed(crew, member)
         local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
         if kind ~= nil and kind.skills ~= nil and mob.aims ~= false then
             for _, skill in ipairs(kind.skills) do
-                local odds = rain.reaches(skill) and mob.period / rain.interval(skill, mob.period) * M.portion(skill, function() return M.eyed(crew, mob, member) end) or 0
+                local part = rain.reaches(skill) and M.portion(skill, function() return M.eyed(crew, mob, member) end) or 0
+                local odds = part > 0 and mob.period / rain.interval(skill, mob.period) * part or 0
                 if odds > 0 then
-                    list[#list + 1] = { mob = mob, skill = skill, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, odds = odds, damage = skill.damage }
+                    list[#list + 1] = { mob = mob, skill = skill, acts = math.max(mob.acted + mob.period, crew.now, mob.still or 0), speed = mob.period, odds = odds, chance = skill.chance * part, damage = skill.damage }
                 end
             end
         end
@@ -1541,11 +1553,40 @@ function M.casters(crew, member)
     return list
 end
 
-function M.harried(crew, member)
-    return #M.casters(crew, member) > 0 or (#M.lurking(crew) > 0 and field.blind(crew.field, member.x, member.y) > 0)
+function M.nears(crew, caster, member, x, y, till)
+    local left, right, top, bottom = M.span(crew, caster.mob, caster.skill)
+    local away                     = math.max(left - x, x - right, 0) + math.max(top - y, y - bottom, 0)
+    local acts                     = caster.acts + away * caster.speed
+    if away == 0 or acts >= till then
+        return nil
+    end
+    return setmetatable({ acts = acts, nears = acts }, { __index = caster })
 end
 
-local function outlasts(crew, member, heal, hp, at, timed, here, close, blind)
+function M.slots(crew, casters, swings)
+    local turns = {}
+    for _, caster in ipairs(casters) do
+        turns[#turns + 1] = caster.acts + crew.margin
+    end
+    for _, swing in ipairs(swings) do
+        turns[#turns + 1] = swing.due + crew.margin + 1
+    end
+    return turns
+end
+
+function M.nearing(crew, member, till)
+    local list = {}
+    for _, caster in ipairs(M.armed(crew, member)) do
+        list[#list + 1] = M.nears(crew, caster, member, member.x, member.y, till)
+    end
+    return list
+end
+
+function M.harried(crew, member)
+    return #M.casters(crew, member) > 0 or #M.nearing(crew, member, crew.now + crew.pace * crew.horizon) > 0 or (#M.lurking(crew) > 0 and field.blind(crew.field, member.x, member.y) > 0)
+end
+
+local function outlasts(crew, member, heal, hp, at, timed, here, close, blind, span)
     local swell = (1000 + (crew.swell or 0)) / 1000
     local share = M.bear(crew, member, swell * 1000000) / 1000000
     if share <= 0 then
@@ -1556,15 +1597,18 @@ local function outlasts(crew, member, heal, hp, at, timed, here, close, blind)
         most = most + caster.damage * share
     end
     for _, mob in ipairs(close) do
-        most = most + mob.damage
+        most = most + mob.damage * combat.critical.factor
     end
     local present = 0
     for _, other in pairs(crew.members) do
         present = state.present(other) and present + 1 or present
     end
     local hidden = blind / math.max(1, present)
+    local guard  = (crew.orders[member.name] or {}).guard
+    local shut   = guard ~= nil and (member.buffs or {})[guard.spell] or 0
     local from   = at
     local live   = 1
+    local idle   = {}
     for _, kind in ipairs(hidden > 0 and M.lurking(crew) or {}) do
         for _, skill in ipairs(kind.skills) do
             most = most + (rain.reaches(skill) and skill.damage * share or 0)
@@ -1573,8 +1617,10 @@ local function outlasts(crew, member, heal, hp, at, timed, here, close, blind)
     if hp > most * math.ceil(crew.pace * crew.horizon / crew.beat) then
         return 0
     end
-    while from < at + crew.pace * crew.horizon do
+    local ends   = at + (span or crew.pace * crew.horizon)
+    while from < ends do
         local till  = from + crew.beat + (from == at and crew.margin or 0)
+        till        = span ~= nil and math.min(till, ends + crew.margin) or till
         local shots = {}
         local whole = 0
         local mean  = 0
@@ -1584,19 +1630,29 @@ local function outlasts(crew, member, heal, hp, at, timed, here, close, blind)
                 whole, mean       = whole + damage, mean + math.min(1, odds) * damage
             end
         end
-        for _, caster in ipairs(here) do
-            local still = math.max(from, caster.mob.still or 0)
-            local turns = timed and rain.turns(caster, from, till) or math.max(0, till - still) / caster.speed
-            add(math.min(1, turns) * caster.odds, caster.damage * share)
+        local bare  = math.max(from, math.min(till, shut))
+        for _, caster in ipairs(bare < till and here or {}) do
+            local still  = math.max(bare, caster.mob.still or 0, M.rested(caster.mob, caster.skill) - 2 * (caster.mob.lag or 0), caster.nears or 0)
+            local turns  = timed and (still < till and rain.turns(caster, still, till - 1) or 0) or math.max(0, till - still) / caster.speed
+            local odds   = (idle[caster] or 1) * (1 - (1 - caster.chance) ^ turns)
+            idle[caster] = (idle[caster] or 1) - odds
+            add(odds, caster.damage * share)
         end
-        for _, kind in ipairs(hidden > 0 and M.lurking(crew) or {}) do
+        for _, kind in ipairs(hidden > 0 and bare < till and M.lurking(crew) or {}) do
             for _, skill in ipairs(kind.skills) do
-                local odds = rain.reaches(skill) and hidden * (till - from) / rain.interval(skill, kind.speed) or 0
+                local odds = rain.reaches(skill) and hidden * (till - bare) / rain.interval(skill, kind.speed) or 0
                 add(1 - (1 - math.min(1, odds)) ^ kind.count, skill.damage * share)
             end
         end
-        for _, mob in ipairs(close) do
-            add(till > mob.due and math.min(1, (till - math.max(from, mob.due)) / mob.speed) or 0, mob.damage)
+        for _, mob in ipairs(bare < till and close or {}) do
+            local first = mob.due + math.max(0, math.ceil((bare - mob.due) / mob.speed)) * mob.speed
+            local turns = timed and mob.loose == false and math.max(0, math.ceil((till - first) / mob.speed)) or till > mob.due and (till - math.max(bare, mob.due)) / mob.speed or 0
+            while turns > 0 do
+                local odds = math.min(1, turns)
+                add(mob.odds * odds * (1 - combat.critical.chance), mob.damage)
+                add(mob.odds * odds * combat.critical.chance, mob.damage * combat.critical.factor)
+                turns = turns - odds
+            end
         end
         live = live * (1 - (whole >= hp and rain.sink(shots, hp) or 0))
         hp   = math.min(member.max_hp, math.max(1, hp - mean + heal))
@@ -1715,26 +1771,152 @@ function M.course(crew, member, threats, heal, plan)
     return 1 - live, mends
 end
 
+local function openings(crew, mob, target, member)
+    local found = {}
+    for direction = 1, #field.DX do
+        local tx, ty, key = field.walk(crew.field, mob.x, mob.y, direction)
+        if tx ~= nil and crew.taken[key] == nil and (tx ~= member.x or ty ~= member.y) and abs(tx - target.x) + abs(ty - target.y) < abs(mob.x - target.x) + abs(mob.y - target.y) then
+            found[key] = true
+        end
+    end
+    return found
+end
+
+local function pursued(crew, mob)
+    if mob.aims ~= nil then
+        return crew.members[mob.aims]
+    end
+    local best, least = nil, nil
+    for _, other in pairs(crew.members) do
+        local gap = abs(mob.x - other.x) + abs(mob.y - other.y)
+        if state.present(other) and (least == nil or gap < least or (gap == least and other.name < best.name)) then
+            best, least = other, gap
+        end
+    end
+    return best
+end
+
+function M.blocked(crew, mob, member)
+    local target = crew.members[mob.aims or false]
+    if target == nil or target == member or field.beside(mob, member) == false then
+        return 0
+    elseif state.present(target) == false then
+        return 1
+    elseif field.beside(mob, target) then
+        return 0
+    end
+    local free = openings(crew, mob, target, member)
+    local acts = math.max(mob.acted + mob.period, mob.still or 0, crew.now)
+    local open = {}
+    for key in pairs(free) do
+        open[key] = 1
+    end
+    for _, rival in pairs(next(free) ~= nil and crew.mobs or {}) do
+        local prey = rival ~= mob and abs(rival.x - mob.x) + abs(rival.y - mob.y) <= 2 and pursued(crew, rival) or nil
+        if prey ~= nil and state.present(prey) and field.beside(rival, prey) == false then
+            local ways, count = openings(crew, rival, prey, member), 0
+            for _ in pairs(ways) do
+                count = count + 1
+            end
+            local first = (acts - math.max(rival.acted + rival.period, rival.still or 0, crew.now)) / (2 * crew.margin) + 0.5
+            for key in pairs(ways) do
+                if open[key] ~= nil then
+                    open[key] = open[key] * (1 - math.max(0, math.min(1, first)) / count)
+                end
+            end
+        end
+    end
+    local shut = 1
+    for _, chance in pairs(open) do
+        shut = shut * (1 - chance)
+    end
+    return shut
+end
+
+function M.fronted(crew, mob, member)
+    local kind = mob.id ~= nil and hunting.mobs[mob.id] or nil
+    if kind == nil or mob.face == nil or mob.x + field.DX[mob.face] ~= member.x or mob.y + field.DY[mob.face] ~= member.y or field.beside(mob, member) == false then
+        return 0
+    end
+    local acts, calm = math.max(mob.acted + mob.period, crew.now, mob.still or 0), 1
+    for _, skill in ipairs(kind.skills or {}) do
+        calm = skill.shape == "front" and M.rested(mob, skill) <= acts and calm * (1 - skill.chance) or calm
+    end
+    return 1 - calm
+end
+
+function M.swings(crew, member, till, spared)
+    local close, far = {}, {}
+    for _, mob in pairs(crew.mobs) do
+        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
+        local odds = (spared ~= nil and spared(mob) or mob.aims == false) and 0 or M.eyed(crew, mob, member) > 0 and 1 or 1 - (1 - M.blocked(crew, mob, member)) * (1 - M.fronted(crew, mob, member))
+        if odds > 0 then
+            local due = math.max(mob.acted + mob.period, crew.now, mob.still or 0) + math.max(0, gap - 1) * mob.period
+            if due < till then
+                local back  = member.facing ~= nil and mob.x == member.x - field.DX[member.facing] and mob.y == member.y - field.DY[member.facing]
+                local loose = math.max(mob.acted + mob.period, mob.still or 0) + 2 * (mob.lag or 0) + crew.margin < crew.now
+                local list         = gap == 1 and close or far
+                list[#list + 1] = { mob = mob, due = due, speed = mob.period, loose = loose, odds = odds, damage = M.bear(crew, member, mob.damage or 0) * (back and combat.behind or 1) }
+            end
+        end
+    end
+    table.sort(far, function(a, b)
+        return a.due < b.due or (a.due == b.due and a.mob.oid < b.mob.oid)
+    end)
+    local free = 0
+    for direction = 1, #far > 0 and #field.DX or 0 do
+        local tx, _, key = field.walk(crew.field, member.x, member.y, direction)
+        free             = tx ~= nil and (crew.taken or {})[key] == nil and free + 1 or free
+    end
+    for index = 1, math.min(free, #far) do
+        close[#close + 1] = far[index]
+    end
+    return close
+end
+
+function M.brunt(crew, member)
+    local most = 0
+    for _, swing in ipairs(M.swings(crew, member, crew.now + 2 * crew.beat + crew.margin)) do
+        most = math.max(most, swing.odds * swing.damage * combat.critical.factor)
+    end
+    local share = M.bear(crew, member, 1000000 + 1000 * (crew.swell or 0)) / 1000000
+    for _, caster in ipairs(M.casters(crew, member)) do
+        most = math.max(most, caster.damage * share)
+    end
+    return most
+end
+
 function M.succumbs(crew, member, heal, hp, at, timed, spared)
-    local here, close = {}, {}
+    local here = {}
     for _, caster in ipairs(M.casters(crew, member)) do
         if (spared == nil or spared(caster.mob) == false) and M.pending(crew, caster.mob, "마비") == false then
             here[#here + 1] = caster
         end
     end
-    for _, mob in pairs(crew.mobs) do
-        local gap = abs(mob.x - member.x) + abs(mob.y - member.y)
-        if (spared == nil or spared(mob) == false) and mob.aims ~= false and M.eyed(crew, mob, member) > 0 then
-            local due = math.max(mob.acted + mob.period, crew.now, mob.still or 0) + math.max(0, gap - 1) * mob.period
-            if due < at + crew.pace * crew.horizon then
-                close[#close + 1] = { due = due, speed = mob.period, damage = M.bear(crew, member, mob.damage or 0) }
-            end
+    for _, caster in ipairs(M.nearing(crew, member, at + crew.pace * crew.horizon)) do
+        if (spared == nil or spared(caster.mob) == false) and M.pending(crew, caster.mob, "마비") == false then
+            here[#here + 1] = caster
         end
     end
+    local close = M.swings(crew, member, at + crew.pace * crew.horizon, spared)
     return outlasts(crew, member, heal, hp, at, timed, here, close, field.blind(crew.field, member.x, member.y))
 end
 
-function M.shown(crew, member, heal, hp, at)
+function M.drain(crew, member, casters, swings, till)
+    local share = M.bear(crew, member, 1000000 + 1000 * (crew.swell or 0)) / 1000000
+    local sum   = 0
+    for _, caster in ipairs(casters) do
+        local from = math.max(crew.now, caster.mob.still or 0, M.rested(caster.mob, caster.skill))
+        sum        = sum + (from < till and (1 - (1 - caster.chance) ^ rain.turns(caster, from, till - 1)) * caster.damage * share or 0)
+    end
+    for _, swing in ipairs(swings) do
+        local turns = math.max(0, math.ceil((till - swing.due) / swing.speed))
+        sum         = sum + turns * swing.odds * swing.damage * (1 + combat.critical.chance * (combat.critical.factor - 1))
+    end
+    return sum
+end
+
+function M.shown(crew, member, heal, hp, at, toll, span)
     local casters = {}
     for _, caster in ipairs(M.armed(crew, member)) do
         if M.pending(crew, caster.mob, "마비") == false then
@@ -1744,22 +1926,46 @@ function M.shown(crew, member, heal, hp, at)
     end
     local known, open = {}, {}
     local function unseen(notch)
-        open[notch] = open[notch] or outlasts(crew, member, heal, hp, at, false, {}, {}, notch / combat.shades)
+        open[notch] = open[notch] or outlasts(crew, member, heal, hp, at, false, {}, {}, notch / combat.shades, span)
         return open[notch]
     end
+    local till = at + crew.pace * crew.horizon
     return function(x, y)
         local here, marks = {}, {}
         for index, one in ipairs(casters) do
+            local near = nil
             if x >= one.left and x <= one.right and y >= one.top and y <= one.bottom then
-                here[#here + 1], marks[#marks + 1] = one.caster, index
+                near = one.caster
+            else
+                near = M.nears(crew, one.caster, member, x, y, till)
+            end
+            if near ~= nil then
+                here[#here + 1], marks[#marks + 1] = near, index .. ":" .. (near.nears or 0)
             end
         end
         local kind  = table.concat(marks, ",")
         local blind = field.blind(crew.field, x, y) * combat.shades
         local notch = math.floor(blind)
         local risk  = blind > notch and unseen(notch) + (unseen(notch + 1) - unseen(notch)) * (blind - notch) or unseen(notch)
-        known[kind] = known[kind] or outlasts(crew, member, heal, hp, at, false, here, {}, 0)
-        return 1 - (1 - known[kind]) * (1 - risk)
+        local close = M.swings(crew, setmetatable({ x = x, y = y }, { __index = member }), till)
+        if toll == nil then
+            known[kind] = known[kind] or outlasts(crew, member, heal, hp, at, span ~= nil, here, {}, 0, span)
+            local blows = #close > 0 and outlasts(crew, member, heal, hp, at, true, {}, close, 0, span) or 0
+            return 1 - (1 - known[kind]) * (1 - risk) * (1 - blows)
+        end
+        local function lost(from)
+            local mark  = kind .. "@" .. from
+            known[mark] = known[mark] or outlasts(crew, member, heal, hp, from, true, here, {}, 0)
+            local blows = #close > 0 and outlasts(crew, member, heal, hp, from, true, {}, close, 0) or 0
+            return 1 - (1 - known[mark]) * (1 - risk) * (1 - blows) + (from - at) * toll
+        end
+        local least = lost(at)
+        for _, from in ipairs(M.slots(crew, here, close)) do
+            if from > at and from < till and (from - at) * toll < least then
+                least = math.min(least, lost(from))
+            end
+        end
+        return least
     end
 end
 
@@ -2699,9 +2905,11 @@ function M.flees(crew, member, order)
     if state.present(member) == false or M.boxed(crew, member) == false then
         return false
     end
-    local now, harm, weakest, awake = crew.now, 0, math.huge, 0
-    local till, toll                = now + crew.beat + crew.margin, 0
-    local loaded                    = M.loaded(crew, member, order)
+    local guard, stun, snare, steady = order.guard, order.stun, order.snare, order.steady
+    local now, harm, weakest, awake  = crew.now, 0, math.huge, 0
+    local pinned, bound              = false, false
+    local till, toll                 = now + crew.beat + crew.margin, 0
+    local loaded                     = M.loaded(crew, member, order)
     for _, mob in pairs(crew.mobs) do
         if (mob.still or 0) <= now and M.menaces(crew, mob, member) then
             local blow  = M.bear(crew, member, mob.damage or 0)
@@ -2709,14 +2917,15 @@ function M.flees(crew, member, order)
             harm        = harm + blow / mob.period
             toll        = toll + (first <= till and blow * ((till - first) // mob.period + 1) or 0)
             awake       = awake + 1
+            pinned      = pinned or (snare ~= nil and M.yields(mob, snare.spell) > 0)
+            bound       = bound or (stun ~= nil and M.yields(mob, stun.spell) > 0)
             weakest     = math.min(weakest, mob.hp - (loaded ~= nil and M.harm(crew, mob, loaded.damage, loaded.spell) or 0))
         end
     end
-    local guard, stun, snare, steady = order.guard, order.stun, order.snare, order.steady
     local function castable(spell)
         return spell ~= nil and member.mp >= spell.mp and (member.ready[spell.spell] or 0) <= now
     end
-    if awake == 0 or castable(guard) or castable(snare) or (awake == 1 and castable(stun)) then
+    if awake == 0 or castable(guard) or (pinned and castable(snare)) or (awake == 1 and bound and castable(stun)) then
         return false
     end
     if member.hp <= toll then
@@ -3020,10 +3229,11 @@ function M.march(crew)
             local struck = M.bear(crew, member, blow)
             local alone  = tempo ~= nil and struck * #field.DX * (crew.pace * count // tempo + 1) or 0
             local quell  = alone
-            if name == crew.lead and tempo ~= nil and order.snare ~= nil and (member.ready[order.snare.spell] or 0) <= crew.now then
-                quell = struck * #field.DX * crew.beat / tempo
-            elseif name == crew.lead and tempo ~= nil and order.stun ~= nil then
-                quell = struck * #field.DX * (#field.DX + 1) / 2 * crew.beat / tempo
+            if name == crew.lead and tempo ~= nil then
+                local snare = order.snare ~= nil and (member.ready[order.snare.spell] or 0) <= crew.now and M.odds(onward.map, order.snare.spell) or 0
+                local stun  = order.stun ~= nil and M.odds(onward.map, order.stun.spell) or 0
+                quell       = math.min(snare * (struck * #field.DX * crew.beat / tempo) + (1 - snare) * alone,
+                    stun * (struck * #field.DX * (#field.DX + 1) / 2 * crew.beat / tempo) + (1 - stun) * alone)
             end
             local tended   = order.steady ~= nil and name ~= crew.lead
             local foot     = tempo ~= nil and struck * #field.DX * (crew.beat // tempo + 1) or 0

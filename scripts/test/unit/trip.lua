@@ -262,7 +262,9 @@ return {
         bench.equal(first(0), "blade", "the striker")
         arch.hp = 100
         bench.equal(first(5000), "arch", "one the road would fell")
-        seen.hp = 50
+        arch.hp, seen.hp = 30000, 40000
+        bench.equal(first(0), "blade", "the striker from a hurt healer too")
+        arch.hp, seen.hp = 100, 50
         bench.equal(first(5000), nil, "not before itself")
     end },
     { "a walker tells its crew where it is and how it fares on every map it enters", function()

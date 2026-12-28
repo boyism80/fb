@@ -63,6 +63,41 @@ local function novice(crew, hp)
 end
 
 return {
+    { "a member with nothing left after a charge prices the tiles on its way, not only the one it stops at", function()
+        local tactics = require("crew.tactics")
+        local hands   = require("crew.hands")
+        local hunting = require("crew.data.hunting")
+        local id
+        for each, one in pairs(hunting.mobs) do
+            local skill = #(one.skills or {}) == 1 and one.hexes == nil and one.skills[1] or nil
+            if skill ~= nil and skill.shape == "front" and skill.chance > 0 and (id == nil or each < id) then
+                id = each
+            end
+        end
+        local function price(walls, shift)
+            local crew = bench.crew(21, 21, walls)
+            bench.join(crew, "lead", "warrior4", 4, 6)
+            local mend = bench.join(crew, "mend", "mage4", 10, 10, { hp = 100 })
+            bench.mob(crew, 1, 9, 11, { id = id, aims = "lead", face = 1, acted = crew.now - 750 + (shift or 300) })
+            bench.ready(crew)
+            crew.mobs[1].aims, crew.mobs[1].face = "lead", 1
+            local view = hands.jeopardy(crew, mend, crew.orders.mend)
+            return function(x, y)
+                return view(y * crew.field.width + x)
+            end
+        end
+        local corridor = {}
+        for x = 0, 20 do
+            corridor[#corridor + 1] = { x, 9 }
+        end
+        local shut = price(corridor)
+        bench.equal(shut(10, 10), 0, "where it stands")
+        bench.equal(shut(9, 10) > 0, true, "in front of the mob")
+        bench.equal(shut(8, 10) > 0, true, "past it")
+        bench.equal(price()(10, 8), 0, "another way")
+        bench.equal(price()(8, 9), 0, "around it")
+        bench.equal(shut(8, 11) > 0, true, "never through the mob")
+    end },
     { "a lone healer wards itself, since nobody else can", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "warrior4", 10, 10)
@@ -3265,6 +3300,27 @@ return {
         end
         assert(ready > half, "ratio skill ready " .. ready .. " alone " .. half)
     end },
+    { "a healer near death heals a hurt striker while the blow is beats away, and itself on the last beat before it", function()
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "rogue4", 10, 10)
+        local mend = bench.join(crew, "mend", "poet4", 10, 14)
+        warded(crew, lead)
+        warded(crew, mend)
+        local mob = bench.mob(crew, 1, 10, 16, { damage = 500, period = 1500 })
+        lead.hp = lead.max_hp // 2
+        mend.hp = 100
+        bench.ready(crew)
+        mob.acted = crew.now
+        bench.ready(crew)
+        mend.peril, mend.verge, mend.due = math.huge, nil, nil
+        local pick = hands.salve(crew, mend, crew.orders.mend)
+        bench.equal(pick ~= nil and pick.target, "lead", "beats left before the blow: the striker")
+        mob.x, mob.y, mob.acted = 10, 15, crew.now - mob.period + crew.beat // 2
+        bench.ready(crew)
+        mend.peril, mend.verge, mend.due = math.huge, nil, nil
+        pick = hands.salve(crew, mend, crew.orders.mend)
+        bench.equal(pick ~= nil and pick.target, "mend", "less than a beat left: itself")
+    end },
     { "a healer one blow from death with a mob coming heals itself before a striker that has more time left", function()
         local crew = bench.crew()
         local lead = bench.join(crew, "lead", "warrior4", 10, 10)
@@ -4915,6 +4971,7 @@ return {
         local action = hands.quench(crew, lead, crew.orders.lead)
         bench.equal(action ~= nil and action.spell, "마비", "paralyse first")
         crew.mobs[1].marks = { ["마비"] = crew.now + 20000 }
+        bench.ready(crew)
         bench.equal(hands.quench(crew, lead, crew.orders.lead).spell, "공력증강", "then charge")
     end },
     { "a mage with no guard does not paralyse a mob that never yields to it before it charges", function()
@@ -4922,12 +4979,13 @@ return {
         local lead = bench.join(crew, "lead", "mage99", 10, 10, { mp = 400 })
         bench.join(crew, "mend", "mage99", 10, 13)
         bench.mob(crew, 1, 10, 9, { damage = lead.max_hp, hp = 50000, max_hp = 50000 })
-        for _, case in ipairs({ { { PARALYSIS = 1 }, "공력증강" }, { { SPELL = 1 }, "공력증강" }, { { CURSE = 1 }, "마비" } }) do
+        for _, case in ipairs({ { { PARALYSIS = 1 }, false }, { { SPELL = 1 }, false }, { { CURSE = 1 }, true } }) do
             crew.mobs[1].resists, crew.mobs[1].casts = case[1], nil
             bench.ready(crew)
-            bench.equal(hands.quench(crew, lead, crew.orders.lead).spell, case[2], next(case[1]))
+            local act = hands.quench(crew, lead, crew.orders.lead)
+            bench.equal(act ~= nil and act.spell == "마비", case[2], next(case[1]))
         end
-        for _, case in ipairs({ { 0.5, 1, "마비" }, { 0.5, 0.5, "공력증강" }, { 0.9, 1, "공력증강" } }) do
+        for _, case in ipairs({ { 0.5, 1, true }, { 0.5, 0.5, true }, { 0.9, 1, true } }) do
             local mob              = crew.mobs[1]
             mob.resists, mob.casts = { PARALYSIS = case[1] }, nil
             mob.acted, mob.period  = crew.now, crew.beat * case[2]
@@ -4939,7 +4997,7 @@ return {
             end
             local ok, act  = pcall(hands.quench, crew, lead, crew.orders.lead)
             tactics.stands = kept
-            bench.equal(ok and act ~= nil and act.spell, case[3], case[1] .. " resisted, struck in " .. case[2] .. " turns")
+            bench.equal(ok and act ~= nil and act.spell == "마비", case[3], case[1] .. " resisted, struck in " .. case[2] .. " turns")
         end
         lead.mp = 400
         crew.mobs[1].resists, crew.mobs[1].casts = { PARALYSIS = 1 }, nil
@@ -5633,5 +5691,55 @@ return {
         bench.ready(crew)
         local act = hands.scheme(crew, me, crew.orders.me, false, { false })
         bench.equal(act ~= nil and act.spell, "구름의기원", "heals")
+    end },
+    { "a resist to one spell leaves the other spells of its kind", function()
+        local crew        = bench.crew()
+        local mob         = bench.mob(crew, 1, 10, 9)
+        mob.spell_resists = { ["마비"] = 1 }
+        bench.equal(tactics.grips(crew, mob, "마비"), 0, "never")
+        bench.equal(tactics.grips(crew, mob, "만파지독"), 1, "always")
+        mob.resists = { PARALYSIS = 0.5 }
+        bench.equal(tactics.grips(crew, mob, "만파지독"), 0.5, "by its kind")
+        mob.spell_resists = { ["만파지독"] = 0.5 }
+        bench.equal(tactics.grips(crew, mob, "만파지독"), 0.25, "both")
+    end },
+    { "a boxed mage counts on a paralysis only while a mob beside it yields to one", function()
+        local function flees(change, more)
+            local crew = bench.crew(21, 21, { { 9, 10 }, { 10, 11 }, more and { 20, 20 } or { 11, 10 } })
+            local lead = bench.join(crew, "lead", "mage4", 10, 10, { hp = 100 })
+            for oid, at in ipairs({ { 10, 9 }, more and { 11, 10 } or nil }) do
+                local mob = bench.mob(crew, oid, at[1], at[2], { aims = "lead", damage = 5000000, acted = crew.now - 750 })
+                for key, value in pairs(change[oid] or change[1]) do
+                    mob[key] = value
+                end
+            end
+            bench.ready(crew)
+            return tactics.flees(crew, lead, crew.orders.lead)
+        end
+        local never, single = { resists = { PARALYSIS = 1 } }, { spell_resists = { ["마비"] = 1 } }
+        bench.equal(flees({ {} }), false, "held")
+        bench.equal(flees({ never }), true, "nothing holds it")
+        bench.equal(flees({ single }), false, "the area one still does")
+        bench.equal(flees({ never }, true), true, "neither of two")
+        bench.equal(flees({ never, {} }, true), false, "one of two")
+    end },
+    { "a kill is timed with a paralysis for the mobs that yield to one", function()
+        local function busy(change)
+            local crew = bench.crew(40, 40)
+            local mage = bench.join(crew, "mage", "mage4", 10, 10)
+            for oid = 1, 4 do
+                local mob = bench.mob(crew, oid, 10 + oid, 12, { aims = "mage" })
+                for key, value in pairs(oid <= 2 and change or {}) do
+                    mob[key] = value
+                end
+            end
+            bench.ready(crew)
+            local stake = hands.stake(crew, mage, crew.orders.mage)
+            hands.gain(crew, mage, { shape = "one", damage = 1800000, delay = 7 }, crew.mobs[1], stake)
+            return stake.busy, crew.beat
+        end
+        local whole, beat = busy({})
+        bench.equal(math.floor(whole - busy({ spell_resists = { ["마비"] = 1 } }) + 0.5), math.floor(beat / 2 + 0.5), "half the mobs")
+        bench.equal(busy({ spell_resists = { ["만파지독"] = 1 } }), whole, "the area one is not counted")
     end },
 }

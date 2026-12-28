@@ -1046,7 +1046,7 @@ function M.options(crew, me, order, mark, salve, worth, held)
     end
     local spell, value, mana = nil, 0, 0
     if held == false then
-        spell, value, mana = M.conjure(crew, me, order, M.spare(crew, me, order), salve ~= nil and price(worth, order.steady.mp) or 0)
+        spell, value, mana = M.conjure(crew, me, order, M.spare(crew, me, order), salve ~= nil and math.max(0, price(worth, order.steady.mp)) or 0)
     end
     if spell ~= nil then
         offer(value, mana, spell)
@@ -1719,7 +1719,8 @@ function M.finish(crew, me, mob, holder, stake)
         local full  = setmetatable({ mp = me.max_mp }, { __index = me })
         stake.mains = {}
         stake.queue = 0
-        stake.busy  = crew.beat * (2 + 1 / order.charge.chance + (order.curse ~= nil and 1 or 0) + (order.poisons ~= nil and 1 or 0) + (order.stun ~= nil and 1 or 0))
+        stake.busy  = crew.beat * (2 + 1 / order.charge.chance + (order.curse ~= nil and 1 or 0) + (order.poisons ~= nil and 1 or 0))
+        local held  = 0
         for _, nuke in ipairs(order.casts) do
             stake.mains[#stake.mains + 1] = {
                 nuke = nuke,
@@ -1730,7 +1731,11 @@ function M.finish(crew, me, mob, holder, stake)
         for _, other in pairs(crew.mobs) do
             if tactics.hunted(crew, other) and field.sees(crew.field, me.x, me.y, other.x, other.y) then
                 stake.queue = stake.queue + 1
+                held        = held + (order.stun ~= nil and tactics.yields(other, order.stun.spell) or 0)
             end
+        end
+        if order.stun ~= nil then
+            stake.busy = stake.busy + crew.beat * (stake.queue > 0 and held / stake.queue or 1)
         end
     end
     stake.ends = stake.ends or {}
@@ -2066,14 +2071,27 @@ function M.remedy(crew, me, order)
 end
 
 function M.dread(crew, me, heal)
-    if me.hp >= me.max_hp or tactics.harried(crew, me) == false then
+    if me.hp >= me.max_hp or (tactics.harried(crew, me) == false and #tactics.swings(crew, me, crew.now + crew.pace * crew.horizon) == 0) then
         return 0
     end
     local risk = tactics.succumbs(crew, me, 0, me.hp, crew.now, false)
     if risk <= 0 then
         return 0
     end
-    return math.max(0, risk - tactics.succumbs(crew, me, 0, math.min(me.max_hp, me.hp + heal), crew.now, false)) * M.ruin(crew, me)
+    local best = 0
+    for heals = 1, math.ceil((me.max_hp - me.hp) / heal) do
+        if risk / heals <= best then
+            break
+        end
+        best = math.max(best, (risk - tactics.succumbs(crew, me, 0, math.min(me.max_hp, me.hp + heals * heal), crew.now, false)) / heals)
+    end
+    return best * M.ruin(crew, me)
+end
+
+function M.defer(crew, me, heal)
+    local waits = tactics.succumbs(crew, me, heal, me.hp, crew.now, false)
+    local risk  = waits > 0 and waits - tactics.succumbs(crew, me, heal, math.min(me.max_hp, me.hp + heal), crew.now, false) or 0
+    return math.max(0, risk) * M.ruin(crew, me)
 end
 
 function M.salve(crew, me, order)
@@ -2109,7 +2127,7 @@ function M.salve(crew, me, order)
                 local strike = plan ~= nil and plan.strike or nil
                 local whole  = member.max_hp - member.hp >= heal
                 local fuel   = whole and strike ~= nil and heal * strike.rate * (member == me and strike.cost or 1) or 0
-                if fuel > worth or (pick == nil and next(crew.mobs) == nil and whole) then
+                if fuel > worth or (fuel == worth and fuel > 0 and pick ~= nil and member.hp < pick.hp) or (pick == nil and next(crew.mobs) == nil and whole) then
                     pick, worth = member, fuel
                 end
             end
@@ -2118,9 +2136,10 @@ function M.salve(crew, me, order)
     if owed ~= nil and worth < math.huge and (pick == nil or tight < lax(crew, pick, heal)) then
         pick, worth = owed, math.huge
     end
-    if worth <= 0 and own then
+    if own and worth < math.huge then
         local relief = M.dread(crew, me, heal)
-        if relief > 0 then
+        relief       = relief > worth and worth > 0 and M.defer(crew, me, heal) or relief
+        if relief > worth then
             pick, worth = me, relief
         end
     end
@@ -2297,7 +2316,7 @@ function M.conjure(crew, me, order, spare, floor)
                     }
                 end
             end
-            if top == nil or hits > top then
+            if sees(target) and (top == nil or hits > top) then
                 top, mark = hits, target
             end
         end
@@ -2504,14 +2523,14 @@ function M.ruin(crew, me)
     local away, shared = M.absence(crew, me, order)
     local mine, others = M.earning(crew, me, order), 0
     for name, other in pairs(shared and crew.members or {}) do
-        if other ~= me and state.present(other) and crew.orders[name] ~= nil then
+        if other ~= me and other.elsewhere == nil and crew.orders[name] ~= nil then
             others = others + M.earning(crew, other, crew.orders[name])
         end
     end
     local worth = (mine + others) * away
     local risk  = M.wake(crew, me, order, me.max_hp, 0)
     if risk > 0 then
-        worth = math.min(worth, mine * M.cycle(crew, me, order) / risk)
+        worth = math.min(worth, (mine + others) * M.cycle(crew, me, order) / risk)
     end
     me.ruin = { at = crew.now, worth = worth }
     return worth
@@ -2561,36 +2580,16 @@ function M.footing(crew, me, order)
     end
 end
 
-function M.jeopardy(crew, me, order)
-    local charge, steady = order.charge, order.steady
-    local power          = M.earning(crew, me, order)
-    if charge == nil or steady == nil or me.mp >= steady.mp or power <= 0 then
-        return nil
-    elseif me.mp < charge.mp and (order.drink == nil or ((me.stock or {})[order.drink] or 0) <= 0) then
-        return nil
-    end
-    local map, steps = crew.field, field.flow(crew.field, me.x, me.y, crew.horizon)
-    local ruin       = M.ruin(crew, me) / power
+local function trodden(crew, me, steps, passing)
+    local map, spent = crew.field, {}
     local here       = me.y * map.width + me.x
-    local chance     = math.min(1, charge.chance * crew.pace / crew.beat)
-    local idle       = me.mp < charge.mp and math.ceil(crew.beat / crew.pace) or 0
-    local own, spent = {}, {}
-    local left, at   = refilled(crew, order, me.hp, me.mp)
-    local shown      = tactics.shown(crew, me, tactics.amount(steady.hp, me), left, at)
-    local function lost(key)
-        own[key] = own[key] or ruin * shown(key % map.width, key // map.width)
-        return own[key]
-    end
-    local function open(level)
-        return (1 - chance) ^ math.max(0, level - idle)
-    end
     local function along(key)
         if spent[key] == nil then
             local least, level = nil, steps[key] or 0
             for direction = 1, key ~= here and level > 0 and #field.DX or 0 do
                 local _, _, near = field.walk(map, key % map.width, key // map.width, direction)
                 if near ~= nil and steps[near] == level - 1 then
-                    local cost = along(near) + (open(level - 1) - open(level)) * lost(near)
+                    local cost = along(near) + passing(near, level - 1)
                     least      = math.min(least or cost, cost)
                 end
             end
@@ -2598,6 +2597,59 @@ function M.jeopardy(crew, me, order)
         end
         return spent[key]
     end
+    return along
+end
+
+function M.jeopardy(crew, me, order)
+    local charge, steady = order.charge, order.steady
+    local power          = M.earning(crew, me, order)
+    if charge == nil or steady == nil or power <= 0 then
+        return nil
+    end
+    local lit = me.lit ~= nil and crew.now - me.lit <= crew.beat and me.hp > charge.floor
+    if lit or me.mp >= steady.mp then
+        local held = lit and math.max(math.min(charge.floor, me.hp), me.hp - charge.cost) or me.hp
+        if held >= charge.cost then
+            return nil
+        end
+        local worth = M.ruin(crew, me) / power
+        local heal  = tactics.amount(steady.hp, me)
+        local width = crew.field.width
+        local view  = tactics.shown(crew, me, heal, held, crew.now)
+        local views = {}
+        local along = trodden(crew, me, field.flow(crew.field, me.x, me.y, crew.horizon, nil, crew.taken), function(key, level)
+            if level == 0 then
+                return 0
+            end
+            views[level] = views[level] or tactics.shown(crew, me, heal, held, crew.now + (level - 1) * crew.pace, nil, crew.pace)
+            return views[level](key % width, key // width)
+        end)
+        local costs = {}
+        return function(key)
+            costs[key] = costs[key] or worth * (along(key) + view(key % width, key // width))
+            return costs[key]
+        end
+    end
+    if me.mp < charge.mp and (order.drink == nil or ((me.stock or {})[order.drink] or 0) <= 0) then
+        return nil
+    end
+    local map, steps = crew.field, field.flow(crew.field, me.x, me.y, crew.horizon, nil, crew.taken)
+    local ruin       = M.ruin(crew, me) / power
+    local chance     = math.min(1, charge.chance * crew.pace / crew.beat)
+    local idle       = me.mp < charge.mp and math.ceil(crew.beat / crew.pace) or 0
+    local own        = {}
+    local left, at   = refilled(crew, order, me.hp, me.mp)
+    local shown      = tactics.shown(crew, me, tactics.amount(steady.hp, me), left, me.mp < charge.mp and at or crew.now, 1 / ruin)
+    local function lost(key)
+        own[key] = own[key] or ruin * shown(key % map.width, key // map.width)
+        return own[key]
+    end
+    local function open(level)
+        return (1 - chance) ^ math.max(0, level - idle)
+    end
+    local along = trodden(crew, me, steps, function(key, level)
+        return (open(level) - open(level + 1)) * lost(key)
+    end)
     return function(key)
         return along(key) + open(steps[key] or 0) * lost(key)
     end
@@ -2621,6 +2673,23 @@ function M.tops(crew, me, order)
     local risk  = math.max(0, M.wake(crew, me, order, left, 0) - M.wake(crew, me, order, me.hp, 0))
     local power = M.earning(crew, me, order)
     return gain > risk * M.ruin(crew, me) + crew.beat / charge.chance * power
+end
+
+local function longing(crew, me, order)
+    local steady = order.steady
+    if steady == nil then
+        return {}
+    end
+    local heal, list = tactics.amount(steady.hp, me), {}
+    for name, member in pairs(crew.members) do
+        if member ~= me and state.present(member) and member.hp < member.max_hp and crew.orders[name] ~= nil and field.sees(crew.field, me.x, me.y, member.x, member.y) then
+            local left = math.min(member.peril or math.huge, member.verge or math.huge)
+            if left <= crew.pace * crew.horizon or (crew.orders[name].strike ~= nil and member.max_hp - member.hp >= heal) then
+                list[#list + 1] = { left = left, ruin = M.ruin(crew, member), power = M.earning(crew, member, crew.orders[name]) }
+            end
+        end
+    end
+    return list
 end
 
 local function awaited(crew, me, order)
@@ -2824,7 +2893,9 @@ end
 function M.brace(crew, me, order, dry, rate, least)
     local casters, charge = tactics.casters(crew, me), order.charge
     local power           = M.earning(crew, me, order)
-    if #casters == 0 or power <= 0 or awaited(crew, me, order) then
+    local swings          = tactics.swings(crew, me, crew.now + crew.pace * crew.horizon)
+    local nearing         = tactics.nearing(crew, me, crew.now + crew.pace * crew.horizon)
+    if #casters + #swings + #nearing == 0 or power <= 0 then
         return M.scheme(crew, me, order, true, { crew.now }) or true
     end
     local now, beat = crew.now, crew.beat
@@ -2836,10 +2907,22 @@ function M.brace(crew, me, order, dry, rate, least)
     if least ~= nil and gain <= 0 then
         gain = charge.chance * math.max(0, me.max_mp - me.mp) / least * beat * power
     end
-    local function worth(at, spared)
-        local fell  = tactics.succumbs(crew, me, heal, left, at, true, spared)
-        local stood = tactics.succumbs(crew, me, heal, me.hp, at, true, spared)
-        return gain - charge.chance * math.max(0, fell - stood) * ruin - (at - now) * power
+    local mates   = longing(crew, me, order)
+    local first   = beat / charge.chance + beat
+    for _, mate in ipairs(mates) do
+        ruin = ruin + (mate.left <= window and mate.ruin or 0)
+    end
+    local calm    = tactics.succumbs(crew, me, heal, me.hp, now, true)
+    local function worth(at, spared, body)
+        local hp    = at > now and math.max(1, me.hp - tactics.drain(crew, me, casters, swings, at)) or me.hp
+        local rest  = math.max(math.min(charge.floor, hp), hp - charge.cost)
+        local fell  = tactics.succumbs(crew, body or me, heal, rest, at, true, spared)
+        local stood = tactics.succumbs(crew, body or me, heal, hp, at, true, spared)
+        local lost  = (at - now) * power
+        for _, mate in ipairs(mates) do
+            lost = lost + (mate.left >= first and mate.left < first + at - now and mate.ruin or (at - now) * mate.power)
+        end
+        return gain - (charge.chance * math.max(0, fell - stood) + stood - calm) * ruin - lost
     end
     local function held(chance, spared)
         if chance == 0 then
@@ -2849,18 +2932,38 @@ function M.brace(crew, me, order, dry, rate, least)
         return chance < 1 and value + (1 - chance) * worth(now + beat) or value
     end
     local best, act = worth(now), true
-    for _, caster in ipairs(casters) do
-        local after = caster.acts + crew.margin
-        if after > now and after < now + window then
-            local value = worth(after)
-            if value > best then
-                best, act = value, false
+    local turns     = tactics.slots(crew, casters, swings)
+    for _, turn in ipairs(tactics.slots(crew, nearing, {})) do
+        turns[#turns + 1] = turn
+    end
+    local bodies = { false }
+    for direction = 1, #field.DX do
+        local tx, ty, key = field.walk(crew.field, me.x, me.y, direction)
+        if tx ~= nil and (crew.taken or {})[key] == nil then
+            bodies[#bodies + 1] = setmetatable({ x = tx, y = ty }, { __index = me })
+        end
+    end
+    turns[#turns + 1] = now + crew.pace
+    for index, body in ipairs(bodies) do
+        for _, after in ipairs(turns) do
+            if after > now and after < now + window and (index == 1 or after >= now + crew.pace) then
+                local value = worth(after, nil, body or nil)
+                if value > best then
+                    best, act = value, false
+                end
             end
         end
     end
     local stun, snare = order.stun, order.snare
     if stun ~= nil and me.mp >= stun.mp + charge.mp then
-        for _, caster in ipairs(casters) do
+        local foes, met = {}, {}
+        for _, list in ipairs({ casters, swings }) do
+            for _, foe in ipairs(list) do
+                foes[#foes + 1] = met[foe.mob] == nil and foe or nil
+                met[foe.mob]    = true
+            end
+        end
+        for _, caster in ipairs(foes) do
             local mob    = caster.mob
             local chance = field.sees(crew.field, me.x, me.y, mob.x, mob.y) and tactics.grips(crew, mob, stun.spell) or 0
             local value  = held(chance, function(other)
@@ -3001,12 +3104,69 @@ function M.quench(crew, me, order)
     elseif braced == false and me.mp >= charge.mp then
         return nil
     elseif me.mp >= charge.mp then
+        me.lit = now
         return { kind = "cast", spell = charge.spell }
     elseif order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
         me.bottled = me.mp + supplies[order.drink].mp
         return { kind = "drink", item = order.drink }
     end
     me.bottled, me.pouring = nil, nil
+    return nil
+end
+
+function M.seal(crew, me, order)
+    local guard, charge, steady = order.guard, order.charge, order.steady
+    if guard == nil or charge == nil or steady == nil or me.mp < charge.mp or next(crew.mobs) == nil then
+        return nil
+    end
+    local now, beat = crew.now, crew.beat
+    local left      = math.max(math.min(charge.floor, me.hp), me.hp - charge.cost)
+    local heal      = math.max(1, tactics.amount(steady.hp, me))
+    local reach     = math.ceil(math.max(0, tactics.brunt(crew, me) - left) / heal) * beat + beat / charge.chance + crew.margin
+    local shielded  = (me.buffs[guard.spell] or 0) >= now + reach
+    local function odds(mp)
+        local tries = math.max(0, mp - charge.mp) // guard.mp
+        return 1 - (1 - guard.chance) ^ tries
+    end
+    local keeps = shielded and 1 or odds(me.mp)
+    local slips = keeps - odds(me.mp - steady.mp)
+    if slips <= 0 then
+        return nil
+    end
+    local till = now + crew.pace * crew.horizon
+    local risk = tactics.succumbs(crew, me, heal, left, now, true)
+    for _, swing in ipairs(risk > 0 and tactics.swings(crew, me, till) or {}) do
+        local after = swing.due + crew.margin + 1
+        if after < till then
+            risk = math.min(risk, tactics.succumbs(crew, me, heal, left, after, true))
+        end
+    end
+    if risk <= 0 then
+        return nil
+    end
+    local span  = reach + (shielded and 0 or beat / guard.chance)
+    local power = 0
+    local dues  = 0
+    for name, member in pairs(crew.members) do
+        local plan = crew.orders[name]
+        if member.elsewhere == nil and plan ~= nil then
+            local earns = M.earning(crew, member, plan)
+            power       = power + earns
+            if member ~= me and member.dead ~= true and member.hp < member.max_hp and math.min(member.peril or math.huge, member.verge or math.huge) <= span then
+                dues = dues + earns * M.absence(crew, member, plan)
+            end
+        end
+    end
+    local waste = math.min(steady.mp, me.mp) / me.max_mp * span * power
+    if risk * slips * M.ruin(crew, me) <= waste + dues then
+        return nil
+    elseif shielded then
+        return { kind = "cast", spell = charge.spell }
+    elseif lifted(crew, me, guard.spell) and ready(crew, me, guard.spell) and me.mp >= guard.mp + charge.mp then
+        return { kind = "cast", spell = guard.spell }
+    elseif me.mp >= guard.mp + charge.mp then
+        return ail.cure(crew, me, order) or false
+    end
     return nil
 end
 
@@ -3033,13 +3193,20 @@ function M.duty(crew, me, order)
         me.bottled, me.pouring = nil, nil
     end
     if me.bottled ~= nil and (me.storm == nil or charge == nil or me.mp < charge.mp) then
-        if charge ~= nil and me.mp >= charge.mp then
-            return { kind = "cast", spell = charge.spell }, true
+        local filled = charge ~= nil and me.mp >= charge.mp and M.quench(crew, me, order) or nil
+        if filled ~= nil then
+            return filled, true
+        elseif charge ~= nil and me.mp >= charge.mp then
+            return nil, true
         elseif order.drink ~= nil and (me.stock[order.drink] or 0) > 0 then
             me.bottled = me.mp + supplies[order.drink].mp
             return { kind = "drink", item = order.drink }, true
         end
         me.bottled, me.pouring = nil, nil
+    end
+    local sealed = M.seal(crew, me, order)
+    if sealed ~= nil then
+        return sealed or nil, true
     end
     if owing == false and besieged(crew, me) and guard ~= nil and lifted(crew, me, guard.spell) and me.mp >= guard.mp and ready(crew, me, guard.spell) then
         return { kind = "cast", spell = guard.spell }, true

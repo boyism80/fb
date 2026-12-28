@@ -108,6 +108,73 @@ local function settle(spots, damage, plain, mate)
 end
 
 return {
+    { "a member with nothing left after a charge does not step beside a mob to let a mate through", function()
+        local legs = require("crew.legs")
+        local function yields(hp, mobbed)
+            local walls = {}
+            for y = 0, 20 do
+                walls[#walls + 1] = { 9, y }
+                walls[#walls + 1] = { 11, y }
+            end
+            local crew = bench.crew(21, 21, walls)
+            bench.join(crew, "alpha", "mage4", 10, 11)
+            local me = bench.join(crew, "self", "mage4", 10, 10, { hp = hp })
+            if mobbed then
+                bench.mob(crew, 1, 10, 8, { aims = "self", damage = 1000, acted = crew.now - 700 })
+            end
+            bench.ready(crew)
+            crew.lead               = "alpha"
+            crew.members.alpha.want = 10 * 21 + 10
+            crew.orders.self.modes  = {}
+            return (legs.run(crew, me, crew.orders.self))
+        end
+        bench.equal(yields(100, false), 1, "nothing about")
+        bench.equal(yields(100, true), nil, "beside a mob about to act")
+    end },
+    { "a member that must charge decides its hands and legs whatever became of its mate and the mobs", function()
+        local tactics = require("crew.tactics")
+        local hands   = require("crew.hands")
+        local legs    = require("crew.legs")
+        local hunting = require("crew.data.hunting")
+        local armed   = {}
+        for id, kind in pairs(hunting.mobs) do
+            for _, skill in ipairs(kind.skills or {}) do
+                if skill.chance > 0 and (armed[skill.shape] == nil or id < armed[skill.shape]) then
+                    armed[skill.shape] = id
+                end
+            end
+        end
+        for _, profile in ipairs({ "poet4", "mage4" }) do
+            for _, fate in ipairs({ "none", "alive", "dead", "elsewhere" }) do
+                for _, mobs in ipairs({ "none", "front", "target", "around" }) do
+                    for _, spent in ipairs({ { 100, 0 }, { 100, 1 }, { 1, 0 } }) do
+                        local label    = string.format("%s mate %s mobs %s hp %g mp %g", profile, fate, mobs, spent[1], spent[2])
+                        local ok, why = pcall(function()
+                            local crew = bench.crew(21, 21)
+                            local mate = fate ~= "none" and bench.join(crew, "alpha", "warrior4", 10, 8) or nil
+                            local me   = bench.join(crew, "self", profile, 10, 10)
+                            me.hp      = spent[1] == 1 and me.max_hp or spent[1]
+                            me.mp      = spent[2] * me.max_mp
+                            local mob  = mobs ~= "none" and bench.mob(crew, 1, 10, 9, { id = armed[mobs], aims = mate ~= nil and "alpha" or "self", face = 3 }) or nil
+                            if fate == "dead" then
+                                mate.dead, mate.hp = true, 0
+                            elseif fate == "elsewhere" then
+                                mate.elsewhere = 7
+                            end
+                            bench.ready(crew)
+                            tactics.swings(crew, me, crew.now + 5000)
+                            hands.jeopardy(crew, me, crew.orders.self)
+                            hands.run(crew, me, crew.orders.self)
+                            legs.run(crew, me, crew.orders.self)
+                            legs.follow(crew, me, crew.orders.self)
+                            bench.equal(mob == nil or mob.oid == 1, true, "mob")
+                        end)
+                        bench.equal(ok and "" or tostring(why), "", label)
+                    end
+                end
+            end
+        end
+    end },
     { "a lead whose tiles all cost something for a healer shut in walks toward it, never to the end of its search", function()
         local crew = bench.crew(80, 9)
         local lead = bench.join(crew, "lead", "rogue4", 30, 4)
@@ -2700,5 +2767,40 @@ return {
         bench.equal(moved("warrior35", 1500, true, ring), 2, "in among the mobs")
         bench.equal(moved("warrior35", 1500, false, ring) ~= 2, true, "not without the flanks")
         bench.equal(moved("warrior4", 3000000, true, ring), moved("warrior4", 3000000, false, ring), "the flanks change nothing for a strike owner")
+    end },
+    { "at the gate a mage that leads asks the health of a landing it cannot hold when the floor's mobs do not yield", function()
+        local hunting = require("crew.data.hunting")
+        local yield   = require("crew.yield")
+        local function entry(change)
+            local kept = {}
+            for _, spawn in ipairs(yield.site(139).mobs) do
+                local mob      = hunting.mobs[spawn.id]
+                kept[spawn.id] = { mob.resists, mob.spell_resists }
+                for key, value in pairs(change) do
+                    mob[key] = value
+                end
+            end
+            local crew = bench.crew(21, 21, nil, { { 0, 10, false, 139 } })
+            bench.join(crew, "lead", "mage4", 1, 10)
+            bench.join(crew, "more", "mage4", 2, 10)
+            crew.onward, crew.gate = { map = 139 }, true
+            crew.route             = function(map)
+                return map
+            end
+            local done, failure    = pcall(bench.ready, crew)
+            for id, was in pairs(kept) do
+                hunting.mobs[id].resists, hunting.mobs[id].spell_resists = was[1], was[2]
+            end
+            assert(done, failure)
+            return crew.entry, crew.brace
+        end
+        local held, whole = entry({})
+        local slow        = entry({ spell_resists = { ["만파지독"] = 1 } })
+        local half        = entry({ spell_resists = { ["마비"] = 1, ["만파지독"] = 0.5 } })
+        bench.equal(held < whole, true, "held at once")
+        bench.equal(entry({ spell_resists = { ["마비"] = 1 } }), held, "the area one is enough")
+        bench.equal(slow > held and slow <= whole, true, "one by one")
+        bench.equal(half, (held + whole) / 2, "held half the time")
+        bench.equal(entry({ resists = { PARALYSIS = 1 } }), whole, "nothing holds them")
     end },
 }

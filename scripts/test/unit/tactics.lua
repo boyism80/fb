@@ -37,6 +37,43 @@ return {
         crew.mobs[1].hp = 100
         bench.equal(tactics.scaled(crew, function(body) return body.hp end, me)(me.max_hp), 1, "no more than the mob has")
     end },
+    { "a mob facing a member strikes it with a skill at its front though it hunts another", function()
+        local tactics = require("crew.tactics")
+        local field   = require("crew.field")
+        local hunting = require("crew.data.hunting")
+        local id, kind
+        for each, one in pairs(hunting.mobs) do
+            for _, skill in ipairs(one.skills or {}) do
+                if skill.shape == "front" and skill.chance > 0 and (id == nil or each < id) then
+                    id, kind = each, one
+                end
+            end
+        end
+        local crew = bench.crew()
+        local lead = bench.join(crew, "lead", "warrior4", 10, 7)
+        local mend = bench.join(crew, "mend", "poet4", 10, 11)
+        local mob  = bench.mob(crew, 1, 10, 10)
+        mob.id, mob.aims = id, "lead"
+        bench.ready(crew)
+        mob.id, mob.aims, mob.face = id, "lead", 1
+        bench.equal(tactics.fronted(crew, mob, mend), 0, "it looks the other way")
+        bench.equal(#tactics.swings(crew, mend, crew.now + 5000), 0, "nor does it swing at the healer")
+        mob.face = 3
+        local odds = tactics.fronted(crew, mob, mend)
+        bench.equal(odds > 0 and odds <= 1, true, "it looks at the healer")
+        bench.equal(tactics.swings(crew, mend, crew.now + 5000)[1].odds, odds, "as likely as it casts")
+        for _, skill in ipairs(kind.skills) do
+            mob.chants = mob.chants or {}
+            if skill.effect ~= nil then
+                mob.chants[skill.effect] = { at = crew.now }
+            end
+        end
+        mob.period, mob.acted = 1, crew.now
+        bench.equal(tactics.fronted(crew, mob, mend) < odds, true, "not again so soon")
+        mob.id = nil
+        bench.equal(tactics.fronted(crew, mob, mend), 0, "an unknown kind")
+        bench.equal(lead.dead == true, false, "alive")
+    end },
     { "a warrior that swings and knows only a small heal fights beside the lead instead of following it", function()
         local crew = bench.crew()
         bench.join(crew, "big", "warrior4", 10, 10, { max_hp = 900, hp = 900, swing = 342, spells = { ["대지의기원"] = true } })
@@ -1151,5 +1188,24 @@ return {
         bench.equal(tactics.survey(crew).unseen <= 2, true, "all but two met")
         crew.razed = { [crew.map] = { [1] = { id = 1143, at = crew.now - 1000000000 }, [2] = { id = 1143, at = crew.now - 1000000000 } } }
         bench.equal(tactics.survey(crew).unseen > 2, true, "two of them fell and came back unseen")
+    end },
+    { "a mob after a mate strikes the member beside it as likely as another mob takes the last tile on its way first", function()
+        local crew = bench.crew()
+        local me   = bench.join(crew, "me", "mage4", 11, 13)
+        bench.join(crew, "mate", "mage4", 10, 15)
+        bench.mob(crew, 1, 10, 13, { dealt = { mate = 1000 }, period = 700, acted = crew.now - 500, damage = 1000 })
+        bench.ready(crew)
+        bench.equal(tactics.blocked(crew, crew.mobs[1], me), 0, "its way is free")
+        bench.equal(tactics.succumbs(crew, me, 0, 100, crew.now, true), 0, "nobody strikes")
+        bench.mob(crew, 2, 11, 14, { dealt = { mate = 1000 }, period = 700, acted = crew.now - 700, damage = 1000 })
+        bench.ready(crew)
+        local sooner = tactics.blocked(crew, crew.mobs[1], me)
+        assert(sooner > 0 and sooner < 1, "the other may take that tile first")
+        assert(tactics.succumbs(crew, me, 0, 100, crew.now, true) > 0, "so the member may be struck")
+        crew.mobs[2].acted = crew.now
+        bench.equal(tactics.blocked(crew, crew.mobs[1], me), 0, "the other acts later")
+        crew.mobs[2].x, crew.mobs[2].y = 10, 14
+        bench.ready(crew)
+        bench.equal(tactics.blocked(crew, crew.mobs[1], me), 1, "the tile is taken already")
     end },
 }
