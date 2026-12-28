@@ -778,6 +778,39 @@ return {
         bench.equal(hex(), nil, "worn off")
         online.floors.mend = nil
     end },
+    { "an effect two casts of a kind may have shown lasts as long as the shorter of them", function()
+        local online           = require("crew.online")
+        local spells           = require("crew.data.spells").spells
+        local sight            = { oid = 1, id = 1143, x = 9, y = 12, ratio = 1, hp = 2000000, damage = 67000, speed = 750 }
+        local brain, bot, sent = world({ sight }, { names = {}, left = {} })
+        local mend             = bot("mend")
+        online.floors.mend     = { [1494] = true }
+        assert(online.ready(brain, mend) == true)
+        local function clock()
+            return brain:observe(mend).now
+        end
+        brain:casting(mend, 1, "마비", clock())
+        mend:sleep(400)
+        brain:casting(mend, 1, "만파지독", clock())
+        local shown   = clock() + 50
+        sight.effects = { [spells["마비"].effect] = shown }
+        mend:sleep(100)
+        online.ready(brain, mend)
+        local hexes = sent.herd[1].hexes
+        bench.equal(hexes["마비"].ends, shown + spells["만파지독"].buff_time * 1000, "the paralysis")
+        bench.equal(hexes["만파지독"].ends, shown + spells["만파지독"].buff_time * 1000, "the wave")
+        sent.herd     = {}
+        sight.effects = {}
+        online.ready(brain, mend)
+        brain:casting(mend, 1, "마비", clock())
+        shown         = clock() + 50
+        sight.effects = { [spells["마비"].effect] = shown }
+        mend:sleep(400)
+        brain:casting(mend, 1, "만파지독", clock())
+        online.ready(brain, mend)
+        bench.equal(sent.herd[1].hexes["마비"].ends, shown + spells["마비"].buff_time * 1000, "a wave cast after the effect showed changes nothing")
+        online.floors.mend = nil
+    end },
     { "a sweep the server calls ineffective means every mob it was cast on already bears it, not one that came later", function()
         local online           = require("crew.online")
         local spells           = require("crew.data.spells").spells

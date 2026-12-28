@@ -1054,6 +1054,12 @@ function M.look(brain, bot, crew)
             local ends   = hex.ends
             if hex.laid ~= true then
                 if effect ~= nil and effect >= hex.at then
+                    for other, rival in pairs(sight.hexes) do
+                        local known = magic.spells[other] or {}
+                        if known.effect == spell.effect and tactics.kin(name, other) and rival.at <= effect then
+                            span = math.min(span, (known.buff_time or 0) * 1000)
+                        end
+                    end
                     ends = effect + span
                 elseif refused ~= nil and last.spell == name and refused >= last.at and hex.at <= last.at then
                     local brief = span
