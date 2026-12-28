@@ -275,11 +275,11 @@ void fb::game::server::init_handlers()
     this->handler.protocol.bind<fb::game::handler::protocol::pong>();
     this->handler.protocol.bind<fb::game::handler::protocol::user_info_submit>();
     this->handler.protocol.bind<fb::game::handler::protocol::popup_input_submit>();
-    this->handler.protocol.bind<fb::game::handler::protocol::collection>(); // 6.51 collection UI
-    this->handler.protocol.bind<fb::game::handler::protocol::unknown_54>(); // 5.65+ 0x4F window round trip
-    this->handler.protocol.bind<fb::game::handler::protocol::browser>();    // 6.51 in-game IE window
-    this->handler.protocol.bind<fb::game::handler::protocol::web_map>();    // 6.51 web map
-    this->handler.protocol.bind<fb::game::handler::protocol::reputation>(); // 6.51 reputation evaluation
+    this->handler.protocol.bind<fb::game::handler::protocol::collection>();            // 6.51 collection UI
+    this->handler.protocol.bind<fb::game::handler::protocol::hired_merchant_action>(); // 5.65+
+    this->handler.protocol.bind<fb::game::handler::protocol::browser>();               // 6.51 in-game IE window
+    this->handler.protocol.bind<fb::game::handler::protocol::web_map>();               // 6.51 web map
+    this->handler.protocol.bind<fb::game::handler::protocol::reputation>();            // 6.51 reputation evaluation
 }
 
 void fb::game::server::init_timers()
@@ -290,6 +290,7 @@ void fb::game::server::init_timers()
     this->bind_timer<fb::game::handler::timer::system_mail_timer>(1s);
     this->bind_timer<fb::game::handler::timer::system_storage_box_timer>(1s);
     this->bind_timer<fb::game::handler::timer::maintenance_timer>(5s);
+    this->bind_timer<fb::game::handler::timer::hired_merchant_timer>(30s);
 
     if (fb::config<std::optional<uint32_t>>("world"))
         this->schedules.init();
@@ -423,6 +424,7 @@ fb::game::server::server(boost::asio::io_context& io_context, uint16_t port) :
     characters(*this),
     clans(*this),
     castles(*this),
+    hired_merchants(*this),
     groups(*this),
     matches(*this),
     state_machines(*this),
@@ -549,6 +551,7 @@ async::task<void> fb::game::server::on_start()
                 {
                     co_await this->castles.load_all();
                     fb::logger::info("castles: loaded all divine beast castles");
+                    co_await this->hired_merchants.refresh();
                 }
             }
             catch (std::exception& e)

@@ -70,6 +70,7 @@ namespace Marketplace.Services
 
                             // Process expired listings
                             await ProcessExpiredListingsAsync(dbContext, logService, stoppingToken);
+                            await scope.ServiceProvider.GetRequiredService<HiredMerchantService>().ExpireAsync();
                         }
                         catch (Exception e)
                         {
@@ -112,6 +113,7 @@ namespace Marketplace.Services
                 var sql = $@"
                     SELECT * FROM `marketplace_listing`
                     WHERE `status` = {ListingState.ACTIVE.Escape()}
+                      AND `merchant_id` IS NULL
                       AND `expire_date` < UTC_TIMESTAMP(3)
                     ORDER BY `expire_date`
                     LIMIT {ExpireBatchSize}

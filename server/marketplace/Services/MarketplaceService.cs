@@ -29,15 +29,18 @@ public class MarketplaceService
     private readonly MarketplaceParcelBackgroundService _parcelSender;
     private readonly Marketplace.Service.DbContext _dbContext;
     private readonly LogService _logService;
+    private readonly HiredMerchantService _hiredMerchants;
 
     public MarketplaceService(
         MarketplaceParcelBackgroundService parcelSender,
         Marketplace.Service.DbContext dbContext,
-        LogService logService)
+        LogService logService,
+        HiredMerchantService hiredMerchants)
     {
         _parcelSender = parcelSender;
         _dbContext = dbContext;
         _logService = logService;
+        _hiredMerchants = hiredMerchants;
     }
 
     public async Task ListItemAsync(
@@ -51,7 +54,8 @@ public class MarketplaceService
         ulong? itemUid,
         ulong price,
         TimeSpan expireTime,
-        DateTime deadline)
+        DateTime deadline,
+        ulong? merchantId = null)
     {
         // Check if listing ID already exists
         if (await _dbContext.Marketplace.CheckListingIdExistsAsync(listingId))
@@ -115,8 +119,8 @@ public class MarketplaceService
             throw new LogicException(ErrorCode.MarketplaceInvalidPrice);
         }
 
-        // Check listing limit for seller
-        var activeListingCount = await _dbContext.Marketplace.CountActiveListingsBySellerAsync(characterId);
+        // Check listing limit for seller. A hired merchant has its own limit.
+        var activeListingCount = merchantId.HasValue ? 0 : await _dbContext.Marketplace.CountActiveListingsBySellerAsync(characterId);
         if (activeListingCount >= Fb.Model.ConstValue.Marketplace.ListingLimit)
         {
             await _logService.WriteAsync("marketplace_list_failed", new
@@ -156,6 +160,12 @@ public class MarketplaceService
         // The primary key is the final check: an abort tombstone may land between the pre-check and this insert.
         try
         {
+            await using var conn = _dbContext.GetUnifiedConnection();
+            await conn.OpenAsync();
+            await using var transaction = await conn.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+            var expireDate = merchantId.HasValue
+                ? (await _hiredMerchants.LockForListingAsync(characterId, merchantId.Value, transaction)).ExpireDate
+                : DateTime.UtcNow + expireTime;
             await _dbContext.Marketplace.CreateListingAsync(
                 listingId,
                 world,
@@ -166,7 +176,10 @@ public class MarketplaceService
                 itemCustomName,
                 itemUid,
                 price,
-                DateTime.UtcNow + expireTime);
+                expireDate,
+                merchantId,
+                transaction);
+            await transaction.CommitAsync();
         }
         catch (MySqlException e) when (e.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
         {
@@ -336,7 +349,7 @@ public class MarketplaceService
         }
 
         // Return remaining items to seller via storage_box
-        var parcel = new MarketplaceParcel
+        var parcel = lockedListing.MerchantId.HasValue ? HiredMerchantService.ItemParcel(lockedListing) : new MarketplaceParcel
         {
             ExternalRef = $"marketplace:cancel:{lockedListing.Id}",
             World = world,
@@ -386,7 +399,7 @@ public class MarketplaceService
             // A purchase holds its row. Wait and retry so a rolled-back purchase is still cleared.
             var listings = (await conn.QueryAsync<MarketplaceListing>($@"
                 SELECT * FROM `marketplace_listing`
-                WHERE `status` = {ListingState.ACTIVE.Escape()}
+                WHERE `status` = {ListingState.ACTIVE.Escape()} AND `merchant_id` IS NULL
                 ORDER BY `id`
                 LIMIT 100
                 FOR UPDATE SKIP LOCKED", null, transaction)).ToList();
@@ -394,7 +407,7 @@ public class MarketplaceService
             {
                 var remaining = await conn.ExecuteScalarAsync<long>($@"
                     SELECT COUNT(*) FROM `marketplace_listing`
-                    WHERE `status` = {ListingState.ACTIVE.Escape()}", null, transaction);
+                    WHERE `status` = {ListingState.ACTIVE.Escape()} AND `merchant_id` IS NULL", null, transaction);
                 await transaction.CommitAsync();
                 if (remaining == 0)
                 {
@@ -488,9 +501,12 @@ public class MarketplaceService
 
         try
         {
+            var merchantId = (await _dbContext.Marketplace.GetListingByIdAsync(listingId))?.MerchantId;
+            var merchant = merchantId.HasValue ? await _hiredMerchants.LockForSaleAsync(merchantId.Value, transaction) : null;
+
             // Load listing with row lock to prevent double-purchase
             var listing = await _dbContext.Marketplace.GetListingByIdForUpdateAsync(listingId, transaction);
-            if (listing == null)
+            if (listing == null || (merchant != null && listing.Price == 0))
             {
                 await transaction.RollbackAsync();
                 finished = true;
@@ -601,7 +617,14 @@ public class MarketplaceService
                 Message = string.Format(Fb.Model.ConstValue.String.MessageMarketplaceSaleMessage.ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice),
                 Attachments = [new Fb.Model.Dsl.Money { Value = actualPrice }.ToDSL()]
             };
-            await _dbContext.MarketplaceParcel.CreateAsync(saleParcel, transaction);
+            if (merchant != null)
+            {
+                await _hiredMerchants.PayAsync(merchant, actualPrice, transaction);
+            }
+            else
+            {
+                await _dbContext.MarketplaceParcel.CreateAsync(saleParcel, transaction);
+            }
 
             var buyerAttachments = new List<Fb.Model.Dsl>
             {
@@ -632,6 +655,11 @@ public class MarketplaceService
             {
                 buyerTitle = Fb.Model.ConstValue.String.MessageMarketplacePurchaseTitle;
                 buyerMessage = string.Format(Fb.Model.ConstValue.String.MessageMarketplacePurchaseMessage.ToCSharpFormat(), itemName, actualPurchaseCount, actualPrice);
+            }
+
+            if (merchant != null)
+            {
+                buyerTitle = Fb.Model.ConstValue.String.MessageHiredMerchantPurchaseTitle;
             }
 
             var buyParcel = new MarketplaceParcel

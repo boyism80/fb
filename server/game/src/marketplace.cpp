@@ -57,6 +57,12 @@ std::string marketplace::rejection_message(fb::model::enum_value::ERROR_CODE err
         return _TEXT(MESSAGE_MARKETPLACE_NOT_LISTING_OWNER);
     case ERROR_CODE::MARKETPLACE_INSUFFICIENT_FUNDS:
         return _TEXT(MESSAGE_MARKETPLACE_INSUFFICIENT_MONEY);
+    case ERROR_CODE::HIRED_MERCHANT_ALREADY_EXISTS:
+        return _TEXT(MESSAGE_HIRED_MERCHANT_ALREADY_EXISTS);
+    case ERROR_CODE::HIRED_MERCHANT_NOT_FOUND:
+        return _TEXT(MESSAGE_HIRED_MERCHANT_NOT_FOUND);
+    case ERROR_CODE::HIRED_MERCHANT_LOCKED:
+        return _TEXT(MESSAGE_HIRED_MERCHANT_LOCKED);
     default:
         return fallback;
     }
@@ -66,7 +72,7 @@ marketplace::marketplace(character& owner) :
     _owner(owner)
 { }
 
-async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours)
+async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours, std::optional<uint64_t> merchant_id)
 {
     auto weak = this->_owner.weak_from_this_as<fb::game::character>();
     if (weak.expired())
@@ -96,7 +102,8 @@ async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model
         throw std::runtime_error(std::format(_TEXT(MESSAGE_MARKETPLACE_FAILED_TO_LIST_ITEM_WITH_ERROR), "price"));
 
     auto total_sale_amount = static_cast<uint64_t>(count) * price;
-    auto listing_fee       = static_cast<uint64_t>(total_sale_amount * fb::model::const_value::marketplace::listing_fee);
+    // A hired merchant takes its fee from each sale instead.
+    auto listing_fee = merchant_id.has_value() ? 0 : static_cast<uint64_t>(total_sale_amount * fb::model::const_value::marketplace::listing_fee);
     if (this->_owner.money() < listing_fee)
         throw std::runtime_error(_TEXT(MESSAGE_MARKETPLACE_INSUFFICIENT_MONEY_FOR_LISTING_FEE));
 
@@ -137,7 +144,8 @@ async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model
                                                                  id,
                                                                  mp::Item{this->_owner.id, model.id, count, durability, custom_name, uid},
                                                                  price,
-                                                                 deadline
+                                                                 deadline,
+                                                                 merchant_id
         });
 
         error_code = static_cast<fb::model::enum_value::ERROR_CODE>(resp.error);
@@ -150,6 +158,9 @@ async::task<marketplace::listing> marketplace::list(uint8_t slot, uint32_t model
         case fb::model::enum_value::ERROR_CODE::MARKETPLACE_LISTING_LIMIT_EXCEEDED:
         case fb::model::enum_value::ERROR_CODE::MARKETPLACE_LISTING_NOT_FOUND:
         case fb::model::enum_value::ERROR_CODE::MARKETPLACE_REQUEST_EXPIRED:
+        case fb::model::enum_value::ERROR_CODE::MARKETPLACE_NOT_LISTING_OWNER:
+        case fb::model::enum_value::ERROR_CODE::HIRED_MERCHANT_NOT_FOUND:
+        case fb::model::enum_value::ERROR_CODE::HIRED_MERCHANT_LOCKED:
             break;
 
         default:
@@ -349,6 +360,8 @@ async::task<marketplace::listing> marketplace::purchase(uint64_t listing_id, uin
         case fb::model::enum_value::ERROR_CODE::MARKETPLACE_LISTING_ALREADY_CANCELLED:
         case fb::model::enum_value::ERROR_CODE::MARKETPLACE_INSUFFICIENT_STOCK:
         case fb::model::enum_value::ERROR_CODE::MARKETPLACE_REQUEST_EXPIRED:
+        case fb::model::enum_value::ERROR_CODE::HIRED_MERCHANT_NOT_FOUND:
+        case fb::model::enum_value::ERROR_CODE::HIRED_MERCHANT_LOCKED:
             break;
 
         default:

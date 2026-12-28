@@ -42,3 +42,27 @@ table ClearListings {
     count: uint;
     error: uint;
 }
+
+table HireMerchant {
+    error: uint;
+}
+
+table AbortHireMerchant {
+    created: bool;
+    error: uint;
+}
+
+table GetMerchants {
+    merchants: [fb.protocol.marketplace.Merchant];
+    error: uint;
+}
+
+table OpenMerchant {
+    merchant: fb.protocol.marketplace.Merchant?;
+    listings: [fb.protocol.marketplace.Listing];
+    error: uint;
+}
+
+table ManageMerchant {
+    error: uint;
+}

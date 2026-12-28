@@ -9,6 +9,7 @@ table List {
     item: fb.protocol.marketplace.Item;
     price: ulong;
     deadline: long;
+    merchant_id: ulong?;
 }
 
 table AbortList {
@@ -57,4 +58,42 @@ table GetListings {
 
 table ClearListings {
     admin_id: uint;
+}
+
+table HireMerchant {
+    world: uint;
+    merchant: fb.protocol.marketplace.Merchant;
+    deadline: long;
+}
+
+table AbortHireMerchant {
+    world: uint;
+    merchant: fb.protocol.marketplace.Merchant;
+}
+
+table GetMerchants {
+    world: uint;
+}
+
+table OpenMerchant {
+    character_id: uint;
+    merchant_id: ulong;
+}
+
+table PriceMerchantItem {
+    character_id: uint;
+    listing_id: ulong;
+    new_listing_id: ulong;
+    price: ulong;
+}
+
+table WithdrawMerchant {
+    character_id: uint;
+    merchant_id: ulong;
+    money: ulong;
+}
+
+table DismissMerchant {
+    character_id: uint;
+    merchant_id: ulong;
 }

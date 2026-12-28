@@ -47,6 +47,7 @@ public class Program
         builder.Services.AddScoped<Marketplace.Services.MarketplaceParcelService>();
 
         builder.Services.AddScoped<Marketplace.Services.MarketplaceService>();
+        builder.Services.AddScoped<Marketplace.Services.HiredMerchantService>();
 
         // Marketplace archive services
         builder.Services.AddHostedService<Marketplace.Services.MarketplaceArchiveBackgroundService>();

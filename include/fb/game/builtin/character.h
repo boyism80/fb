@@ -142,6 +142,13 @@ struct character
     static int builtin_divorce(lua_State* L);
     static int builtin_collection(lua_State* L);
     static int builtin_collection_unlock_all(lua_State* L);
+    static int builtin_hired_merchant_hire(lua_State* L);
+    static int builtin_hired_merchant_open(lua_State* L);
+    static int builtin_hired_merchant_window(lua_State* L);
+    static int builtin_hired_merchant_list(lua_State* L);
+    static int builtin_hired_merchant_price(lua_State* L);
+    static int builtin_hired_merchant_withdraw(lua_State* L);
+    static int builtin_hired_merchant_dismiss(lua_State* L);
     static int builtin_unknown_4f(lua_State* L);
     static int builtin_notice(lua_State* L);
     static int builtin_browser(lua_State* L);

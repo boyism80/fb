@@ -68,16 +68,27 @@ public:
         uint32_t             page        = 1;
     };
 
+    struct merchant
+    {
+        uint32_t             owner_id       = 0;
+        uint64_t             money          = 0;
+        bool                 locked         = false;
+        uint32_t             expire_seconds = 0;
+        std::vector<listing> listings;
+    };
+
 private:
     // The marketplace rejects a request that arrives after sent + REQUEST_TTL.
     inline static constexpr auto REQUEST_TTL = std::chrono::seconds(10);
 
-    character& _owner;
+    character&            _owner;
+    uint32_t              _window_oid = 0;
+    std::vector<uint64_t> _window_listings;
 
 public:
     explicit marketplace(character& owner);
 
-    async::task<listing>              list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours = 72);
+    async::task<listing>              list(uint8_t slot, uint32_t model_id, uint16_t count, uint64_t price, uint16_t expire_hours = 72, std::optional<uint64_t> merchant_id = std::nullopt);
     async::task<bool>                 cancel(uint64_t id);
     async::task<uint32_t>             clear();
     async::task<listing>              purchase(uint64_t listing_id, uint16_t purchase_count);
@@ -85,6 +96,14 @@ public:
     async::task<std::vector<listing>> get_listings(const std::vector<uint64_t>& listing_ids, uint32_t buyer_id = 0);
     async::task<void>                 settle_list(uint64_t listing_id);
     async::task<void>                 settle_purchase(uint64_t purchase_id);
+    async::task<void>                 hire_merchant(bool contract);
+    async::task<void>                 settle_hire(uint64_t merchant_id);
+    async::task<merchant>             open_merchant(uint64_t merchant_id);
+    async::task<void>                 show_merchant(uint32_t oid, uint64_t merchant_id);
+    async::task<void>                 price_merchant_item(uint64_t listing_id, uint64_t price);
+    async::task<void>                 withdraw_merchant(uint64_t merchant_id, uint64_t money);
+    async::task<void>                 dismiss_merchant(uint64_t merchant_id);
+    uint64_t                          window_listing(uint32_t oid, uint32_t row) const;
 
 private:
     static std::string rejection_message(fb::model::enum_value::ERROR_CODE error, std::string fallback);

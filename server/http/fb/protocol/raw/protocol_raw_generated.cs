@@ -12243,6 +12243,108 @@ using global::System;
 using global::System.Collections.Generic;
 using global::Google.FlatBuffers;
 
+public struct Merchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static Merchant GetRootAsMerchant(ByteBuffer _bb) { return GetRootAsMerchant(_bb, new Merchant()); }
+  public static Merchant GetRootAsMerchant(ByteBuffer _bb, Merchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public Merchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public ulong Id { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+  public uint OwnerId { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public string OwnerName { get { int o = __p.__offset(8); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+#if ENABLE_SPAN_T
+  public Span<byte> GetOwnerNameBytes() { return __p.__vector_as_span<byte>(8, 1); }
+#else
+  public ArraySegment<byte>? GetOwnerNameBytes() { return __p.__vector_as_arraysegment(8); }
+#endif
+  public byte[] GetOwnerNameArray() { return __p.__vector_as_array<byte>(8); }
+  public uint Map { get { int o = __p.__offset(10); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public ushort X { get { int o = __p.__offset(12); return o != 0 ? __p.bb.GetUshort(o + __p.bb_pos) : (ushort)0; } }
+  public ushort Y { get { int o = __p.__offset(14); return o != 0 ? __p.bb.GetUshort(o + __p.bb_pos) : (ushort)0; } }
+  public byte Direction { get { int o = __p.__offset(16); return o != 0 ? __p.bb.Get(o + __p.bb_pos) : (byte)0; } }
+  public ulong Money { get { int o = __p.__offset(18); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+  public bool Locked { get { int o = __p.__offset(20); return o != 0 ? 0!=__p.bb.Get(o + __p.bb_pos) : (bool)false; } }
+  public uint ExpireSeconds { get { int o = __p.__offset(22); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+
+  public static Offset<fb.protocol.marketplace.raw.Merchant> CreateMerchant(FlatBufferBuilder builder,
+      ulong id = 0,
+      uint owner_id = 0,
+      StringOffset owner_nameOffset = default(StringOffset),
+      uint map = 0,
+      ushort x = 0,
+      ushort y = 0,
+      byte direction = 0,
+      ulong money = 0,
+      bool locked = false,
+      uint expire_seconds = 0) {
+    builder.StartTable(10);
+    Merchant.AddMoney(builder, money);
+    Merchant.AddId(builder, id);
+    Merchant.AddExpireSeconds(builder, expire_seconds);
+    Merchant.AddMap(builder, map);
+    Merchant.AddOwnerName(builder, owner_nameOffset);
+    Merchant.AddOwnerId(builder, owner_id);
+    Merchant.AddY(builder, y);
+    Merchant.AddX(builder, x);
+    Merchant.AddLocked(builder, locked);
+    Merchant.AddDirection(builder, direction);
+    return Merchant.EndMerchant(builder);
+  }
+
+  public static void StartMerchant(FlatBufferBuilder builder) { builder.StartTable(10); }
+  public static void AddId(FlatBufferBuilder builder, ulong id) { builder.AddUlong(0, id, 0); }
+  public static void AddOwnerId(FlatBufferBuilder builder, uint ownerId) { builder.AddUint(1, ownerId, 0); }
+  public static void AddOwnerName(FlatBufferBuilder builder, StringOffset ownerNameOffset) { builder.AddOffset(2, ownerNameOffset.Value, 0); }
+  public static void AddMap(FlatBufferBuilder builder, uint map) { builder.AddUint(3, map, 0); }
+  public static void AddX(FlatBufferBuilder builder, ushort x) { builder.AddUshort(4, x, 0); }
+  public static void AddY(FlatBufferBuilder builder, ushort y) { builder.AddUshort(5, y, 0); }
+  public static void AddDirection(FlatBufferBuilder builder, byte direction) { builder.AddByte(6, direction, 0); }
+  public static void AddMoney(FlatBufferBuilder builder, ulong money) { builder.AddUlong(7, money, 0); }
+  public static void AddLocked(FlatBufferBuilder builder, bool locked) { builder.AddBool(8, locked, false); }
+  public static void AddExpireSeconds(FlatBufferBuilder builder, uint expireSeconds) { builder.AddUint(9, expireSeconds, 0); }
+  public static Offset<fb.protocol.marketplace.raw.Merchant> EndMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.raw.Merchant>(o);
+  }
+}
+
+
+static public class MerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*Id*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyField(tablePos, 6 /*OwnerId*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyString(tablePos, 8 /*OwnerName*/, false)
+      && verifier.VerifyField(tablePos, 10 /*Map*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyField(tablePos, 12 /*X*/, 2 /*ushort*/, 2, false)
+      && verifier.VerifyField(tablePos, 14 /*Y*/, 2 /*ushort*/, 2, false)
+      && verifier.VerifyField(tablePos, 16 /*Direction*/, 1 /*byte*/, 1, false)
+      && verifier.VerifyField(tablePos, 18 /*Money*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyField(tablePos, 20 /*Locked*/, 1 /*bool*/, 1, false)
+      && verifier.VerifyField(tablePos, 22 /*ExpireSeconds*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
 public struct PurchaseInfo : IFlatbufferObject
 {
   private Table __p;
@@ -12360,6 +12462,62 @@ static public class SearchResultVerify
       && verifier.VerifyVectorOfTables(tablePos, 4 /*Listings*/, fb.protocol.marketplace.raw.ListingVerify.Verify, false)
       && verifier.VerifyField(tablePos, 6 /*TotalCount*/, 4 /*uint*/, 4, false)
       && verifier.VerifyField(tablePos, 8 /*Page*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct AbortHireMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static AbortHireMerchant GetRootAsAbortHireMerchant(ByteBuffer _bb) { return GetRootAsAbortHireMerchant(_bb, new AbortHireMerchant()); }
+  public static AbortHireMerchant GetRootAsAbortHireMerchant(ByteBuffer _bb, AbortHireMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public AbortHireMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint World { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public fb.protocol.marketplace.raw.Merchant? Merchant { get { int o = __p.__offset(6); return o != 0 ? (fb.protocol.marketplace.raw.Merchant?)(new fb.protocol.marketplace.raw.Merchant()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
+
+  public static Offset<fb.protocol.marketplace.request.raw.AbortHireMerchant> CreateAbortHireMerchant(FlatBufferBuilder builder,
+      uint world = 0,
+      Offset<fb.protocol.marketplace.raw.Merchant> merchantOffset = default(Offset<fb.protocol.marketplace.raw.Merchant>)) {
+    builder.StartTable(2);
+    AbortHireMerchant.AddMerchant(builder, merchantOffset);
+    AbortHireMerchant.AddWorld(builder, world);
+    return AbortHireMerchant.EndAbortHireMerchant(builder);
+  }
+
+  public static void StartAbortHireMerchant(FlatBufferBuilder builder) { builder.StartTable(2); }
+  public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
+  public static void AddMerchant(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Merchant> merchantOffset) { builder.AddOffset(1, merchantOffset.Value, 0); }
+  public static Offset<fb.protocol.marketplace.request.raw.AbortHireMerchant> EndAbortHireMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.request.raw.AbortHireMerchant>(o);
+  }
+}
+
+
+static public class AbortHireMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*World*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTable(tablePos, 6 /*Merchant*/, fb.protocol.marketplace.raw.MerchantVerify.Verify, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
@@ -12626,6 +12784,62 @@ using global::System;
 using global::System.Collections.Generic;
 using global::Google.FlatBuffers;
 
+public struct DismissMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static DismissMerchant GetRootAsDismissMerchant(ByteBuffer _bb) { return GetRootAsDismissMerchant(_bb, new DismissMerchant()); }
+  public static DismissMerchant GetRootAsDismissMerchant(ByteBuffer _bb, DismissMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public DismissMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint CharacterId { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public ulong MerchantId { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+
+  public static Offset<fb.protocol.marketplace.request.raw.DismissMerchant> CreateDismissMerchant(FlatBufferBuilder builder,
+      uint character_id = 0,
+      ulong merchant_id = 0) {
+    builder.StartTable(2);
+    DismissMerchant.AddMerchantId(builder, merchant_id);
+    DismissMerchant.AddCharacterId(builder, character_id);
+    return DismissMerchant.EndDismissMerchant(builder);
+  }
+
+  public static void StartDismissMerchant(FlatBufferBuilder builder) { builder.StartTable(2); }
+  public static void AddCharacterId(FlatBufferBuilder builder, uint characterId) { builder.AddUint(0, characterId, 0); }
+  public static void AddMerchantId(FlatBufferBuilder builder, ulong merchantId) { builder.AddUlong(1, merchantId, 0); }
+  public static Offset<fb.protocol.marketplace.request.raw.DismissMerchant> EndDismissMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.request.raw.DismissMerchant>(o);
+  }
+}
+
+
+static public class DismissMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*CharacterId*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyField(tablePos, 6 /*MerchantId*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
 public struct GetListings : IFlatbufferObject
 {
   private Table __p;
@@ -12694,6 +12908,118 @@ using global::System;
 using global::System.Collections.Generic;
 using global::Google.FlatBuffers;
 
+public struct GetMerchants : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static GetMerchants GetRootAsGetMerchants(ByteBuffer _bb) { return GetRootAsGetMerchants(_bb, new GetMerchants()); }
+  public static GetMerchants GetRootAsGetMerchants(ByteBuffer _bb, GetMerchants obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public GetMerchants __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint World { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+
+  public static Offset<fb.protocol.marketplace.request.raw.GetMerchants> CreateGetMerchants(FlatBufferBuilder builder,
+      uint world = 0) {
+    builder.StartTable(1);
+    GetMerchants.AddWorld(builder, world);
+    return GetMerchants.EndGetMerchants(builder);
+  }
+
+  public static void StartGetMerchants(FlatBufferBuilder builder) { builder.StartTable(1); }
+  public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
+  public static Offset<fb.protocol.marketplace.request.raw.GetMerchants> EndGetMerchants(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.request.raw.GetMerchants>(o);
+  }
+}
+
+
+static public class GetMerchantsVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*World*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct HireMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static HireMerchant GetRootAsHireMerchant(ByteBuffer _bb) { return GetRootAsHireMerchant(_bb, new HireMerchant()); }
+  public static HireMerchant GetRootAsHireMerchant(ByteBuffer _bb, HireMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public HireMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint World { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public fb.protocol.marketplace.raw.Merchant? Merchant { get { int o = __p.__offset(6); return o != 0 ? (fb.protocol.marketplace.raw.Merchant?)(new fb.protocol.marketplace.raw.Merchant()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
+  public long Deadline { get { int o = __p.__offset(8); return o != 0 ? __p.bb.GetLong(o + __p.bb_pos) : (long)0; } }
+
+  public static Offset<fb.protocol.marketplace.request.raw.HireMerchant> CreateHireMerchant(FlatBufferBuilder builder,
+      uint world = 0,
+      Offset<fb.protocol.marketplace.raw.Merchant> merchantOffset = default(Offset<fb.protocol.marketplace.raw.Merchant>),
+      long deadline = 0) {
+    builder.StartTable(3);
+    HireMerchant.AddDeadline(builder, deadline);
+    HireMerchant.AddMerchant(builder, merchantOffset);
+    HireMerchant.AddWorld(builder, world);
+    return HireMerchant.EndHireMerchant(builder);
+  }
+
+  public static void StartHireMerchant(FlatBufferBuilder builder) { builder.StartTable(3); }
+  public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
+  public static void AddMerchant(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Merchant> merchantOffset) { builder.AddOffset(1, merchantOffset.Value, 0); }
+  public static void AddDeadline(FlatBufferBuilder builder, long deadline) { builder.AddLong(2, deadline, 0); }
+  public static Offset<fb.protocol.marketplace.request.raw.HireMerchant> EndHireMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.request.raw.HireMerchant>(o);
+  }
+}
+
+
+static public class HireMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*World*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTable(tablePos, 6 /*Merchant*/, fb.protocol.marketplace.raw.MerchantVerify.Verify, false)
+      && verifier.VerifyField(tablePos, 8 /*Deadline*/, 8 /*long*/, 8, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
 public struct List : IFlatbufferObject
 {
   private Table __p;
@@ -12710,6 +13036,7 @@ public struct List : IFlatbufferObject
   public fb.protocol.marketplace.raw.Item? Item { get { int o = __p.__offset(10); return o != 0 ? (fb.protocol.marketplace.raw.Item?)(new fb.protocol.marketplace.raw.Item()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
   public ulong Price { get { int o = __p.__offset(12); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
   public long Deadline { get { int o = __p.__offset(14); return o != 0 ? __p.bb.GetLong(o + __p.bb_pos) : (long)0; } }
+  public nullable.nullable_ulong? MerchantId { get { int o = __p.__offset(16); return o != 0 ? (nullable.nullable_ulong?)(new nullable.nullable_ulong()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
 
   public static Offset<fb.protocol.marketplace.request.raw.List> CreateList(FlatBufferBuilder builder,
       uint world = 0,
@@ -12717,24 +13044,27 @@ public struct List : IFlatbufferObject
       ulong listing_id = 0,
       Offset<fb.protocol.marketplace.raw.Item> itemOffset = default(Offset<fb.protocol.marketplace.raw.Item>),
       ulong price = 0,
-      long deadline = 0) {
-    builder.StartTable(6);
+      long deadline = 0,
+      Offset<nullable.nullable_ulong> merchant_idOffset = default(Offset<nullable.nullable_ulong>)) {
+    builder.StartTable(7);
     List.AddDeadline(builder, deadline);
     List.AddPrice(builder, price);
     List.AddListingId(builder, listing_id);
+    List.AddMerchantId(builder, merchant_idOffset);
     List.AddItem(builder, itemOffset);
     List.AddCharacterId(builder, character_id);
     List.AddWorld(builder, world);
     return List.EndList(builder);
   }
 
-  public static void StartList(FlatBufferBuilder builder) { builder.StartTable(6); }
+  public static void StartList(FlatBufferBuilder builder) { builder.StartTable(7); }
   public static void AddWorld(FlatBufferBuilder builder, uint world) { builder.AddUint(0, world, 0); }
   public static void AddCharacterId(FlatBufferBuilder builder, uint characterId) { builder.AddUint(1, characterId, 0); }
   public static void AddListingId(FlatBufferBuilder builder, ulong listingId) { builder.AddUlong(2, listingId, 0); }
   public static void AddItem(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Item> itemOffset) { builder.AddOffset(3, itemOffset.Value, 0); }
   public static void AddPrice(FlatBufferBuilder builder, ulong price) { builder.AddUlong(4, price, 0); }
   public static void AddDeadline(FlatBufferBuilder builder, long deadline) { builder.AddLong(5, deadline, 0); }
+  public static void AddMerchantId(FlatBufferBuilder builder, Offset<nullable.nullable_ulong> merchantIdOffset) { builder.AddOffset(6, merchantIdOffset.Value, 0); }
   public static Offset<fb.protocol.marketplace.request.raw.List> EndList(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<fb.protocol.marketplace.request.raw.List>(o);
@@ -12753,6 +13083,129 @@ static public class ListVerify
       && verifier.VerifyTable(tablePos, 10 /*Item*/, fb.protocol.marketplace.raw.ItemVerify.Verify, false)
       && verifier.VerifyField(tablePos, 12 /*Price*/, 8 /*ulong*/, 8, false)
       && verifier.VerifyField(tablePos, 14 /*Deadline*/, 8 /*long*/, 8, false)
+      && verifier.VerifyTable(tablePos, 16 /*MerchantId*/, nullable.nullable_ulongVerify.Verify, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct OpenMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static OpenMerchant GetRootAsOpenMerchant(ByteBuffer _bb) { return GetRootAsOpenMerchant(_bb, new OpenMerchant()); }
+  public static OpenMerchant GetRootAsOpenMerchant(ByteBuffer _bb, OpenMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public OpenMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint CharacterId { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public ulong MerchantId { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+
+  public static Offset<fb.protocol.marketplace.request.raw.OpenMerchant> CreateOpenMerchant(FlatBufferBuilder builder,
+      uint character_id = 0,
+      ulong merchant_id = 0) {
+    builder.StartTable(2);
+    OpenMerchant.AddMerchantId(builder, merchant_id);
+    OpenMerchant.AddCharacterId(builder, character_id);
+    return OpenMerchant.EndOpenMerchant(builder);
+  }
+
+  public static void StartOpenMerchant(FlatBufferBuilder builder) { builder.StartTable(2); }
+  public static void AddCharacterId(FlatBufferBuilder builder, uint characterId) { builder.AddUint(0, characterId, 0); }
+  public static void AddMerchantId(FlatBufferBuilder builder, ulong merchantId) { builder.AddUlong(1, merchantId, 0); }
+  public static Offset<fb.protocol.marketplace.request.raw.OpenMerchant> EndOpenMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.request.raw.OpenMerchant>(o);
+  }
+}
+
+
+static public class OpenMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*CharacterId*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyField(tablePos, 6 /*MerchantId*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct PriceMerchantItem : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static PriceMerchantItem GetRootAsPriceMerchantItem(ByteBuffer _bb) { return GetRootAsPriceMerchantItem(_bb, new PriceMerchantItem()); }
+  public static PriceMerchantItem GetRootAsPriceMerchantItem(ByteBuffer _bb, PriceMerchantItem obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public PriceMerchantItem __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint CharacterId { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public ulong ListingId { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+  public ulong NewListingId { get { int o = __p.__offset(8); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+  public ulong Price { get { int o = __p.__offset(10); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+
+  public static Offset<fb.protocol.marketplace.request.raw.PriceMerchantItem> CreatePriceMerchantItem(FlatBufferBuilder builder,
+      uint character_id = 0,
+      ulong listing_id = 0,
+      ulong new_listing_id = 0,
+      ulong price = 0) {
+    builder.StartTable(4);
+    PriceMerchantItem.AddPrice(builder, price);
+    PriceMerchantItem.AddNewListingId(builder, new_listing_id);
+    PriceMerchantItem.AddListingId(builder, listing_id);
+    PriceMerchantItem.AddCharacterId(builder, character_id);
+    return PriceMerchantItem.EndPriceMerchantItem(builder);
+  }
+
+  public static void StartPriceMerchantItem(FlatBufferBuilder builder) { builder.StartTable(4); }
+  public static void AddCharacterId(FlatBufferBuilder builder, uint characterId) { builder.AddUint(0, characterId, 0); }
+  public static void AddListingId(FlatBufferBuilder builder, ulong listingId) { builder.AddUlong(1, listingId, 0); }
+  public static void AddNewListingId(FlatBufferBuilder builder, ulong newListingId) { builder.AddUlong(2, newListingId, 0); }
+  public static void AddPrice(FlatBufferBuilder builder, ulong price) { builder.AddUlong(3, price, 0); }
+  public static Offset<fb.protocol.marketplace.request.raw.PriceMerchantItem> EndPriceMerchantItem(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.request.raw.PriceMerchantItem>(o);
+  }
+}
+
+
+static public class PriceMerchantItemVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*CharacterId*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyField(tablePos, 6 /*ListingId*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyField(tablePos, 8 /*NewListingId*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyField(tablePos, 10 /*Price*/, 8 /*ulong*/, 8, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
@@ -12917,6 +13370,123 @@ static public class SearchVerify
       && verifier.VerifyTable(tablePos, 10 /*SellerId*/, nullable.nullable_uintVerify.Verify, false)
       && verifier.VerifyString(tablePos, 12 /*SortBy*/, false)
       && verifier.VerifyField(tablePos, 14 /*Page*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.request.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct WithdrawMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static WithdrawMerchant GetRootAsWithdrawMerchant(ByteBuffer _bb) { return GetRootAsWithdrawMerchant(_bb, new WithdrawMerchant()); }
+  public static WithdrawMerchant GetRootAsWithdrawMerchant(ByteBuffer _bb, WithdrawMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public WithdrawMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint CharacterId { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+  public ulong MerchantId { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+  public ulong Money { get { int o = __p.__offset(8); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
+
+  public static Offset<fb.protocol.marketplace.request.raw.WithdrawMerchant> CreateWithdrawMerchant(FlatBufferBuilder builder,
+      uint character_id = 0,
+      ulong merchant_id = 0,
+      ulong money = 0) {
+    builder.StartTable(3);
+    WithdrawMerchant.AddMoney(builder, money);
+    WithdrawMerchant.AddMerchantId(builder, merchant_id);
+    WithdrawMerchant.AddCharacterId(builder, character_id);
+    return WithdrawMerchant.EndWithdrawMerchant(builder);
+  }
+
+  public static void StartWithdrawMerchant(FlatBufferBuilder builder) { builder.StartTable(3); }
+  public static void AddCharacterId(FlatBufferBuilder builder, uint characterId) { builder.AddUint(0, characterId, 0); }
+  public static void AddMerchantId(FlatBufferBuilder builder, ulong merchantId) { builder.AddUlong(1, merchantId, 0); }
+  public static void AddMoney(FlatBufferBuilder builder, ulong money) { builder.AddUlong(2, money, 0); }
+  public static Offset<fb.protocol.marketplace.request.raw.WithdrawMerchant> EndWithdrawMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.request.raw.WithdrawMerchant>(o);
+  }
+}
+
+
+static public class WithdrawMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*CharacterId*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyField(tablePos, 6 /*MerchantId*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyField(tablePos, 8 /*Money*/, 8 /*ulong*/, 8, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.response.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct AbortHireMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static AbortHireMerchant GetRootAsAbortHireMerchant(ByteBuffer _bb) { return GetRootAsAbortHireMerchant(_bb, new AbortHireMerchant()); }
+  public static AbortHireMerchant GetRootAsAbortHireMerchant(ByteBuffer _bb, AbortHireMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public AbortHireMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public bool Created { get { int o = __p.__offset(4); return o != 0 ? 0!=__p.bb.Get(o + __p.bb_pos) : (bool)false; } }
+  public uint Error { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+
+  public static Offset<fb.protocol.marketplace.response.raw.AbortHireMerchant> CreateAbortHireMerchant(FlatBufferBuilder builder,
+      bool created = false,
+      uint error = 0) {
+    builder.StartTable(2);
+    AbortHireMerchant.AddError(builder, error);
+    AbortHireMerchant.AddCreated(builder, created);
+    return AbortHireMerchant.EndAbortHireMerchant(builder);
+  }
+
+  public static void StartAbortHireMerchant(FlatBufferBuilder builder) { builder.StartTable(2); }
+  public static void AddCreated(FlatBufferBuilder builder, bool created) { builder.AddBool(0, created, false); }
+  public static void AddError(FlatBufferBuilder builder, uint error) { builder.AddUint(1, error, 0); }
+  public static Offset<fb.protocol.marketplace.response.raw.AbortHireMerchant> EndAbortHireMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.response.raw.AbortHireMerchant>(o);
+  }
+}
+
+
+static public class AbortHireMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*Created*/, 1 /*bool*/, 1, false)
+      && verifier.VerifyField(tablePos, 6 /*Error*/, 4 /*uint*/, 4, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
@@ -13215,6 +13785,119 @@ using global::System;
 using global::System.Collections.Generic;
 using global::Google.FlatBuffers;
 
+public struct GetMerchants : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static GetMerchants GetRootAsGetMerchants(ByteBuffer _bb) { return GetRootAsGetMerchants(_bb, new GetMerchants()); }
+  public static GetMerchants GetRootAsGetMerchants(ByteBuffer _bb, GetMerchants obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public GetMerchants __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public fb.protocol.marketplace.raw.Merchant? Merchants(int j) { int o = __p.__offset(4); return o != 0 ? (fb.protocol.marketplace.raw.Merchant?)(new fb.protocol.marketplace.raw.Merchant()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
+  public int MerchantsLength { get { int o = __p.__offset(4); return o != 0 ? __p.__vector_len(o) : 0; } }
+  public uint Error { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+
+  public static Offset<fb.protocol.marketplace.response.raw.GetMerchants> CreateGetMerchants(FlatBufferBuilder builder,
+      VectorOffset merchantsOffset = default(VectorOffset),
+      uint error = 0) {
+    builder.StartTable(2);
+    GetMerchants.AddError(builder, error);
+    GetMerchants.AddMerchants(builder, merchantsOffset);
+    return GetMerchants.EndGetMerchants(builder);
+  }
+
+  public static void StartGetMerchants(FlatBufferBuilder builder) { builder.StartTable(2); }
+  public static void AddMerchants(FlatBufferBuilder builder, VectorOffset merchantsOffset) { builder.AddOffset(0, merchantsOffset.Value, 0); }
+  public static VectorOffset CreateMerchantsVector(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Merchant>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
+  public static VectorOffset CreateMerchantsVectorBlock(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Merchant>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateMerchantsVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<fb.protocol.marketplace.raw.Merchant>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateMerchantsVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<fb.protocol.marketplace.raw.Merchant>>(dataPtr, sizeInBytes); return builder.EndVector(); }
+  public static void StartMerchantsVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
+  public static void AddError(FlatBufferBuilder builder, uint error) { builder.AddUint(1, error, 0); }
+  public static Offset<fb.protocol.marketplace.response.raw.GetMerchants> EndGetMerchants(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.response.raw.GetMerchants>(o);
+  }
+}
+
+
+static public class GetMerchantsVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyVectorOfTables(tablePos, 4 /*Merchants*/, fb.protocol.marketplace.raw.MerchantVerify.Verify, false)
+      && verifier.VerifyField(tablePos, 6 /*Error*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.response.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct HireMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static HireMerchant GetRootAsHireMerchant(ByteBuffer _bb) { return GetRootAsHireMerchant(_bb, new HireMerchant()); }
+  public static HireMerchant GetRootAsHireMerchant(ByteBuffer _bb, HireMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public HireMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint Error { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+
+  public static Offset<fb.protocol.marketplace.response.raw.HireMerchant> CreateHireMerchant(FlatBufferBuilder builder,
+      uint error = 0) {
+    builder.StartTable(1);
+    HireMerchant.AddError(builder, error);
+    return HireMerchant.EndHireMerchant(builder);
+  }
+
+  public static void StartHireMerchant(FlatBufferBuilder builder) { builder.StartTable(1); }
+  public static void AddError(FlatBufferBuilder builder, uint error) { builder.AddUint(0, error, 0); }
+  public static Offset<fb.protocol.marketplace.response.raw.HireMerchant> EndHireMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.response.raw.HireMerchant>(o);
+  }
+}
+
+
+static public class HireMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*Error*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.response.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
 public struct List : IFlatbufferObject
 {
   private Table __p;
@@ -13254,6 +13937,124 @@ static public class ListVerify
     return verifier.VerifyTableStart(tablePos)
       && verifier.VerifyField(tablePos, 4 /*ListingId*/, 8 /*ulong*/, 8, false)
       && verifier.VerifyField(tablePos, 6 /*Error*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.response.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct ManageMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static ManageMerchant GetRootAsManageMerchant(ByteBuffer _bb) { return GetRootAsManageMerchant(_bb, new ManageMerchant()); }
+  public static ManageMerchant GetRootAsManageMerchant(ByteBuffer _bb, ManageMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public ManageMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public uint Error { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+
+  public static Offset<fb.protocol.marketplace.response.raw.ManageMerchant> CreateManageMerchant(FlatBufferBuilder builder,
+      uint error = 0) {
+    builder.StartTable(1);
+    ManageMerchant.AddError(builder, error);
+    return ManageMerchant.EndManageMerchant(builder);
+  }
+
+  public static void StartManageMerchant(FlatBufferBuilder builder) { builder.StartTable(1); }
+  public static void AddError(FlatBufferBuilder builder, uint error) { builder.AddUint(0, error, 0); }
+  public static Offset<fb.protocol.marketplace.response.raw.ManageMerchant> EndManageMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.response.raw.ManageMerchant>(o);
+  }
+}
+
+
+static public class ManageMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyField(tablePos, 4 /*Error*/, 4 /*uint*/, 4, false)
+      && verifier.VerifyTableEnd(tablePos);
+  }
+}
+
+}
+
+// <auto-generated>
+//  automatically generated by the FlatBuffers compiler, do not modify
+// </auto-generated>
+
+namespace fb.protocol.marketplace.response.raw
+{
+
+using global::System;
+using global::System.Collections.Generic;
+using global::Google.FlatBuffers;
+
+public struct OpenMerchant : IFlatbufferObject
+{
+  private Table __p;
+  public ByteBuffer ByteBuffer { get { return __p.bb; } }
+  public static void ValidateVersion() { FlatBufferConstants.FLATBUFFERS_25_2_10(); }
+  public static OpenMerchant GetRootAsOpenMerchant(ByteBuffer _bb) { return GetRootAsOpenMerchant(_bb, new OpenMerchant()); }
+  public static OpenMerchant GetRootAsOpenMerchant(ByteBuffer _bb, OpenMerchant obj) { return (obj.__assign(_bb.GetInt(_bb.Position) + _bb.Position, _bb)); }
+  public void __init(int _i, ByteBuffer _bb) { __p = new Table(_i, _bb); }
+  public OpenMerchant __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
+
+  public fb.protocol.marketplace.raw.Merchant? Merchant { get { int o = __p.__offset(4); return o != 0 ? (fb.protocol.marketplace.raw.Merchant?)(new fb.protocol.marketplace.raw.Merchant()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
+  public fb.protocol.marketplace.raw.Listing? Listings(int j) { int o = __p.__offset(6); return o != 0 ? (fb.protocol.marketplace.raw.Listing?)(new fb.protocol.marketplace.raw.Listing()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
+  public int ListingsLength { get { int o = __p.__offset(6); return o != 0 ? __p.__vector_len(o) : 0; } }
+  public uint Error { get { int o = __p.__offset(8); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
+
+  public static Offset<fb.protocol.marketplace.response.raw.OpenMerchant> CreateOpenMerchant(FlatBufferBuilder builder,
+      Offset<fb.protocol.marketplace.raw.Merchant> merchantOffset = default(Offset<fb.protocol.marketplace.raw.Merchant>),
+      VectorOffset listingsOffset = default(VectorOffset),
+      uint error = 0) {
+    builder.StartTable(3);
+    OpenMerchant.AddError(builder, error);
+    OpenMerchant.AddListings(builder, listingsOffset);
+    OpenMerchant.AddMerchant(builder, merchantOffset);
+    return OpenMerchant.EndOpenMerchant(builder);
+  }
+
+  public static void StartOpenMerchant(FlatBufferBuilder builder) { builder.StartTable(3); }
+  public static void AddMerchant(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Merchant> merchantOffset) { builder.AddOffset(0, merchantOffset.Value, 0); }
+  public static void AddListings(FlatBufferBuilder builder, VectorOffset listingsOffset) { builder.AddOffset(1, listingsOffset.Value, 0); }
+  public static VectorOffset CreateListingsVector(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Listing>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
+  public static VectorOffset CreateListingsVectorBlock(FlatBufferBuilder builder, Offset<fb.protocol.marketplace.raw.Listing>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateListingsVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<fb.protocol.marketplace.raw.Listing>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateListingsVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<fb.protocol.marketplace.raw.Listing>>(dataPtr, sizeInBytes); return builder.EndVector(); }
+  public static void StartListingsVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
+  public static void AddError(FlatBufferBuilder builder, uint error) { builder.AddUint(2, error, 0); }
+  public static Offset<fb.protocol.marketplace.response.raw.OpenMerchant> EndOpenMerchant(FlatBufferBuilder builder) {
+    int o = builder.EndTable();
+    return new Offset<fb.protocol.marketplace.response.raw.OpenMerchant>(o);
+  }
+}
+
+
+static public class OpenMerchantVerify
+{
+  static public bool Verify(Google.FlatBuffers.Verifier verifier, uint tablePos)
+  {
+    return verifier.VerifyTableStart(tablePos)
+      && verifier.VerifyTable(tablePos, 4 /*Merchant*/, fb.protocol.marketplace.raw.MerchantVerify.Verify, false)
+      && verifier.VerifyVectorOfTables(tablePos, 6 /*Listings*/, fb.protocol.marketplace.raw.ListingVerify.Verify, false)
+      && verifier.VerifyField(tablePos, 8 /*Error*/, 4 /*uint*/, 4, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }

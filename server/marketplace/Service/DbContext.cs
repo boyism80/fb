@@ -16,6 +16,8 @@ namespace Marketplace.Service
 
         public MarketplaceParcelRepository MarketplaceParcel => Bind<MarketplaceParcelRepository>();
 
+        public HiredMerchantRepository HiredMerchant => Bind<HiredMerchantRepository>();
+
         public DbContext(IConfiguration configuration, IServiceProvider serviceProvider)
         {
             _configuration = configuration;

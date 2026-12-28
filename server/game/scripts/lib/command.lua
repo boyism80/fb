@@ -1637,6 +1637,15 @@ M.functions = {
         end,
     },
 
+    ['고용상인생성'] = {
+        ['privilege'] = ROLE.ADMIN,
+        ['usage'] = '- 바로 앞에 내 고용상인을 계약서 없이 세움',
+        ['command'] = function(me, args)
+            me:message(me:hired_merchant_hire(false) or '고용상인을 세웠습니다.')
+            return true
+        end,
+    },
+
     ['notice'] = {
         ['privilege'] = ROLE.ADMIN,
         ['usage'] = '[flag] [텍스트] - S2C 0x58 공지 텍스트창 (6.51 NEW). flag 0이면 창 닫기',

@@ -188,6 +188,13 @@ IMPLEMENT_LUA_EXTENSION(character, "fb.game.character")
 {"divorce",                      builtin::character::builtin_divorce},
 {"collection",                   builtin::character::builtin_collection},
 {"collection_unlock_all",        builtin::character::builtin_collection_unlock_all},
+{"hired_merchant_hire",          builtin::character::builtin_hired_merchant_hire},
+{"hired_merchant_open",          builtin::character::builtin_hired_merchant_open},
+{"hired_merchant_window",        builtin::character::builtin_hired_merchant_window},
+{"hired_merchant_list",          builtin::character::builtin_hired_merchant_list},
+{"hired_merchant_price",         builtin::character::builtin_hired_merchant_price},
+{"hired_merchant_withdraw",      builtin::character::builtin_hired_merchant_withdraw},
+{"hired_merchant_dismiss",       builtin::character::builtin_hired_merchant_dismiss},
 {"unknown_4f",                   builtin::character::builtin_unknown_4f},
 {"notice",                       builtin::character::builtin_notice},
 {"browser",                      builtin::character::builtin_browser},
@@ -5116,8 +5123,8 @@ int builtin::character::builtin_unknown_4f(lua_State* L)
     auto builder  = lua->new_co_builder(ch);
     builder.yield = [=](fb::game::character& ch) -> async::task<void> {
         fb::protocol::visit_client_version(ch.client_version, [&]<fb::protocol::CLIENT_VERSION V> {
-            if constexpr (fb::protocol::game::response::unknown_4f<V>::supported)
-                std::ignore = ch.send(fb::protocol::game::response::unknown_4f<V>());
+            if constexpr (fb::protocol::game::response::hired_merchant<V>::supported)
+                std::ignore = ch.send(fb::protocol::game::response::hired_merchant<V>());
         });
 
         co_return;

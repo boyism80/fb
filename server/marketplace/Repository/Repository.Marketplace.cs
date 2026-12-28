@@ -175,9 +175,10 @@ namespace Marketplace.Reepository
             string itemCustomName,
             ulong? itemUid,
             ulong price,
-            DateTime expireDate)
+            DateTime expireDate,
+            ulong? merchantId = null,
+            System.Data.IDbTransaction transaction = null)
         {
-            await using var conn = _dbContext.GetUnifiedConnection();
             var sql = $"""
                 INSERT INTO `marketplace_listing` (
                     `id`,
@@ -189,6 +190,7 @@ namespace Marketplace.Reepository
                     `item_custom_name`,
                     `item_uid`,
                     `price`,
+                    `merchant_id`,
                     `status`,
                     `expire_date`)
                 VALUES (
@@ -201,11 +203,20 @@ namespace Marketplace.Reepository
                     {(itemCustomName != null ? itemCustomName.Escape() : "NULL")},
                     {itemUid.Escape()},
                     {price.Escape()},
+                    {merchantId.Escape()},
                     {ListingState.ACTIVE.Escape()},
                     {expireDate.Escape()})
                 """;
 
-            await conn.ExecuteAsync(sql);
+            if (transaction != null)
+            {
+                await transaction.Connection.ExecuteAsync(sql, null, transaction);
+            }
+            else
+            {
+                await using var conn = _dbContext.GetUnifiedConnection();
+                await conn.ExecuteAsync(sql);
+            }
             return listingId;
         }
 
@@ -304,7 +315,7 @@ namespace Marketplace.Reepository
             System.Data.IDbTransaction transaction = null)
         {
             // Build WHERE conditions
-            var whereConditions = new List<string> { $"`status` = {ListingState.ACTIVE.Escape()}", "`expire_date` > UTC_TIMESTAMP(3)" };
+            var whereConditions = new List<string> { $"`status` = {ListingState.ACTIVE.Escape()}", "`merchant_id` IS NULL", "`expire_date` > UTC_TIMESTAMP(3)" };
             var parameters = new DynamicParameters();
 
             if (itemModelIds != null && itemModelIds.Count > 0)
@@ -369,7 +380,7 @@ namespace Marketplace.Reepository
             System.Data.IDbTransaction transaction = null)
         {
             // Build WHERE conditions
-            var whereConditions = new List<string> { $"`status` = {ListingState.ACTIVE.Escape()}", "`expire_date` > UTC_TIMESTAMP(3)" };
+            var whereConditions = new List<string> { $"`status` = {ListingState.ACTIVE.Escape()}", "`merchant_id` IS NULL", "`expire_date` > UTC_TIMESTAMP(3)" };
             var parameters = new DynamicParameters();
 
             if (itemModelIds != null && itemModelIds.Count > 0)
@@ -419,6 +430,7 @@ namespace Marketplace.Reepository
                 SELECT COUNT(*) FROM `marketplace_listing` 
                 WHERE `seller_id` = {sellerId.Escape()} 
                     AND `status` = {ListingState.ACTIVE.Escape()} 
+                    AND `merchant_id` IS NULL
                     AND `expire_date` > UTC_TIMESTAMP(3)";
 
             return await conn.QuerySingleAsync<int>(sql);

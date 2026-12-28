@@ -6,6 +6,7 @@
 #include <fb/game/castle.h>
 #include <fb/game/clan.h>
 #include <fb/game/group.h>
+#include <fb/game/hired_merchant.h>
 #include <fb/game/listener.h>
 #include <fb/game/map.h>
 #include <fb/game/match.h>
@@ -112,6 +113,13 @@ REGISTER_RESPONSE(fb::protocol::marketplace::request::AbortPurchase, fb::protoco
 REGISTER_RESPONSE(fb::protocol::marketplace::request::Search, fb::protocol::marketplace::response::Search)
 REGISTER_RESPONSE(fb::protocol::marketplace::request::GetListings, fb::protocol::marketplace::response::GetListings)
 REGISTER_RESPONSE(fb::protocol::marketplace::request::ClearListings, fb::protocol::marketplace::response::ClearListings)
+REGISTER_RESPONSE(fb::protocol::marketplace::request::HireMerchant, fb::protocol::marketplace::response::HireMerchant)
+REGISTER_RESPONSE(fb::protocol::marketplace::request::AbortHireMerchant, fb::protocol::marketplace::response::AbortHireMerchant)
+REGISTER_RESPONSE(fb::protocol::marketplace::request::GetMerchants, fb::protocol::marketplace::response::GetMerchants)
+REGISTER_RESPONSE(fb::protocol::marketplace::request::OpenMerchant, fb::protocol::marketplace::response::OpenMerchant)
+REGISTER_RESPONSE(fb::protocol::marketplace::request::PriceMerchantItem, fb::protocol::marketplace::response::ManageMerchant)
+REGISTER_RESPONSE(fb::protocol::marketplace::request::WithdrawMerchant, fb::protocol::marketplace::response::ManageMerchant)
+REGISTER_RESPONSE(fb::protocol::marketplace::request::DismissMerchant, fb::protocol::marketplace::response::ManageMerchant)
 REGISTER_RESPONSE(fb::protocol::matchmaking::request::Enqueue, fb::protocol::matchmaking::response::Enqueue)
 REGISTER_RESPONSE(fb::protocol::matchmaking::request::Dequeue, fb::protocol::matchmaking::response::Dequeue)
 REGISTER_RESPONSE(fb::protocol::matchmaking::request::Confirm, fb::protocol::matchmaking::response::Confirm)
@@ -178,6 +186,7 @@ public:
     map::container                                         maps;
     clan::container                                        clans;
     castle::container                                      castles;
+    hired_merchant::container                              hired_merchants;
     group::container                                       groups;
     match::container                                       matches;
     state_machine::container                               state_machines;

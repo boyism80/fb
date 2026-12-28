@@ -8,6 +8,7 @@ namespace Http.Model
         MarketList = 2,
         MarketPurchase = 3,
         ClanFee = 4,
+        HireMerchant = 5,
     }
 
     public class UnsettledRequestKey : BaseModel, IRedisHashKey

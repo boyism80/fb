@@ -49,7 +49,8 @@ public class MarketplaceController : ControllerBase
                 request.Item.Uid,
                 request.Price,
                 Fb.Model.ConstValue.Marketplace.ExpireTime,
-                DateTimeOffset.FromUnixTimeMilliseconds(request.Deadline).UtcDateTime);
+                DateTimeOffset.FromUnixTimeMilliseconds(request.Deadline).UtcDateTime,
+                request.MerchantId);
 
             return new Response.List
             {
@@ -367,6 +368,25 @@ public class MarketplaceController : ControllerBase
             };
         }
     }
+
+    internal static Protocol.Listing ToProtocol(Marketplace.Model.MarketplaceListing listing) => new()
+    {
+        Id = listing.Id,
+        SellerId = listing.SellerId,
+        Item = new Protocol.Item
+        {
+            Owner = listing.SellerId,
+            Model = listing.ItemModel,
+            Count = listing.RemainingCount,
+            Durability = listing.ItemDurability,
+            CustomName = listing.ItemCustomName ?? string.Empty,
+            Uid = listing.ItemUid
+        },
+        Price = listing.Price,
+        State = listing.Status,
+        ExpireDate = listing.ExpireDate.ToString("yyyy-MM-dd HH:mm:ss"),
+        CreatedDate = listing.CreatedDate.ToString("yyyy-MM-dd HH:mm:ss")
+    };
 
     [HttpPost("get-listings")]
     public async Task<Response.GetListings> GetListings(Request.GetListings request)

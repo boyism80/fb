@@ -24,6 +24,7 @@ enum class UNSETTLED_TYPE : uint8_t
     MARKET_LIST     = 2,
     MARKET_PURCHASE = 3,
     CLAN_FEE        = 4,
+    HIRE_MERCHANT   = 5,
 };
 
 class unsettled_requests
