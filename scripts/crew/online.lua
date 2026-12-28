@@ -988,6 +988,10 @@ function M.look(brain, bot, crew)
             me.ready[spell] = now - ago + delay * 1000
         end
     end
+    local last, delayed = M.last[me.name], seen.delayed
+    if delayed ~= nil and last ~= nil and (magic.spells[last.spell] or {}).delay ~= nil and now - delayed.ago >= last.at then
+        me.ready[last.spell] = math.max(me.ready[last.spell] or 0, now - delayed.ago + delayed.left)
+    end
     local cooling      = M.cooling[me.name] or {}
     M.cooling[me.name] = cooling
     for spell, at in pairs(cooling) do
@@ -1040,7 +1044,6 @@ function M.look(brain, bot, crew)
         mob.defense                                 = sight.defense or 0
         mob.resists                                 = sight.resists
         mob.spell_resists                           = sight.spell_resists
-        local last                                  = M.last[me.name]
         local answer                                = last ~= nil and (last.oid == nil and seen.ineffective_ago or last.oid == oid and seen.refused_ago) or nil
         local refused                               = answer ~= nil and now - answer or nil
         mob.cursed, mob.marks, mob.casts, mob.dealt = false, {}, {}, {}

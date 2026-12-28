@@ -51,6 +51,7 @@ local function world(mobs, timers, crewing)
             cast_ago = timers.cast,
             refused_ago = timers.refused,
             ineffective_ago = timers.ineffective,
+            delayed = timers.delayed,
             spells = own.spells,
             grouping = true,
             group = group
@@ -829,6 +830,39 @@ return {
         online.ready(brain, mend)
         bench.equal(laid(1, "혼마술"), false, "a single curse is not judged by it")
         online.floors.mend, online.last.mend = nil, nil
+    end },
+    { "a spell the server says still cools waits as long as the server says, whatever was reckoned", function()
+        local online     = require("crew.online")
+        local grid       = require("crew.field").new(grids.load(1494))
+        local timers     = { names = {}, left = {} }
+        local brain, bot = world({}, timers)
+        local mend       = bot("mend")
+        local crew       = require("crew.state").new(grid)
+        local flood      = "백호의희원'첨"
+        local me         = online.look(brain, mend, crew)
+        local start      = crew.now
+        online.last.mend   = { spell = flood, at = start }
+        online.delays.mend = { [flood] = 1 }
+        timers.cast        = { [flood] = 0 }
+        me                 = online.look(brain, mend, crew)
+        bench.equal(me.ready[flood], start + 1000, "reckoned")
+        mend:sleep(2000)
+        timers.cast        = { [flood] = 2000 }
+        timers.delayed     = { ago = 100, left = 9000 }
+        online.last.mend   = { spell = flood, at = crew.now + 2000 }
+        me                 = online.look(brain, mend, crew)
+        bench.equal(me.ready[flood], start + 1000, "an answer from before the cast")
+        mend:sleep(100)
+        timers.delayed     = { ago = 50, left = 9000 }
+        me                 = online.look(brain, mend, crew)
+        local ready        = crew.now - 50 + 9000
+        bench.equal(me.ready[flood], ready, "as the server says")
+        online.last.mend   = { spell = "봉황의기원", at = crew.now }
+        timers.delayed     = { ago = 0, left = 5000 }
+        me                 = online.look(brain, mend, crew)
+        bench.equal(me.ready["봉황의기원"], nil, "a spell that never cools was not the one refused")
+        bench.equal(me.ready[flood], ready, "kept after other casts")
+        online.last.mend, online.delays.mend, online.cooling.mend = nil, nil, nil
     end },
     { "a cleanse that one bot saw later than the curse laid after it does not clear that curse, one that shows after the curse does", function()
         local online           = require("crew.online")

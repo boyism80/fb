@@ -488,6 +488,18 @@ int builtin::brain::builtin_observe(lua_State* L)
         lua->pushinteger(ineffective->count());
         lua->settable(-3);
     }
+    if (auto& delayed = bot->delayed(); delayed.has_value())
+    {
+        lua->pushstring("delayed");
+        lua->new_table();
+        lua->pushstring("ago");
+        lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - delayed->at).count());
+        lua->settable(-3);
+        lua->pushstring("left");
+        lua->pushinteger(std::chrono::duration_cast<std::chrono::milliseconds>(delayed->left).count());
+        lua->settable(-3);
+        lua->settable(-3);
+    }
     lua->pushstring("cast_ago");
     lua->new_table();
     for (auto& [name, ago] : bot->casts())

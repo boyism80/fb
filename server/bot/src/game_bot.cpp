@@ -305,7 +305,13 @@ void game_bot::hear(std::string_view text)
         return std::pair{body.substr(0, cut), body.substr(cut + glue.size())};
     };
 
-    if (auto found = strip(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_REMAINING, "\x01", "\x02")); found.has_value())
+    if (auto found = strip(_TEXT(MESSAGE_SPELL_DELAY, "\x01")); found.has_value())
+    {
+        auto left = uint32_t{0};
+        if (std::from_chars(found->first.data(), found->first.data() + found->first.size(), left).ec == std::errc{})
+            this->_delayed = delay_notice{std::chrono::steady_clock::now(), std::chrono::seconds(left)};
+    }
+    else if (auto found = strip(_TEXT(MESSAGE_EQUIPMENT_DURABILITY_REMAINING, "\x01", "\x02")); found.has_value())
     {
         auto left = uint32_t{0};
         if (std::from_chars(found->second.data(), found->second.data() + found->second.size(), left).ec == std::errc{})
@@ -350,6 +356,11 @@ std::optional<std::chrono::milliseconds> game_bot::ineffective() const
         return std::nullopt;
 
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - this->_ineffective.value());
+}
+
+const std::optional<game_bot::delay_notice>& game_bot::delayed() const
+{
+    return this->_delayed;
 }
 
 std::map<std::string, std::chrono::milliseconds> game_bot::casts() const

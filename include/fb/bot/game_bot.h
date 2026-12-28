@@ -92,6 +92,12 @@ public:
         { }
     };
 
+    struct delay_notice
+    {
+        std::chrono::steady_clock::time_point at;
+        std::chrono::seconds                  left;
+    };
+
     struct death_record
     {
         uint16_t                                  map = 0;
@@ -230,6 +236,7 @@ private:
     countdowns                                                    _casts;
     std::optional<std::chrono::steady_clock::time_point>          _refused;
     std::optional<std::chrono::steady_clock::time_point>          _ineffective;
+    std::optional<delay_notice>                                   _delayed;
     std::map<std::string, uint8_t>                                _wear;
     std::map<uint8_t, simple_item>                                _items;
     std::unordered_map<std::string, uint64_t>                     _shed;
@@ -336,6 +343,7 @@ public:
     std::map<std::string, std::chrono::milliseconds> casts() const;
     std::optional<std::chrono::milliseconds>         refused() const;
     std::optional<std::chrono::milliseconds>         ineffective() const;
+    const std::optional<delay_notice>&               delayed() const;
     const std::map<std::string, uint8_t>&            wear() const;
     void                                             mend();
     std::map<std::string, std::chrono::milliseconds> left() const;
