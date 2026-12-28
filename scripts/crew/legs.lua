@@ -1206,13 +1206,15 @@ end
 
 function M.narrows(crew, me, clear)
     local map, taken = crew.field, {}
+    local here       = me.y * map.width + me.x
+    local slack      = tactics.room(map, me.x, me.y) < 1 and clear[here] ~= nil and clear[here] - crew.pace or huge
     for key, holder in pairs(crew.taken) do
         taken[key] = holder
     end
     for key, last in pairs(clear) do
         local x, y = key % map.width, key // map.width
         local gap  = abs(me.x - x) + abs(me.y - y)
-        if gap > 0 and last < (gap + 1) * crew.pace and tactics.room(map, x, y) < 1 then
+        if gap > 0 and last - (gap + 1) * crew.pace < math.min(0, slack) and tactics.room(map, x, y) < 1 then
             taken[key] = taken[key] or me
         end
     end

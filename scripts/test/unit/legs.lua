@@ -1099,6 +1099,14 @@ return {
             bench.equal(taken[7 * crew.field.width + 1], nil, "an open tile")
         end
     end },
+    { "an owner of a blast already on a closing wall tile may leave along the wall toward the way out, and not deeper in", function()
+        local crew, lead = onward()
+        lead.x, lead.y   = 0, 5
+        local width      = crew.field.width
+        local taken      = legs.narrows(crew, lead, { [5 * width] = 100, [6 * width] = 100 + crew.pace, [4 * width] = 100 })
+        bench.equal(taken[6 * width], nil, "toward the way out")
+        bench.equal(taken[4 * width] ~= nil, true, "deeper in")
+    end },
     { "an owner whose plan has weighed what it holds and still seeks walks on, and one whose plan has not keeps its mob", function()
         for _, case in ipairs({ { true, true }, { false, false } }) do
             local crew, lead = onward()
@@ -1246,14 +1254,15 @@ return {
         local crew  = bench.crew(9, 3,
             { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 3, 0 }, { 5, 0 }, { 6, 0 }, { 7, 0 }, { 8, 0 }, { 0, 2 }, { 1, 2 }, { 2, 2 }, { 3, 2 }, { 4, 2 }, { 5, 2 }, { 6, 2 }, { 7, 2 }, { 8, 2 } })
         local goals = { 4 }
-        local pack  = { { x = 0, y = 1, period = 1000 } }
+        local pack  = { { x = 0, y = 1, period = 1000, acted = 0 } }
         local last  = field.sealing(crew.field, goals, pack, 0, 250, 100000)
         bench.equal(last[1 * 9 + 5], 3750, "beyond the way out: through it before the mob is there")
         bench.equal(last[1 * 9 + 8], 3000, "farther in: a pace sooner for every step")
         bench.equal(last[1 * 9 + 3], 3750, "on the mob's side")
         bench.equal(field.sealing(crew.field, goals, {}, 0, 250, 100000)[1 * 9 + 8], nil, "nobody to shut it")
-        bench.equal(field.sealing(crew.field, goals, { { x = 4, y = 1, period = 1000 } }, 0, 250, 100000)[1 * 9 + 8], 0, "shut already")
-        bench.equal(field.sealing(crew.field, goals, { { x = 0, y = 1, period = 1000, still = 5000 } }, 0, 250, 100000)[1 * 9 + 8], 8000, "a mob that stands still first")
+        bench.equal(field.sealing(crew.field, goals, { { x = 4, y = 1, period = 1000, acted = 0 } }, 0, 250, 100000)[1 * 9 + 8], 0, "shut already")
+        bench.equal(field.sealing(crew.field, goals, { { x = 0, y = 1, period = 1000, acted = 0, still = 5000 } }, 0, 250, 100000)[1 * 9 + 8], 8000, "a mob that stands still first")
+        bench.equal(field.sealing(crew.field, goals, { { x = 0, y = 1, period = 1000, acted = 100 } }, 1000, 250, 100000)[1 * 9 + 8], 2100, "a mob about to move")
     end },
     { "a blast that reaches a box finds less ground by a wall, one that reaches the screen finds the screen", function()
         local ground = bench.crew(30, 30).field

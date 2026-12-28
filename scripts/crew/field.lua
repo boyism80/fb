@@ -172,7 +172,7 @@ end
 function M.sealing(field, goals, mobs, now, pace, limit)
     local fronts = {}
     for _, mob in ipairs(mobs) do
-        fronts[#fronts + 1] = { key = mob.y * field.width + mob.x, due = math.max(0, (mob.still or 0) - now) + mob.period, period = mob.period }
+        fronts[#fronts + 1] = { key = mob.y * field.width + mob.x, due = math.max(0, math.max(mob.acted, mob.still or 0) + mob.period - now), period = mob.period }
     end
     return engine.sealing(field.terrain, goals, fronts, pace, limit)
 end
