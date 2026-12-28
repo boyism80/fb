@@ -1927,6 +1927,7 @@ function M.run(brain, bot)
     end
     M.parted[name]                      = nil
     local legs_free, hands_free, posted = 0, 0, 0
+    local crossed                       = -math.huge
     local told, heard                   = nil, nil
     local noted, spent, wakes           = notes[name] or 0, 0, 0
     local quiet                         = nil
@@ -2245,6 +2246,7 @@ function M.run(brain, bot)
             if door then
                 local leaving  = order.retreat ~= true and crew.leaving or nil
                 local bound    = order.retreat ~= true and leaving == nil and crew.bound or nil
+                crossed        = now
                 M.parted[name] = hop and M.parted[name] or {
                     map = map,
                     leaving = leaving,
@@ -2360,6 +2362,9 @@ function M.run(brain, bot)
             end
             local poured = me.pouring == true
             local action = hands.run(crew, me, order)
+            if action ~= nil and order.charge ~= nil and action.spell == order.charge.spell and now - crossed < crew.pace then
+                action = nil
+            end
             local dealt = {}
             for oid, mob in pairs(crew.mobs) do
                 for spell, cast in pairs(mob.casts or {}) do

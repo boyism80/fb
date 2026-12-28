@@ -1381,6 +1381,45 @@ return {
         bench.equal(maps.mend, 7, "map")
         online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
     end },
+    { "a healer stepping through a door does not trade its health for mana on the way, and does so once the door refused it", function()
+        for _, refused in ipairs({ false, true }) do
+            local online, brain, member, _, maps, seats = storied({ "lead" })
+            local hands                                 = require("crew.hands")
+            local mend, run, step, cast                 = member("mend"), hands.run, brain.step, brain.cast
+            local first, charged, mended                = nil, nil, false
+            seats.mend.x                                = 5
+            function brain:step(who, direction)
+                step(self, who, direction)
+                if maps.mend ~= nil then
+                    first     = first or self:observe(who).now
+                    maps.mend = refused == false and maps.mend or nil
+                end
+            end
+            function brain:cast(who, slot, oid)
+                local spell = seats.mend.spells[slot].name
+                if first ~= nil then
+                    charged = charged or (spell == "공력증강" and self:observe(who).now or nil)
+                    mended  = mended or spell == "봉황의기원"
+                end
+                return cast(self, who, slot, oid)
+            end
+            function hands.run(_, me)
+                me.turned = not me.turned
+                return { kind = "cast", spell = (refused and me.turned) and "봉황의기원" or "공력증강", target = me.name }
+            end
+            assert(online.ready(brain, mend) == true, "not ready")
+            online.run(brain, mend)
+            hands.run = run
+            assert(first ~= nil, "steps at the door")
+            if refused then
+                assert(charged ~= nil and charged - first >= 250, "charges only after the step is over")
+                bench.equal(mended, true, "mends meanwhile")
+            else
+                bench.equal(charged, nil, "keeps its health")
+            end
+            online.fields[1494], online.plans.mend, online.floors.mend = nil, nil, nil
+        end
+    end },
     { "a healer whose striker is on the next floor stays in the crew and goes after it", function()
         local online, brain, member, kept, maps = storied({ "lead" })
         local mend                              = member("mend")
